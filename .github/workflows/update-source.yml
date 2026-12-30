@@ -1,0 +1,33 @@
+name: update-source
+
+on:
+  push:
+    paths:
+      - ".github/workflows/update-source.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download new source
+        run: |
+          curl -fSL --retry 5 --retry-delay 3 -o 11.lua.new "https://aka.doubaocdn.com/s/xZvrhhVziL"
+          ls -l 11.lua.new
+          if cmp -s 11.lua.new 11.lua; then
+            echo "NO_CHANGE=1" >> "$GITHUB_ENV"
+          else
+            echo "NO_CHANGE=0" >> "$GITHUB_ENV"
+          fi
+      - name: Commit and push
+        run: |
+          if [ "$NO_CHANGE" = "1" ]; then echo "no change, skip"; exit 0; fi
+          mv 11.lua.new 11.lua
+          git config user.name "mrkfqqwee"
+          git config user.email "362276424+mrkfqqwee@users.noreply.github.com"
+          git add 11.lua
+          git commit -m "Update 11.lua source to 3.2.80"
+          git push
