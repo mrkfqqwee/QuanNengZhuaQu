@@ -5,6 +5,7 @@ Roblox 通用的客户端抓取工具：单个 Lua 文件，离线运行、不�
 **当前版本：3.2.81**
 
 - 源文件：[`11.lua`](./11.lua)（约 9 MB，单文件）
+- raw 链接：https://raw.githubusercontent.com/mrkfqqwee/QuanNengZhuaQu/3.2.81/11.lua
 - 执行器：安卓 Delta（忍者）
 - 文件比较大，建议用 Delta 的「本地文件 / 导入脚本」运行，别整段粘进编辑框
 
