@@ -222979,13 +222979,13 @@ end
 ]===]
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part1：常量、小工具、全局状态
+-- 全能抓取工具 3.2.82 · part1：常量、小工具、全局状态
 --
 -- 说明：脚本主体刻意写成 Lua 5.3 也能解析的语法（不用 continue / += / 类型标注 / goto），
 -- 方便在电脑上用 luac5.3 + mock 自测；同时避开 Luau 不认的写法（// 、位运算等）。
 --------------------------------------------------------------------------------
 local K = {}
-K.VERSION = "3.2.81"
+K.VERSION = "3.2.82"
 K.TOOL = "全能抓取工具"
 K.FOLDER = "GrabKit" -- 数据目录（执行器 workspace 下）
 K.EXPORT_DIR = "GrabKit/导出"
@@ -223684,7 +223684,7 @@ do
 end
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part2：远程抓包
+-- 全能抓取工具 3.2.82 · part2：远程抓包
 --
 -- 做的事：
 --   * 扫描全游戏的远程（RemoteEvent / RemoteFunction / UnreliableRemoteEvent /
@@ -229408,7 +229408,7 @@ end
 end)()
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part3：脚本清单 / 反编译 / 找引用
+-- 全能抓取工具 3.2.82 · part3：脚本清单 / 反编译 / 找引用
 --
 -- 反编译顺序：
 --   1) decompile(脚本对象)
@@ -230110,7 +230110,7 @@ end)()
 end)()
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part4：资源抓取（声音 / 图片 / 网格 / 动画）
+-- 全能抓取工具 3.2.82 · part4：资源抓取（声音 / 图片 / 网格 / 动画）
 --
 -- 扫全游戏实例，按类别收集资源 ID；支持 rbxassetid://数字 和 asset/?id=数字 两种写法；
 -- 同一类里按 ID 去重，同时记下出现在哪条路径、哪个属性上。
@@ -230434,7 +230434,7 @@ end)()
 end)()
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part5：资源管理器（Better Dex v2.5.4 + 内置经典 Dex）
+-- 全能抓取工具 3.2.82 · part5：资源管理器（Better Dex v2.5.4 + 内置经典 Dex）
 --
 -- 选型：
 --   * 主选 Better Dex Explorer v2.5.4（wooxps/dex-explorer，MIT，2026-12 还在更新）
@@ -230724,7 +230724,7 @@ end)()
 end)()
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part6：一键复制 / 导出 / 发给 AI 的整包
+-- 全能抓取工具 3.2.82 · part6：一键复制 / 导出 / 发给 AI 的整包
 --
 -- 「发给 AI 的整包」就是给用户的主用出口：
 --   进游戏玩一会儿（抓包开着，它会把远程调用、脚本、资源都记下来）
@@ -231009,6 +231009,8 @@ end)()
 	function M.aiPackText(opts)
 		opts = opts or {}
 		local withSource = opts.withSource ~= false
+		-- 3.2.82 新功能：无提示词版本（只带第 0～7 部分数据，不要开头提示 / 给工具主人的话 / 第 8 节）
+		local noPrompt = opts.noPrompt == true
 		-- 1.1.1：整包默认全带 —— sourceKB 不填或 0 = 源码不设大小上限；logLimit 不填或 0 = 日志全部带上
 		local sourceBytes = (tonumber(opts.sourceKB) or 0) * 1024
 		local logLimit = tonumber(opts.logLimit) or 0
@@ -231020,6 +231022,10 @@ end)()
 		local logOnlyBlocked = (opts.logOnlyBlocked == true)
 		local hasLogFilter = K.trim(logFilter) ~= "" or logOnlyBlocked
 		local L = {}
+		if noPrompt then
+			L[#L + 1] = "# 【Roblox 抓取数据包】（无提示词版）"
+			L[#L + 1] = ""
+		else
 		L[#L + 1] = "# 【Roblox 抓取数据包】给 AI 写脚本用"
 		L[#L + 1] = ""
 		L[#L + 1] = "你好，这是我用抓包工具在 Roblox 游戏里正常玩了一会儿、工具自动记下来的数据（远程调用、脚本源码、资源都在下面）。"
@@ -231034,6 +231040,7 @@ end)()
 		L[#L + 1] = "> 给工具主人的话：这一整段直接发给 AI 就行（或者把导出的 txt 文件发给它），不用改任何字。"
 		L[#L + 1] = "> 如果收到的是好几个 txt 分卷（第01份、第02份……），按文件名顺序拼起来就是完整的一份，别漏任何一份。"
 		L[#L + 1] = ""
+		end
 		L[#L + 1] = "## 0. 基本信息"
 		L[#L + 1] = "- 生成时间：" .. K.stamp()
 		L[#L + 1] = "- 工具：全能抓取工具 v" .. K.VERSION .. "（Delta 安卓）"
@@ -231126,6 +231133,7 @@ end)()
 		L[#L + 1] = "## 7. 诊断"
 		L[#L + 1] = diagReportText()
 		L[#L + 1] = ""
+		if not noPrompt then
 		L[#L + 1] = "## 8. 给 AI 的说明（必读：照这份要求写，越全越激进越好，但必须能跑）"
 		L[#L + 1] = ""
 		L[#L + 1] = "### 8.1 你的角色和目标"
@@ -231165,6 +231173,7 @@ end)()
 		L[#L + 1] = "3. 再给完整 Luau 单文件代码（一个代码块，按 8.4 不省略）。"
 		L[#L + 1] = "4. 再给「自检清单」：逐条对照 8.2～8.4（用了哪些远程、参数从哪来、有没有 pcall / nil 保护、有没有限速开关）确认一遍。"
 		L[#L + 1] = "5. 如果这份数据不够（比如某个功能没玩到、某个远程没触发过），最后直接列一张「再回游戏抓一次」的清单：按优先级写清要触发什么功能 / 点哪个按钮 / 等多久 / 希望看到什么日志，我再去抓一份给你。"
+		end
 		return linesJoin(L)
 	end
 
@@ -231381,6 +231390,9 @@ end)()
 		end
 		L[#L + 1] = string.format("# 一共 %d 份，每份不超过 %s，合起来 %s", partCount, M.partSizeLabel(maxBytes), K.fmtBytes(#text))
 		L[#L + 1] = "# 怎么用（给工具主人）：把这个文件夹里的全部 txt 一起发给 AI 就行，别漏、别改文件名。"
+		if opts.noPrompt then
+			L[#L + 1] = "# 无提示词版：这次只带第 0～7 部分的数据，没带开头的写脚本提示、给工具主人的话和第 8 节说明；要 AI 写脚本的话请自己另外说清楚要求。"
+		end
 		L[#L + 1] = "# 给 AI：这是同一次抓取的一份整包按顺序拆成的分卷，按 第01份、第02份…… 的顺序拼起来看就是完整的（第 01 份开头是【Roblox 抓取数据包】）。"
 		local indexText = table.concat(L, "\n") .. "\n"
 		local indexPath = folder .. "/00_先看这里.txt"
@@ -231521,7 +231533,7 @@ end)()
 end)()
 
 --------------------------------------------------------------------------------
--- 全能抓取工具 3.2.81 · part7：诊断 + 收尾（卸钩子 / 还原）
+-- 全能抓取工具 3.2.82 · part7：诊断 + 收尾（卸钩子 / 还原）
 --------------------------------------------------------------------------------
 ;(function()
 	local M = {}
@@ -232071,6 +232083,7 @@ end)()
 		"- 3.2.6 新功能：日志详情两个调用方法追加按钮（保留现有过滤词，追加方法名包含 / 排除，重复不加，可返回）；mock 覆盖（14hw）",
 		"- 3.2.6 优化与清冗余：6 个追加按钮的成功 / 重复 / 引号没配对 / 没值提示收成 notifyAppendFilterResult 助手；mock 覆盖（14hw）",
 		"- 3.2.7 新功能：过滤区「复制过滤词命中统计」按钮（每个词命中几条 / 排除词含这个词会被排掉几条，按只看已拦截口径）；mock 覆盖（14hx）",
+		"- 3.2.82 新功能：一键复制 / 导出整包加「无提示词版本」开关——打开后只带第 0～7 部分数据，去掉开头写脚本提示、给工具主人的话和第 8 节，标题写「【Roblox 抓取数据包】（无提示词版）」，分卷说明也注明无提示词；mock 覆盖（14ku）。",
 		"- 3.2.81 新功能：整包提示词固定套用 WindUI——开头写明固定 WindUI、想换其他 UI 要用户先给 AI 说明、并要求 AI 对话框原样输出「本脚本固定套用 WindUI；如想换其他 UI，请给 AI 说明。」；8.3 把界面要求改成 WindUI 并加换 UI 限制，8.5 把这句话列为回复开头第一句；mock 覆盖（14kt）。",
 		"- 3.2.80 新功能：发给 AI 的整包提示词加「写前先构思」——开头要求先列写前功能构思清单（含激进 / 暴力玩法），8.3 加 4 档构思法 + 每项字段 + 多想多列 + 构思要落地，8.5 回复顺序把构思清单放第一位；mock 覆盖（14ks）。",
 		"- 3.2.79 新功能：发给 AI 的整包提示词升级——开头点明要「更激进、更全面」的全功能整合版，第 8 部分改成 8.1～8.5 的完整写作要求（角色目标 / 先读数据列功能清单 / 激进全面具体做法 / 技术底线 / 回复格式与自检清单 / 再回游戏抓一次清单）；mock 覆盖（14kr）。",
@@ -232151,6 +232164,7 @@ end)()
 		"- 3.2.8 新功能：过滤区新增「删掉过滤词里 0 条命中的词（保留有命中的）」按钮（K.cap.pruneZeroLogFilterText）——按缓冲里的全部日志统计每个过滤词命中几条，命中 0 条的删掉，有命中的保留原顺序 / 大小写 / 双引号写法；固定按全部日志统计，不受「只看已拦截」影响，避免把只命中未拦截日志的词误删；空过滤框 / 双引号没配对 / 缓冲没有日志时不删只提示；删词会记过滤历史可返回，只看已拦截保持原样；mock 覆盖（14hy：空 / 未配对引号 / 无日志 / 全有命中 / 混合 0 命中删词 / 只看已拦截保持 / 历史可退回 / 按钮各提示与通知标题）。",
 		"- 3.2.8 优化：命中统计和删 0 命中词共用内部 countLogFilterHits（解析一次词表 + 逐词复用 M.logMatches 和 _low 缓存 + 复用单元素表，每个词命中数记在 it.hits），删词直接复用统计结果，不重复扫描两遍；3.2.7 命中统计输出逐字不变。",
 		"- 3.2.9 默认全开 + 恢复原版钩子：K.S 默认 forceNamecall=true / inboundOn=true / fileLog=true；启动时保证 GrabKit 目录存在；installOut 固定调用 installOutNamecall() 原版全局 __namecall 完整采集（namecallAuto=false），不再调用 probeHooks 也不再走轻量 method / method_c / instance / namecall_proto 路线，失败写 bootOutMsg；抓包页移除「出站改用全局 namecall 钩子」开关、「抓出站 15 秒 / 5 秒」「分档定位 15 秒」按钮，改成一句「出站钩子：原版全局 __namecall（默认开）」说明；入站抓包标题改「入站抓包（默认开）」默认开，写日志文件默认开；诊断当前状态文案改「已装（原版：全局 game.__namecall 完整抓包）」、排查数据钩子名改「全局 __namecall 钩子（原版，完整抓包）」、未探测行写 3.2.9 起固定原版钩子。原版钩子装好后照样有等待调用自检 / 卸钩子自检 / 自检按钮。",
+		"- 3.2.82 无提示词版本：part6 的 aiPackText 支持 noPrompt（跳过开头提示和第 8 节），writePackParts 说明文件加无提示词版提示；part8 一键复制页加开关并接通开始页 / 一键复制页的一键复制和导出整包。",
 		"- 3.2.81 WindUI 固定提示：part6 的 aiPackText 开头 / 8.3 / 8.5 加入固定套用 WindUI 与对话框必须原样输出固定句子的要求。",
 		"- 3.2.80 写前构思提示：part6 的 aiPackText 开头和第 8.3 / 8.5 节加入「写前功能构思清单」要求，逼下游 AI 先想全功能（基础 / 进阶 / 激进暴力 / 待验证）再写代码。",
 		"- 3.2.79 整包提示词优化：part6 的 aiPackText 替换开头提示和第 8 部分，强制下游 AI 输出完整、激进、可运行的单文件脚本并自检。",
@@ -232517,7 +232531,7 @@ end)()
 		L[#L + 1] = "- 排查开关：出站钩子 " .. (S.pauseHook and "已停（排查手动停的）" or (S.hook.out and "开着" or "没装")) .. "；定时重扫 " .. (S.autoRescan == false and "关" or "开") .. "；界面刷新 " .. (froze and "已冻结" or "正常")
 		L[#L + 1] = "- 怎么用：游戏卡的时候去「诊断」页从上往下点「① 停 / 开：出站钩子」「② 停 / 开：定时重扫」「③ 停 / 开：界面每秒刷新」，哪个一点游戏马上恢复，哪个就是原因；把这份报告发给 AI。"
 		L[#L + 1] = ""
-		L[#L + 1] = "## 优化（3.2.81 全链路版）"
+		L[#L + 1] = "## 优化（3.2.82 全链路版）"
 		L[#L + 1] = string.format("- 自动重扫：树没变就跳过整轮全量扫——已跳过 %d 次；树监听：%s", st.autoScanSkipped or 0, (S.treeWatchOk == true) and "已连上（有新实例进来才重扫）" or "没连上（拿不到 DescendantAdded，自动重扫照旧每 60 秒全量扫）")
 		L[#L + 1] = string.format("- 重扫复用：远程记录复用旧的 %d 条（不重新算路径；1.8.0 起复用前比对实例名，改名不会再用旧路径）；上次全量扫 %.1f ms / 走过 %d 个实例", st.scanReused or 0, st.scanMsLast or 0, st.scanInstN or 0)
 		L[#L + 1] = string.format("- 脚本清单扫描：%.1f ms（1.5.0 起启动分批扫，每帧 ≤4ms 让出）；资源扫描：%.1f ms（分批）", st.scriptScanMsLast or 0, st.resScanMsLast or 0)
@@ -232727,7 +232741,7 @@ end)()
 		K.cap.loadSavedLogPageSize()
 	end)
 	-- 发给 AI 整包的选项（界面上能改）。1.1.1 起默认全量：sourceKB = 0 源码不限大小，logLimit = 0 日志全部带上
-	UI.packOpts = { withSource = true, sourceKB = 0, logLimit = 0, onlyFilteredLogs = false }
+	UI.packOpts = { withSource = true, sourceKB = 0, logLimit = 0, onlyFilteredLogs = false, noPrompt = false }
 	UI.logFollow = true
 	UI.logPage = 1
 	UI.blockedCursorId = nil
@@ -232755,8 +232769,10 @@ end)()
 	-- full = true：强制全量（源码全部、日志全部，不管「一键复制」页里填了什么）。「开始」页的按钮就走这个。
 	local FULL_PACK_OPTS = { withSource = true, sourceKB = 0, logLimit = 0 }
 	local function packOptsOf(full)
+		-- 3.2.82 新功能：无提示词版本开关对「开始」页和「一键复制」页的一键复制 / 导出整包都生效
+		local noPrompt = UI.packOpts.noPrompt == true
 		if full then
-			return FULL_PACK_OPTS
+			return { withSource = FULL_PACK_OPTS.withSource, sourceKB = FULL_PACK_OPTS.sourceKB, logLimit = FULL_PACK_OPTS.logLimit, noPrompt = noPrompt }
 		end
 		local o = UI.packOpts
 		local opts = {
@@ -232764,6 +232780,7 @@ end)()
 			sourceKB = o.sourceKB,
 			logLimit = o.logLimit,
 			onlyFilteredLogs = o.onlyFilteredLogs == true,
+			noPrompt = noPrompt,
 		}
 		-- 2.5.2：打开「日志只带过滤后的」时，把抓包页当前的过滤词 / 只看已拦截一起带进整包
 		if opts.onlyFilteredLogs then
@@ -232788,6 +232805,9 @@ end)()
 		else
 			suffix = opts.onlyFilteredLogs and "（没带源码；日志只带过滤后的）" or "（没带源码）"
 		end
+		if opts.noPrompt then
+			suffix = suffix .. " · 无提示词版"
+		end
 		local logNumText = tostring(#K.S.logs)
 		if opts.onlyFilteredLogs then
 			local _, shownLogs = K.cap.logsByText(opts.logFilter, opts.logOnlyBlocked)
@@ -232797,7 +232817,7 @@ end)()
 		if UI.refreshPack then
 			pcall(UI.refreshPack)
 		end
-		K.copyText(text, "发给 AI 的整包")
+		K.copyText(text, opts.noPrompt and "发给 AI 的整包（无提示词版）" or "发给 AI 的整包")
 		if #text > 300000 then
 			K.notify("整包比较长（" .. K.fmtBytes(#text) .. "）", "如果粘贴给 AI 时被截断或没粘上，用「导出整包到文件夹」：它会按分包大小（现在是每份 " .. K.export.partSizeLabel() .. " 以内，可在「一键复制」页改）自动拆成多份，把那个文件夹里全部 txt 发给 AI 也一样。", "solar:info-circle-bold", 6)
 		end
@@ -232818,13 +232838,16 @@ end)()
 		end
 		if rep.partOkCount == rep.partCount and rep.partCount >= 1 then
 			local exportSuffix = opts.onlyFilteredLogs and " · 日志只带过滤后的" or ""
+			if opts.noPrompt then
+				exportSuffix = exportSuffix .. " · 无提示词版"
+			end
 			UI.lastPackInfo = string.format("上次导出：%s · %s → %s（%d 份）%s", K.stamp(), K.fmtBytes(#text), rep.folder, rep.partCount, exportSuffix)
 			UI.packCopied = true
 			UI.packCopiedInfo = "导出的文件夹 " .. rep.folder .. "（" .. rep.partCount .. " 份，共 " .. K.fmtBytes(#text) .. "）"
 			if UI.refreshPack then
 				pcall(UI.refreshPack)
 			end
-			K.notify("导出好了", "存到 " .. rep.folder .. " 了：" .. rep.partCount .. " 个 txt，每份不超过 " .. K.export.partSizeLabel(rep.partBytes) .. "。把这个文件夹（或里面的 txt 按顺序全发）发给 AI 就行。", "solar:copy-bold", 7)
+			K.notify(opts.noPrompt and "导出好了（无提示词版）" or "导出好了", "存到 " .. rep.folder .. " 了：" .. rep.partCount .. " 个 txt，每份不超过 " .. K.export.partSizeLabel(rep.partBytes) .. "。把这个文件夹（或里面的 txt 按顺序全发）发给 AI 就行。", "solar:copy-bold", 7)
 		else
 			K.notify("写文件失败", "有分卷没写成功（" .. tostring(rep.partOkCount) .. "/" .. tostring(rep.partCount) .. "），存到 " .. tostring(rep.folder) .. " 了。", "solar:danger-triangle-bold", 6)
 		end
@@ -236012,6 +236035,15 @@ end)()
 			Value = false,
 			Callback = function(v)
 				UI.packOpts.onlyFilteredLogs = (v == true)
+			end,
+		})
+		-- 3.2.82 新功能：无提示词版本（只带数据，不带开头提示 / 给工具主人的话 / 第 8 节）
+		sec:Toggle({
+			Title = "无提示词版本（只带数据）",
+			Desc = "打开：「开始」页和这一页的「一键复制给 AI（整包）」「导出整包到文件夹」都只出第 0～7 部分数据，去掉开头的写脚本要求、给工具主人的话和第 8 节说明，标题改成「无提示词版」；关掉＝原来带提示词的版本。",
+			Value = false,
+			Callback = function(v)
+				UI.packOpts.noPrompt = (v == true)
 			end,
 		})
 		sec:Input({
