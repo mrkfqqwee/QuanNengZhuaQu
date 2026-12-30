@@ -5,29 +5,33 @@ on:
     paths:
       - ".github/workflows/update-source.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Download new source
+      - name: Fetch patch
         run: |
-          curl -fSL --retry 5 --retry-delay 3 -o 11.lua.new "https://aka.doubaocdn.com/s/xZvrhhVziL"
-          ls -l 11.lua.new
-          if cmp -s 11.lua.new 11.lua; then
-            echo "NO_CHANGE=1" >> "$GITHUB_ENV"
-          else
-            echo "NO_CHANGE=0" >> "$GITHUB_ENV"
-          fi
+          curl -fsSL --max-time 60 --retry 3 -o update.patch "https://paste.c-net.org/SupposeHeine"
+          echo "fa01ce72d1332b360aafbc29e48a9ddee99749b0788fea314fc567906a69bb87  update.patch" | sha256sum -c -
+      - name: Apply patch
+        run: |
+          git apply -p1 update.patch
+          echo "23c7120435a186d8cf550d193cdad768ebdd18522594e6b12045e28baf8f6905  11.lua" | sha256sum -c -
       - name: Commit and push
         run: |
-          if [ "$NO_CHANGE" = "1" ]; then echo "no change, skip"; exit 0; fi
-          mv 11.lua.new 11.lua
           git config user.name "mrkfqqwee"
           git config user.email "362276424+mrkfqqwee@users.noreply.github.com"
+          rm -f update.patch
           git add 11.lua
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "Update 11.lua source to 3.2.80"
           git push
