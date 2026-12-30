@@ -34,6 +34,11 @@ Roblox 通用客户端抓取工具：单个 Lua 文件，离线运行不联网�
 - 数据目录：`GrabKit/`
 - 内嵌开源组件：WindUI v1.6.66、Better Dex Explorer v2.5.4、经典 Dex（均 MIT）
 
+## 贡献者
+
+- mrkfqqwee
+- deepseek
+
 ## 风险
 
 - Roblox 把第三方外挂 / 修改客户端算违规，可能封号，别拿大号试。
