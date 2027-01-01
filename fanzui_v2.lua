@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.88  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.89  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.52（229 种功能，16 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.53（231 种功能，16 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.52 和 1.0.24），
-      外层合并版号 v2.0.88，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.53 和 1.0.24），
+      外层合并版号 v2.0.89，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（21 个）：
     1-16  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项
     17-21 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.52 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.53 / v1.0.24）分别来自两套界面。
         助手 16 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,15 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.88 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.89 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.89（acore v1.3.53 新增「穿墙·反检测」「踏空·反检测（空中连跳）」两个开关 + 快捷键；aui 加 2 个开关 + 2 个快捷键输入框；dcore 保持 1.0.24）
+    1) acore.lua v1.3.53：cfg 新增 stealthClip / stealthClipKey="N" / airWalk / airWalkKey="H"；Core.MOVE 新增快捷键与两套运行期状态
+    2) 穿墙·反检测：不写 CanCollide / WalkSpeed / PlatformStand / 不建 BodyMover；沿水平 MoveDirection 1.8 格射线碰到墙后，从前方 4.2 格反向射线算墙远面；墙远面 + 0.4 格缓冲 ≤ 3.6 格才把 HumanoidRootPart 挪过去，CD 按距离 / 28 格每秒（接近跑步速度）；墙太厚 / 没射线 / 没移动不动；和原版穿墙同开时原版接管
+    3) 踏空·反检测：空中连跳；只在跳跃键新按下（空格 / Humanoid.Jump）且空中（FloorMaterial=Air 或 Freefall / Jumping / FallingDown）补跳；竖直速度用现有 JumpPower（JumpHeight 模式按 sqrt(2×重力×高度)）封顶 50，不改 JumpPower / JumpHeight / WalkSpeed / PlatformStand，不建 BodyMover；间隔 0.25 秒、按住不连跳
+    4) 快捷键：UserInputService.InputBegan 监听（processed / 输入框聚焦不触发），默认 N / H，可在界面改；Core.ensureHotkeys / disableHotkeys；按键后 setStealthClip / setAirWalk + aui hook 刷新开关 + toast
+    5) 移动 Stepped 仍共用一条连接；_maybeStopMoveConn / stopMove / setFly(false) / 全部停下 / 窗口销毁（含 disableHotkeys）全部清理；moveText 追加两个新状态与快捷键；relationText 独立被动补「穿墙·反检测」「踏空」
+    6) 测试：版本断言改 2.0.89 / 1.3.53 / 1.0.24；test_acore 新增 T114（默认配置 / 穿墙·反检测射线过薄墙、限速冷却、厚墙不动、不碰 CanCollide、暂停 / stopMove；踏空跳跃速度 / 冷却 / 长按不连跳 / 落地不跳 / 封顶 50 / 暂停；快捷键 N / H / 自定义键 / processed / 输入框聚焦 / disable / 重连；moveText / relationText）；test_built_helper 新增 B72（UI 两个开关 + 两个输入框、hotkey 事件切换并同步开关、全部停下清理、窗口销毁断监听）；test_built_draw 更新控件总数
   v2.0.88（tickSession 没开「记录时间线」时不读 NightActive / EndingScreen / RunLostAt：关着时间线每 tick 省 3 次属性读取；不加控件，dcore 保持 1.0.24）
     1) acore.lua v1.3.52：Core.tickSession 里 Level 照旧每 tick 读（升级次数统计用）；NightActive / EndingScreen / RunLostAt 只在 cfg.trackEvents 开着时读；关着时把 ev.night / ev.ending / ev.runlost 清成 nil，下次打开先拿当前值当基线、不补记关着期间事件
     2) 时间线开着时边沿记录逻辑不变；第一 tick 基线初始化复用同一次读数，不再重复读一遍；升级次数 levelUps、会话采样照旧
@@ -41132,6 +41139,15 @@ do
 --      包裹且开了开包/连招开包 → OpenPackage；饮料且开了喝饮料/连招喝 → DrinkEnergy；能入库 → Hotbar Stash；否则 → LootRelease；0.5 秒一次
 --   3) 暂停状态一致：狂暴攻击被 killMate / autoStone 压住或低血停手、子弹追踪低血停手时，active / wait / camAim 一并归零并写原因，不再显示过期的「运行中 / 锁定中 / 已跟头」
 --   4) relationText 手部位在接管中明确标「主接管位「X」接管中，手部位功能先暂停」；独立被动补全自动买子弹 / 补工具 / 补护甲 / 买背包 / 买黑客 / 补扎带 / 刷卡 / 卖矿币 / 开抢 / 跳中城 / 抢劫商店 / 解锁中城；不新增开关 / 滑块 / 段落
+-- v1.3.53（合并版 v2.0.89）：新增「穿墙 · 反检测」和「踏空 · 反检测（空中连跳）」，两个都带快捷键（默认 N / H，可在界面改）——
+--   1) 穿墙·反检测（cfg.stealthClip）：不写 CanCollide / WalkSpeed / PlatformStand / 不建 BodyMover；只在沿 Humanoid.MoveDirection 移动且 1.8 格内射到墙时，
+--      用 workspace:Raycast 近面 + 从前方 6 格反打远面算墙厚，把 HumanoidRootPart 按小步挪到墙背面 0.4 格处（每步 ≤3.6 格、按 28 格/秒算冷却，接近游戏跑步速度）；
+--      墙太厚（算完超过 3.6 格）/ 没射线 / 没移动就不动；不常驻改任何碰撞属性，只在过墙那一帧改 CFrame
+--   2) 踏空·反检测（cfg.airWalk）：空中连跳；只在「新按下」跳跃（空格 / Humanoid.Jump）且 Humanoid 在空中（FloorMaterial=Air 或 Freefall / Jumping / FallingDown）时补一次跳；
+--      跳跃速度用现有 JumpPower（JumpHeight 模式按 sqrt(2×重力×高度) 算）并封顶 50，不改 JumpPower / JumpHeight / WalkSpeed / PlatformStand，不建 BodyMover；
+--      两次之间至少 0.25 秒，按住不放不连跳；关掉 / 暂停 / 全部停下 / 窗口销毁停
+--   3) 快捷键：UserInputService.InputBegan 监听（输入框聚焦 / processed 不触发），默认 穿墙 N / 踏空 H，可在「自动+」页输入框改成任意 KeyCode 名；按键后自动同步开关并 toast
+--   4) 移动 Stepped 仍共用一条连接；_maybeStopMoveConn / stopMove / setFly(false) / 全部停下 / 窗口销毁都会带上两个新功能；relationText 独立被动补「穿墙·反检测」「踏空」
 -- v1.3.52（合并版 v2.0.88）：Core.tickSession 没开「记录时间线」时不再每 tick 读 NightActive / EndingScreen / RunLostAt——
 --   1) 以前每 tick 都读 Level / NightActive(wsAttr) / EndingScreen / RunLostAt 四个属性（快照关着时每次都是 pcall 调 GetAttribute），
 --      实际后三个只用来记「记录时间线」；没开时间线也每 0.1 秒白读 3 次
@@ -41278,7 +41294,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.52"
+Core.VERSION = "1.3.53"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -41386,6 +41402,10 @@ Core.cfg = {
 	infSprint = false,
 	fly = false,
 	noClip = false,
+	stealthClip = false,
+	stealthClipKey = "N",
+	airWalk = false,
+	airWalkKey = "H",
 	autoPrompt = false,
 	antiArrest = false,
 	noPolice = false,
@@ -46469,6 +46489,8 @@ function Core.relationText()
 	if cfg.infSprint then indOn[#indOn + 1] = "无限冲刺条" end
 	if cfg.fly then indOn[#indOn + 1] = "飞行" end
 	if cfg.noClip then indOn[#indOn + 1] = "穿墙" end
+	if cfg.stealthClip then indOn[#indOn + 1] = "穿墙·反检测" end
+	if cfg.airWalk then indOn[#indOn + 1] = "踏空" end
 	if cfg.autoTruckCargo then indOn[#indOn + 1] = "自动装车卖货" end
 	if cfg.autoPrompt then indOn[#indOn + 1] = "自动交互" end
 	if cfg.autoBuy then indOn[#indOn + 1] = "自动买升级" end
@@ -48384,6 +48406,23 @@ Core.MOVE = {
 	textAt = 0,
 	textTTL = 1.0,
 	textScans = 0,
+	-- v1.3.53：穿墙·反检测 / 踏空·反检测 / 快捷键
+	hotkeyConn = nil,
+	hotkeyHook = nil,
+	stealthChar = nil,
+	stealthParams = nil,
+	stealthCooldown = 0,
+	stealthDashes = 0,
+	stealthProbe = 1.8,
+	stealthScanMax = 4.2,
+	stealthMaxStep = 3.6,
+	stealthClear = 0.4,
+	stealthSpeed = 28,
+	airPrevJump = false,
+	airCooldown = 0,
+	airJumps = 0,
+	airJumpGap = 0.25,
+	airMaxJump = 50,
 }
 
 function Core._moveKeyDown(name)
@@ -48527,6 +48566,340 @@ function Core._restoreNoClipParts()
 	return any
 end
 
+-- v1.3.53：穿墙·反检测辅助——
+--   只读射线，不碰 CanCollide / WalkSpeed / PlatformStand / BodyMover。
+--   沿水平移动方向探 1.8 格：撞到墙后从前方 4.2 格反打一次拿远面，算出整面墙的厚度；
+--   只有墙背面 + 0.4 格缓冲不超过 3.6 格时才动，CD 按 3.6 / 28 算，平均速度接近游戏跑步速度。
+function Core._stealthRayParams(ch)
+	local MV = Core.MOVE
+	if MV.stealthParams and MV.stealthChar == ch then
+		return MV.stealthParams
+	end
+	if type(RaycastParams) ~= "table" or type(RaycastParams.new) ~= "function" then
+		return nil
+	end
+	local ok, rp = pcall(RaycastParams.new)
+	if not ok or not rp then
+		return nil
+	end
+	pcall(function()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { ch }
+		rp.IgnoreWater = true
+	end)
+	MV.stealthParams = rp
+	MV.stealthChar = ch
+	return rp
+end
+
+function Core._stealthCast(origin, dx, dy, dz, dist, params)
+	if type(workspace) ~= "table" and type(workspace) ~= "userdata" then
+		return nil
+	end
+	if type(workspace.Raycast) ~= "function" then
+		return nil
+	end
+	local ov = makeVec(dx * dist, dy * dist, dz * dist)
+	local ok, hit = pcall(workspace.Raycast, workspace, origin, ov, params)
+	if not ok then
+		return nil
+	end
+	return hit
+end
+
+function Core._stealthClipFrame(dt, hrp, hum)
+	local MV = Core.MOVE
+	local cd = (tonumber(MV.stealthCooldown) or 0) - dt
+	if cd < 0 then
+		cd = 0
+	end
+	MV.stealthCooldown = cd
+	if cd > 0 or not hrp or not hum then
+		return false
+	end
+	local md = hum.MoveDirection
+	if not md then
+		return false
+	end
+	local mx = tonumber(md.X) or 0
+	local mz = tonumber(md.Z) or 0
+	local len = math.sqrt(mx * mx + mz * mz)
+	if len < 0.05 then
+		return false
+	end
+	mx = mx / len
+	mz = mz / len
+	local ch = Core.char()
+	if not ch then
+		return false
+	end
+	local params = Core._stealthRayParams(ch)
+	if not params then
+		return false
+	end
+	local pos = hrp.Position
+	if not pos then
+		return false
+	end
+	local ox = tonumber(pos.X) or 0
+	local oy = tonumber(pos.Y) or 0
+	local oz = tonumber(pos.Z) or 0
+	local probe = tonumber(MV.stealthProbe) or 1.8
+	local nearHit = Core._stealthCast(pos, mx, 0, mz, probe, params)
+	if not nearHit then
+		return false
+	end
+	local nearD = tonumber(nearHit.Distance)
+	if not nearD or nearD < 0 or nearD > probe + 0.05 then
+		return false
+	end
+	-- 从前方 4.2 格反向再打一次，拿墙的远面；反打没命中 / 远面比近面近就放弃
+	local scanMax = tonumber(MV.stealthScanMax) or 4.2
+	local farOrigin = makeVec(ox + mx * scanMax, oy, oz + mz * scanMax)
+	local farHit = Core._stealthCast(farOrigin, -mx, 0, -mz, scanMax, params)
+	if not farHit then
+		return false
+	end
+	local backD = tonumber(farHit.Distance)
+	if not backD or backD < 0 or backD > scanMax then
+		return false
+	end
+	local farD = scanMax - backD
+	if farD <= nearD + 0.02 then
+		return false
+	end
+	local maxStep = tonumber(MV.stealthMaxStep) or 3.6
+	local clear = tonumber(MV.stealthClear) or 0.4
+	local dash = farD + clear
+	if dash <= 0 or dash > maxStep then
+		return false
+	end
+	local newPos = makeVec(ox + mx * dash, oy, oz + mz * dash)
+	if not teleportRoot(hrp, newPos) then
+		return false
+	end
+	local spd = tonumber(MV.stealthSpeed) or 28
+	if spd < 1 then
+		spd = 1
+	end
+	MV.stealthCooldown = dash / spd
+	MV.stealthDashes = (tonumber(MV.stealthDashes) or 0) + 1
+	Core.stats.stealthClipDashes = (Core.stats.stealthClipDashes or 0) + 1
+	return true
+end
+
+-- v1.3.53：踏空·反检测（空中连跳）辅助——
+--   不改 JumpPower / JumpHeight / WalkSpeed / PlatformStand，不建 BodyMover；
+--   跳跃速度按当前 Humanoid 的 JumpPower（或 JumpHeight 换算）并封顶 50；两次之间 0.25 秒，按住不放不连跳。
+function Core._airJumpDown(hum)
+	if Core._moveKeyDown("Space") then
+		return true
+	end
+	if hum and hum.Jump == true then
+		return true
+	end
+	return false
+end
+
+function Core._normalJumpSpeed(hum)
+	local cap = tonumber(Core.MOVE.airMaxJump) or 50
+	local jumpPower = hum and tonumber(hum.JumpPower) or nil
+	local usePower = hum and hum.UseJumpPower
+	local v
+	if usePower ~= false and jumpPower and jumpPower > 0 then
+		v = jumpPower
+	else
+		local jh = hum and tonumber(hum.JumpHeight) or nil
+		if jh and jh > 0 then
+			local g = tonumber(workspace.Gravity) or 196.2
+			v = math.sqrt(2 * g * jh)
+		end
+	end
+	if not v or v <= 0 then
+		v = cap
+	end
+	if v > cap then
+		v = cap
+	end
+	return v
+end
+
+function Core._isAirborne(hum)
+	if not hum then
+		return false
+	end
+	local fm = hum.FloorMaterial
+	if fm ~= nil then
+		local ok, isAir = pcall(function()
+			return fm == Enum.Material.Air
+		end)
+		if ok then
+			return isAir
+		end
+	end
+	if type(hum.GetState) == "function" then
+		local ok, st = pcall(hum.GetState, hum)
+		if ok and st then
+			local n = st.Name or tostring(st)
+			if n == "Freefall" or n == "Jumping" or n == "FallingDown" then
+				return true
+			end
+			if n == "Running" or n == "Landed" or n == "Climbing" or n == "Seated" or n == "Swimming" then
+				return false
+			end
+		end
+	end
+	return false
+end
+
+function Core._setRootLinearVelocity(hrp, vx, vy, vz)
+	if not hrp then
+		return false
+	end
+	local v = makeVec(vx, vy, vz)
+	local ok = pcall(function()
+		hrp.AssemblyLinearVelocity = v
+	end)
+	if ok and hrp.AssemblyLinearVelocity ~= nil then
+		return true
+	end
+	local ok2 = pcall(function()
+		hrp.Velocity = v
+	end)
+	return ok2
+end
+
+function Core._airWalkFrame(dt, hrp, hum)
+	local MV = Core.MOVE
+	local cd = (tonumber(MV.airCooldown) or 0) - dt
+	if cd < 0 then
+		cd = 0
+	end
+	MV.airCooldown = cd
+	local down = Core._airJumpDown(hum)
+	local rising = down and not MV.airPrevJump
+	MV.airPrevJump = down
+	if not rising or cd > 0 or not hrp or not hum then
+		return false
+	end
+	if not Core._isAirborne(hum) then
+		return false
+	end
+	local vel = Core._normalJumpSpeed(hum)
+	local cur = hrp.AssemblyLinearVelocity or hrp.Velocity
+	local vx, vz = 0, 0
+	if cur then
+		vx = tonumber(cur.X) or 0
+		vz = tonumber(cur.Z) or 0
+	end
+	Core._setRootLinearVelocity(hrp, vx, vel, vz)
+	if type(hum.ChangeState) == "function" then
+		pcall(hum.ChangeState, hum, Enum.HumanoidStateType.Jumping)
+	end
+	MV.airCooldown = tonumber(MV.airJumpGap) or 0.25
+	MV.airJumps = (tonumber(MV.airJumps) or 0) + 1
+	Core.stats.airWalkJumps = (Core.stats.airWalkJumps or 0) + 1
+	return true
+end
+
+-- v1.3.53：快捷键监听（输入框聚焦 / processed 不触发；键名统一转大写比较）
+function Core._normHotkey(v)
+	local s = tostring(v or "")
+	s = s:gsub("%s+", "")
+	return string.upper(s)
+end
+
+function Core._hotkeyInputName(input)
+	if type(input) ~= "table" and type(input) ~= "userdata" then
+		return nil
+	end
+	local ok, kc = pcall(function()
+		return input.KeyCode
+	end)
+	if not ok or not kc then
+		return nil
+	end
+	local ok2, nm = pcall(function()
+		return kc.Name
+	end)
+	if not ok2 or type(nm) ~= "string" then
+		return nil
+	end
+	return string.upper(nm)
+end
+
+function Core._onMoveHotkey(input, processed)
+	if processed == true then
+		return
+	end
+	local name = Core._hotkeyInputName(input)
+	if not name or name == "" or name == "UNKNOWN" then
+		return
+	end
+	local okUI, ui = pcall(function()
+		return game:GetService("UserInputService")
+	end)
+	if not okUI then
+		ui = nil
+	end
+	if ui and type(ui.GetFocusedTextBox) == "function" then
+		local okTb, tb = pcall(ui.GetFocusedTextBox, ui)
+		if okTb and tb then
+			return
+		end
+	end
+	local cfg = Core.cfg
+	local kl = Core._normHotkey(cfg.stealthClipKey or "N")
+	local ka = Core._normHotkey(cfg.airWalkKey or "H")
+	local which, on
+	if name == kl and kl ~= "" then
+		on = not (cfg.stealthClip == true)
+		Core.setStealthClip(on)
+		which = "stealthClip"
+	elseif name == ka and ka ~= "" then
+		on = not (cfg.airWalk == true)
+		Core.setAirWalk(on)
+		which = "airWalk"
+	else
+		return
+	end
+	local hook = Core.MOVE.hotkeyHook
+	if type(hook) == "function" then
+		pcall(hook, which, on)
+	end
+end
+
+function Core.ensureHotkeys()
+	local MV = Core.MOVE
+	if MV.hotkeyConn then
+		return true
+	end
+	local ok, conn = pcall(function()
+		local ui = game:GetService("UserInputService")
+		return ui.InputBegan:Connect(function(input, processed)
+			Core._onMoveHotkey(input, processed)
+		end)
+	end)
+	if ok and conn then
+		MV.hotkeyConn = conn
+		return true
+	end
+	return false
+end
+
+function Core.disableHotkeys()
+	local MV = Core.MOVE
+	if MV.hotkeyConn then
+		local c = MV.hotkeyConn
+		MV.hotkeyConn = nil
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	MV.hotkeyHook = nil
+	return true
+end
+
 function Core._moveFrame(dt)
 	dt = tonumber(dt) or 0.016
 	if dt < 0 then
@@ -48535,8 +48908,10 @@ function Core._moveFrame(dt)
 	local cfg = Core.cfg
 	local MV = Core.MOVE
 	local flyOn = cfg.fly and not cfg.paused
+	local clipOn = cfg.stealthClip and not cfg.paused
+	local airOn = cfg.airWalk and not cfg.paused
 	local hrp, hum
-	if flyOn or MV.flying or MV.bodyVel or MV.bodyGyro then
+	if flyOn or clipOn or airOn or MV.flying or MV.bodyVel or MV.bodyGyro then
 		hrp = Core.hrp()
 		hum = Core.hum()
 	end
@@ -48600,7 +48975,15 @@ function Core._moveFrame(dt)
 			MV.whySpeed = nil
 		end
 		if not cfg.fly then
-			MV.lastWhy = cfg.noClip and "穿墙中" or "关"
+			if cfg.noClip then
+				MV.lastWhy = "穿墙中"
+			elseif cfg.stealthClip then
+				MV.lastWhy = "穿墙·反检测中"
+			elseif cfg.airWalk then
+				MV.lastWhy = "踏空中"
+			else
+				MV.lastWhy = "关"
+			end
 		end
 	end
 	if cfg.noClip and not cfg.paused then
@@ -48643,6 +49026,19 @@ function Core._moveFrame(dt)
 			MV.clipTimer = 0
 		end
 	end
+	-- v1.3.53：穿墙·反检测（和原版穿墙同时开时原版穿墙接管，不再重复挪）
+	if clipOn and not cfg.noClip and hrp and hum and Core.alive() then
+		Core._stealthClipFrame(dt, hrp, hum)
+	elseif not cfg.stealthClip then
+		MV.stealthCooldown = 0
+	end
+	-- v1.3.53：踏空·反检测（空中连跳）
+	if airOn and hrp and hum and Core.alive() then
+		Core._airWalkFrame(dt, hrp, hum)
+	else
+		MV.airPrevJump = false
+		MV.airCooldown = 0
+	end
 end
 
 function Core._ensureMoveConn()
@@ -48662,7 +49058,7 @@ end
 
 function Core._maybeStopMoveConn()
 	local MV = Core.MOVE
-	if Core.cfg.fly or Core.cfg.noClip then
+	if Core.cfg.fly or Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk then
 		return
 	end
 	if MV.conn then
@@ -48698,6 +49094,13 @@ function Core.stopMove()
 	MV.textAt = 0
 	MV.textScans = 0
 	MV.lastWhy = "关"
+	MV.stealthCooldown = 0
+	MV.stealthDashes = 0
+	MV.stealthChar = nil
+	MV.stealthParams = nil
+	MV.airPrevJump = false
+	MV.airCooldown = 0
+	MV.airJumps = 0
 	if MV.conn then
 		local c = MV.conn
 		MV.conn = nil
@@ -48717,9 +49120,17 @@ function Core.setFly(on)
 		Core.stats.flyToggles = (Core.stats.flyToggles or 0) + 1
 		Core.log("飞行：开（W/A/S/D 平移 · 空格上浮 · Ctrl/Shift 下降 · 速度 50）")
 	else
-		Core.MOVE.lastWhy = Core.cfg.noClip and "穿墙中" or "关"
+		if Core.cfg.noClip then
+			Core.MOVE.lastWhy = "穿墙中"
+		elseif Core.cfg.stealthClip then
+			Core.MOVE.lastWhy = "穿墙·反检测中"
+		elseif Core.cfg.airWalk then
+			Core.MOVE.lastWhy = "踏空中"
+		else
+			Core.MOVE.lastWhy = "关"
+		end
 		Core.log("飞行：关")
-		if not Core.cfg.noClip then
+		if not (Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk) then
 			Core._maybeStopMoveConn()
 			local hum = Core.hum()
 			if hum then
@@ -48744,8 +49155,53 @@ function Core.setNoClip(on)
 		Core.log("穿墙：开")
 	else
 		Core._restoreNoClipParts()
-		Core.MOVE.lastWhy = Core.cfg.fly and Core.MOVE.lastWhy or "关"
+		if Core.cfg.fly then
+			-- 飞行还在，保留当前飞行状态文本
+		elseif Core.cfg.stealthClip then
+			Core.MOVE.lastWhy = "穿墙·反检测中"
+		elseif Core.cfg.airWalk then
+			Core.MOVE.lastWhy = "踏空中"
+		else
+			Core.MOVE.lastWhy = "关"
+		end
 		Core.log("穿墙：关")
+		Core._maybeStopMoveConn()
+	end
+	return on
+end
+
+-- v1.3.53：穿墙·反检测 开关
+function Core.setStealthClip(on)
+	on = on == true
+	Core.cfg.stealthClip = on
+	local MV = Core.MOVE
+	MV.stealthCooldown = 0
+	if on then
+		Core._ensureMoveConn()
+		Core.stats.stealthClipToggles = (Core.stats.stealthClipToggles or 0) + 1
+		Core.log("穿墙·反检测：开（快捷键 " .. Core._normHotkey(Core.cfg.stealthClipKey or "N") .. "）")
+	else
+		Core.log("穿墙·反检测：关")
+		Core._maybeStopMoveConn()
+	end
+	return on
+end
+
+-- v1.3.53：踏空·反检测 开关
+function Core.setAirWalk(on)
+	on = on == true
+	Core.cfg.airWalk = on
+	local MV = Core.MOVE
+	if on then
+		Core._ensureMoveConn()
+		MV.airPrevJump = true
+		MV.airCooldown = 0
+		Core.stats.airWalkToggles = (Core.stats.airWalkToggles or 0) + 1
+		Core.log("踏空·反检测：开（快捷键 " .. Core._normHotkey(Core.cfg.airWalkKey or "H") .. "）")
+	else
+		MV.airPrevJump = false
+		MV.airCooldown = 0
+		Core.log("踏空·反检测：关")
 		Core._maybeStopMoveConn()
 	end
 	return on
@@ -48799,6 +49255,9 @@ function Core.moveText()
 	return "移动：飞行 " .. (cfg.fly and "开" or "关") .. " · 穿墙 " .. (cfg.noClip and "开" or "关")
 		.. " · 飞行速度 " .. tostring(MV.speed or 50) .. " · " .. tostring(why)
 		.. " · 角色部件 " .. tostring(total) .. " 个（不碰撞 " .. tostring(off) .. " 个）"
+		.. " · 穿墙·反检测 " .. (cfg.stealthClip and "开" or "关") .. "（已过墙 " .. tostring(MV.stealthDashes or 0) .. " 次 · 限速 " .. tostring(MV.stealthSpeed or 28) .. "）"
+		.. " · 踏空 " .. (cfg.airWalk and "开" or "关") .. "（空中跳 " .. tostring(MV.airJumps or 0) .. " 次 · 间隔 " .. tostring(MV.airJumpGap or 0.25) .. " 秒）"
+		.. " · 快捷键 穿墙 " .. Core._normHotkey(cfg.stealthClipKey or "N") .. " / 踏空 " .. Core._normHotkey(cfg.airWalkKey or "H")
 end
 
 -- ---------------------------------------------------------------------------
@@ -54325,9 +54784,12 @@ local function buildUI(Core, WindUI)
 			end
 			cfg.infSprint = false
 			-- v2.0.79：飞行 / 穿墙 / 自动装车卖货 / 自动交互也全部停掉并还原
-			local hadMove = cfg.fly or cfg.noClip
+			-- v2.0.89：穿墙·反检测 / 踏空·反检测 一起停
+			local hadMove = cfg.fly or cfg.noClip or cfg.stealthClip or cfg.airWalk
 			cfg.fly = false
 			cfg.noClip = false
+			cfg.stealthClip = false
+			cfg.airWalk = false
 			if hadMove then
 				Core.stopMove()
 			end
@@ -55065,6 +55527,22 @@ local function buildUI(Core, WindUI)
 				Core.setNoClip(v == true)
 			end
 		end)
+		s5:Space()
+		UI.tgStealthClip = mkToggle(s5, "stealthClip", "穿墙 · 反检测（快捷键 N）", "不写 CanCollide / WalkSpeed / PlatformStand / 不建 BodyMover；只在沿移动方向 1.8 格内射到墙时，用 workspace:Raycast 近面 + 前方 4.2 格反打远面算墙厚，把 HumanoidRootPart 挪到墙背面 0.4 格处（每步最多 3.6 格、按 28 格/秒算冷却，接近游戏跑步速度）；墙太厚 / 没射线 / 没移动就不动；关了 / 暂停 / 全部停下 / 窗口销毁清状态；默认快捷键 N，可在下面输入框改；只改本机 CFrame，服务端如果做墙体夹逼或路径射线检测仍可能识别，真机试", function(v)
+			if not syncing then
+				Core.setStealthClip(v == true)
+			end
+		end)
+		s5:Space()
+		mkInput(s5, "stealthClipKey", "穿墙·反检测 快捷键", "填 KeyCode 名，默认 N；按键时输入框没聚焦才切换，改完直接生效", "N", 120)
+		s5:Space()
+		UI.tgAirWalk = mkToggle(s5, "airWalk", "踏空 · 反检测（空中连跳 · 快捷键 H）", "空中连跳（踏空）：只在「新按下」跳跃键（空格或 Humanoid.Jump）且 Humanoid 在空中（FloorMaterial=Air 或 Freefall / Jumping / FallingDown）时补一次跳；跳跃速度用现有 JumpPower（JumpHeight 模式按 sqrt(2×重力×高度) 算）并封顶 50，不改 JumpPower / JumpHeight / WalkSpeed / PlatformStand，不建 BodyMover；两次之间至少 0.25 秒，按住不放不连跳；关了 / 暂停 / 全部停下 / 窗口销毁停；默认快捷键 H，可在下面输入框改；只改本机竖直速度和状态，服务端如果数空中起跳次数仍可能识别，真机试", function(v)
+			if not syncing then
+				Core.setAirWalk(v == true)
+			end
+		end)
+		s5:Space()
+		mkInput(s5, "airWalkKey", "踏空·反检测 快捷键", "填 KeyCode 名，默认 H；按键时输入框没聚焦才切换，改完直接生效", "H", 120)
 		s5:Space()
 		UI.prMove = s5:Paragraph({ Title = "移动状态（飞行 / 穿墙）", Desc = "正在读…" })
 		s5:Space()
@@ -55831,6 +56309,19 @@ local function buildUI(Core, WindUI)
 			local ok = Core.furniturePlace(cfg.furnitureId)
 			toast(ok and "已按摆放发出去" or "没成", tostring(cfg.furnitureId or ""), "solar:sofa-bold", 3)
 		end })
+	end
+
+	-- v2.0.89：快捷键监听（穿墙·反检测 N / 踏空·反检测 H）；按键后刷新开关 + 弹 toast
+	if type(Core.ensureHotkeys) == "function" then
+		Core.MOVE.hotkeyHook = function(which, on)
+			if which == "stealthClip" then
+				toast("穿墙·反检测 " .. (on and "开" or "关"), "快捷键 " .. tostring(cfg.stealthClipKey or "N"), "solar:key-bold", 3)
+			elseif which == "airWalk" then
+				toast("踏空·反检测 " .. (on and "开" or "关"), "快捷键 " .. tostring(cfg.airWalkKey or "H"), "solar:key-bold", 3)
+			end
+			UI.refresh()
+		end
+		Core.ensureHotkeys()
 	end
 
 	UI.built = true
@@ -60782,8 +61273,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.88（合并版） · 启动胶水
---   一个 WindUI 窗口装 21 个页签：助手 16 个（核心 v1.3.52）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.89（合并版） · 启动胶水
+--   一个 WindUI 窗口装 21 个页签：助手 16 个（核心 v1.3.53）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.89：acore v1.3.53 新增「穿墙·反检测」「踏空·反检测（空中连跳）」两个开关 + 两个快捷键输入框（默认 N / H），UserInputService.InputBegan 监听，不碰 CanCollide / WalkSpeed / PlatformStand / BodyMover；移动 Stepped 仍共用一条连接；全部停下 / 窗口销毁一并清理并断快捷键监听；aui 自动+ 页加开关 + 快捷键输入框；dcore 保持 v1.0.24
 --   v2.0.88：acore v1.3.52 Core.tickSession 没开「记录时间线」时不再每 tick 读 NightActive / EndingScreen / RunLostAt——Level 照旧每 tick 读（升级次数统计用），后三个只在 cfg.trackEvents 开着时读；关着时清掉 ev.night / ev.ending / ev.runlost，下次打开先把当前值当基线、不补记关着期间事件；不加控件，dcore 保持 v1.0.24
 --   v2.0.87：acore v1.3.51 Core.tick 手部位共用单 tick 手持缓存——Core._tickHeld / Core._tickHeldLoot()：自动拾取前置判断 / 自动入库 / heldKind（自动开包 / 自动喝饮料）/ 连招 / 自动丢弃不值钱 / 开包前腾手同一 tick 只调 1 次 Core.heldLoot()（快照关着时不再每个功能各扫一遍 workspace.Loot）；tick 在 blocked 检查后清空、末尾清空，不跨 tick、不影响 tick 外调用；不加控件，dcore 保持 v1.0.24
 --   v2.0.86：acore v1.3.50 全武器自动攻击 tick 判定快路——autoWeapon 开着且主接管位 takeover == ""、没开 bulletTrack / meleeFar 时 autoWeaponTaking 直接 true，不再每 tick 调 combatExecutor() -> heldWeapon()（空手 / 拿赃物时会再调 heldLoot 把 workspace.Loot 整个扫一遍）；开了子弹追踪 / 近战超大范围或主接管位非空仍走原判断；到战斗间隔时 weaponStep 自己照旧调 heldWeapon；不加控件，dcore 保持 v1.0.24
@@ -60845,7 +61337,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.88"
+local MERGED_VERSION = "2.0.89"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -61024,6 +61516,10 @@ local function main()
 			if type(ACore) == "table" and type(ACore.stopMove) == "function" then
 				pcall(ACore.stopMove)
 			end
+			-- v2.0.89：窗口销毁把快捷键监听也断掉
+			if type(ACore) == "table" and type(ACore.disableHotkeys) == "function" then
+				pcall(ACore.disableHotkeys)
+			end
 			if type(ACore) == "table" and type(ACore.stopTruckCargo) == "function" then
 				pcall(ACore.stopTruckCargo, "窗口销毁")
 			end
@@ -61033,6 +61529,8 @@ local function main()
 			if type(ACore) == "table" and ACore.cfg then
 				ACore.cfg.fly = false
 				ACore.cfg.noClip = false
+				ACore.cfg.stealthClip = false
+				ACore.cfg.airWalk = false
 				ACore.cfg.autoTruckCargo = false
 				ACore.cfg.autoPrompt = false
 			end
