@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.113  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.114  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.74（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.75（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.74 和 1.0.24），
-      外层合并版号 v2.0.113，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.75 和 1.0.24），
+      外层合并版号 v2.0.114，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.74 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.75 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.113 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.114 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.114（修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住；核心 1.3.74 → 1.3.75，aui 未动，dcore 保持 1.0.24）
+    1) tickAutoPrompt 的提示冷却（AP.cd）倒计时原来放在 truckCargoActive / _promptHold / defenseHold / takeover 的让路返回和 approach 分支后面：让路、靠近提示、触发后 0.6 秒缓冲期间都不扣，同一提示写的 4 秒冷却实际拖到 4.7 秒以上
+    2) 现在把 AP.cd 倒计时挪到 tickAutoPrompt 最前面（cfg.autoPrompt 开着就每 tick 扣），让路 / 靠近 / 触发后缓冲期间照常走完 4 秒；流程和远程发送不变
+    3) 新增 test_acore T135 覆盖
   v2.0.113（修自动刷卡连败计数跨开关不归零；核心 1.3.73 → 1.3.74，aui 自动刷卡开关改走 Core.setAutoSwipe，dcore 保持 1.0.24）
     1) 新增 Core.setAutoSwipe(on)：打开自动刷卡时把 Core.swipeFails 清 0，关掉只写 cfg；自动刷卡连败 3 次 / 没卡 / 查余额失败 / 余额刷完自动关掉后，重新打开第 1 次失败不再被残留的 swipeFails=3 判成「连续失败 3 次」立刻关掉，要重新连败 3 次才关
     2) aui 自动刷卡开关回调改走 Core.setAutoSwipe；autoSwipe 补进 runtimeFlagSnapshot / syncRuntimeState，恢复默认 / 读取方案 / 文本导入打开它时同样清连败计数
@@ -41113,6 +41117,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.114（合并版）：修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住——以前同一提示 4 秒冷却实际拖到 4.7 秒以上；现在冷却倒计时挪到 tickAutoPrompt 最前面每 tick 都扣，不再被让路 / 靠近 / 缓冲卡住
 -- v2.0.113（合并版）：修自动刷卡连败计数跨开关不归零——连败 3 次自动关掉后 Core.swipeFails 还停在 3，用户再打开开关第 1 次失败就被当成「连续失败 3 次」又立刻关掉；现在新增 Core.setAutoSwipe(on)，打开时清零连败计数，界面开关 / 恢复默认 / 读取方案 / 文本导入都走它
 -- v2.0.112（合并版）：修设置文本导出 / 导入不转义字符串值里的分号、换行、回车、百分号——书签备注等输入框里带 ; 或换行时 cfgToText 会把一项拆成两项 / 变成多行，cfgFromText 再导入就丢值、跳项；现在导出把字符串值里的 % ; CR LF 转成 %25 %3B %0D %0A，导入再还原，普通值保持原样
 -- v2.0.111（合并版）：修提醒开关关着期间不更新边沿状态（noticeState）——关着时条件恢复又再次出现，重新打开开关后边沿状态还卡在旧值不再提醒；现在每个提醒开关关着时每轮清掉自己对应的边沿状态（只清本地表、不读属性），重新打开后按当前状态重新起边，恢复再出现照常提醒
@@ -41489,7 +41494,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.74"
+Core.VERSION = "1.3.75"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -45172,6 +45177,17 @@ function Core.tickAutoPrompt(dt)
 		AP.lastWhy = "关"
 		return
 	end
+	-- v1.3.75：提示冷却每 tick 都走，不再被让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回冻住（以前 4 秒冷却实际会拖到 4.7 秒以上）
+	if next(AP.cd) ~= nil then
+		for p, left in pairs(AP.cd) do
+			local nv = left - dt
+			if nv <= 0 then
+				AP.cd[p] = nil
+			else
+				AP.cd[p] = nv
+			end
+		end
+	end
 	if Core.truckCargoActive() then
 		AP.lastWhy = "自动装车卖货进行中，先让路"
 		return
@@ -45191,16 +45207,6 @@ function Core.tickAutoPrompt(dt)
 	if takeover ~= "" then
 		AP.lastWhy = (Core.FEATURE_LABELS[takeover] or takeover) .. "接管中，自动交互先让路"
 		return
-	end
-	if next(AP.cd) ~= nil then
-		for p, left in pairs(AP.cd) do
-			local nv = left - dt
-			if nv <= 0 then
-				AP.cd[p] = nil
-			else
-				AP.cd[p] = nv
-			end
-		end
 	end
 	if AP.phase == "approach" then
 		AP.wait = AP.wait - dt
@@ -62948,8 +62954,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.113（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.74）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.114（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.75）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.114：acore v1.3.75 修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住（同一提示 4 秒冷却实际拖到 4.7 秒以上）；现在冷却倒计时挪到 tickAutoPrompt 最前面每 tick 都扣；aui 未动；dcore 保持 v1.0.24
 --   v2.0.113：acore v1.3.74 修自动刷卡连败计数跨开关不归零（新增 Core.setAutoSwipe(on)，打开时清零 swipeFails；界面开关 / 恢复默认 / 读取方案 / 文本导入都走它，连败 3 次自动关掉后再打开不会第 1 次失败就又立刻关）；aui 自动刷卡开关改走 Core.setAutoSwipe；dcore 保持 v1.0.24
 --   v2.0.112：acore v1.3.73 修设置文本导出 / 导入不转义字符串值里的分号、换行、回车、百分号——书签备注等输入框里带 ; 或换行时导出会把一项拆成两项 / 变成多行，导入丢值跳项；现在导出转成 %25 / %3B / %0D / %0A，导入还原，普通值原样；dcore 保持 v1.0.24
 --   v2.0.111：acore v1.3.72 修提醒开关关着期间不更新边沿状态（noticeState）——关着时条件恢复又再次出现，重新打开开关后边沿状态还卡在旧值不再提醒；现在每个提醒开关关着时每轮清掉自己对应的边沿状态（只清本地表、不读属性），重新打开后按当前状态重新起边；dcore 保持 v1.0.24
@@ -63041,7 +63048,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.113"
+local MERGED_VERSION = "2.0.114"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
