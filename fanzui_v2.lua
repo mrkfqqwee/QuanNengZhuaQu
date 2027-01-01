@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.136  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.137  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.97（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.98（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.97 和 1.0.24），
-      外层合并版号 v2.0.136，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.98 和 1.0.24），
+      外层合并版号 v2.0.137，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.97 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.98 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.136 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.137 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.137（修自动交互按住提示松开失败：tickPromptHold 到点 / releasePromptHold 手动关 / firePrompt 新提示接管 / HoldDuration=0 立刻 End 只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写已松开并返回 true，旧提示还按着却丢引用没法重试；现在 End 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」返回 false；tickPromptHold 每 tick 重试且连续失败只记一条日志，releasePromptHold 失败返回 false，stopAutoPrompt 失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败不接管新提示，0 秒提示 End 失败也留快照等重试；核心 1.3.97 → 1.3.98，dcore 保持 1.0.24）
   v2.0.136（修反挂机关掉恢复旧 Idled 回调只 pcall(function() c:Enable() end) 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写「反挂机：关失败（旧 Idled 回调 Enable 写不进，N 条还禁着）」并返回 false，可重试；aui 全部停下失败 toast 说明反挂机还开着；核心 1.3.96 → 1.3.97，dcore 保持 1.0.24）
   v2.0.135（修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉原值快照、断 Stepped、写「穿墙：关」并让界面开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认，写不进的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写关失败日志并返回 false，可重试；stopMove 还原失败保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，恢复后成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着；核心 1.3.95 → 1.3.96，dcore 保持 1.0.24）
   v2.0.133（修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回：写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」，本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，界面开关回弹，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制清 cfg.infSprint、失败时 toast 说明无限冲刺条还开着；核心 1.3.93 → 1.3.94，dcore 保持 1.0.24）
@@ -41156,6 +41157,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.137（合并版）：修自动交互按住提示松开失败（tickPromptHold 到点 / releasePromptHold 手动关 / 新提示接管 / 0 秒提示立刻 End）只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写「已松开」并返回 true，旧提示还按着却丢了引用没法重试；现在 InputHoldEnd 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」并返回 false；tickPromptHold 每 tick 重试（连续失败只记一条日志，恢复后写已松开），releasePromptHold 失败返回 false，stopAutoPrompt 松开失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败就不接管新提示，0 秒提示 End 失败也留快照等重试
 -- v2.0.136（合并版）：修反挂机关掉恢复旧 Idled 回调只 pcall(function() c:Enable() end) 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写「反挂机：关失败（旧 Idled 回调 Enable 写不进，N 条还禁着）」并返回 false，下次关 / 全部停下 / syncTools 还能重试；aui 全部停下失败 toast 说明反挂机还开着
 -- v2.0.135（合并版）：修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉 MV.saved 原值快照、断 Stepped、写「穿墙：关」并让界面开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认（读回已等于原值也算成功），失败的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写「穿墙：关失败（角色部件 CanCollide 还原写不进，N 个原值先留着）」并返回 false，下次关 / 全部停下 / 关窗 / 同步还能重试；stopMove 还原失败同样保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着
 -- v2.0.134（合并版）：修人物参数写属性 / 还原属性都不读回，属性写不进（属性抛错 / 静默失败 / 被夹成别的值）时还设 cfg 开、写开日志、返回 true，关掉还原写不进也清掉 Humanoid / 重力 / 视野原值快照、写「已还原」并返回 true，界面显示关但角色仍被改且没法再重试；现在开和每帧写回都写后读回确认，开失败自动还原回 cfg=false、写开失败日志并返回 false，还原逐个属性读回确认，失败保留对应快照 / cfg 保持 true / 不断 Stepped、写关失败日志并返回 false，下次关 / 全部停下 / 恢复默认 / 关窗 / 同步还能重试；aui 全部停下不再强制清 cfg.charParams，失败 toast 说明人物参数还开着
@@ -41527,6 +41529,7 @@ do
 -- v1.3.60（合并版 v2.0.98）：修自动交互松手清理漏洞——
 --   1) 新增 Core.releasePromptHold(reason)：如果 Core._promptHold 还有按住中的 ProximityPrompt，立刻清计时并调 InputHoldEnd，写日志「自动交互：按住结束，已松开…」
 --   2) Core.stopAutoPrompt(reason) 先调 releasePromptHold：关自动交互 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁时把按住的 Prompt 松开
+--   v1.3.98：releasePromptHold 的 InputHoldEnd 报错时保留 _promptHold（计时归 0），stopAutoPrompt 返回 false，firePrompt 不接管新提示，tickPromptHold 继续重试
 --      （以前 stopAutoPrompt 只清 AP 状态，松手靠 tickPromptHold；窗口销毁后助手 tick 停了，提示会一直卡在 InputHoldBegin 不会 End）
 --   3) 新增 test_acore T120 与 test_built_helper B81（B80 补窗口销毁松提示）覆盖；dcore 保持 v1.0.24
 -- v1.3.59（合并版 v2.0.97）：修自动破解关掉后还在跑完的 bug——
@@ -41555,7 +41558,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.97"
+Core.VERSION = "1.3.98"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -45178,8 +45181,11 @@ function Core.firePrompt(prompt)
 		return false
 	end
 	-- v1.3.61：一次只按住一个提示——新提示接管前先把还在按住中的旧提示松开，否则旧提示永远收不到 InputHoldEnd
+	-- v1.3.98：旧提示松开失败（InputHoldEnd 报错）就不触发新提示，保留旧提示和快照等下一 tick / 下次调用重试
 	if Core._promptHold then
-		Core.releasePromptHold("新提示接管")
+		if not Core.releasePromptHold("新提示接管") then
+			return false
+		end
 	end
 	local fpp = rawget(_G, "fireproximityprompt")
 	if type(fpp) == "function" then
@@ -45196,17 +45202,29 @@ function Core.firePrompt(prompt)
 	end
 	local dur = tonumber(prompt.HoldDuration) or 0
 	if dur <= 0 then
-		pcall(function()
+		-- v1.3.98：0 秒提示立刻 End 也可能报错，失败也留着提示等重试，不丢引用
+		local okE = pcall(function()
 			prompt:InputHoldEnd()
 		end)
+		if not okE then
+			local T0 = Core.timers()
+			T0.promptHoldLeft = 0
+			T0.promptHoldErrLogged = true
+			Core._promptHold = prompt
+			Core.log("自动交互：松开失败（InputHoldEnd 报错，「" .. Core.promptLabel(prompt) .. "」还按着，等重试）")
+			return false
+		end
 		return true
 	end
 	local T = Core.timers()
 	T.promptHoldLeft = dur + 0.05
+	T.promptHoldErrLogged = nil
 	Core._promptHold = prompt
 	return true
 end
 
+-- v1.3.98：松开按住中的提示时 InputHoldEnd 报错不再先清 _promptHold / 计时 / 写已松开日志，
+-- 提示对象留着（计时归 0）等下一 tick tickPromptHold 或下次 releasePromptHold 重试；连续失败只写一条失败日志
 function Core.tickPromptHold(dt)
 	local p = Core._promptHold
 	if not p then
@@ -45216,28 +45234,44 @@ function Core.tickPromptHold(dt)
 	T.promptHoldLeft = (tonumber(T.promptHoldLeft) or 0) - (tonumber(dt) or 0.1)
 	if T.promptHoldLeft <= 0 then
 		T.promptHoldLeft = 0
-		Core._promptHold = nil
 		local label = Core.promptLabel(p)
-		pcall(function()
+		local okE = pcall(function()
 			p:InputHoldEnd()
 		end)
+		if not okE then
+			if not T.promptHoldErrLogged then
+				T.promptHoldErrLogged = true
+				Core.log("自动交互：松开失败（InputHoldEnd 报错，「" .. label .. "」还按着，等重试）")
+			end
+			return
+		end
+		Core._promptHold = nil
+		T.promptHoldErrLogged = nil
 		Core.log("自动交互：按住结束，已松开「" .. label .. "」")
 	end
 end
 
 -- v1.3.60：立刻松开还在按住中的 ProximityPrompt（关自动交互 / 全部停下 / 恢复默认 / 文本导入 / 窗口销毁共用）
+-- v1.3.98：InputHoldEnd 报错时返回 false、保留 _promptHold / 计时归 0、写失败日志，不再清掉引用假装松开
 function Core.releasePromptHold(reason)
 	local p = Core._promptHold
 	if not p then
 		return false
 	end
-	Core._promptHold = nil
 	local T = Core.timers()
-	T.promptHoldLeft = 0
 	local label = Core.promptLabel(p)
-	pcall(function()
+	local okE = pcall(function()
 		p:InputHoldEnd()
 	end)
+	if not okE then
+		T.promptHoldLeft = 0
+		T.promptHoldErrLogged = true
+		Core.log("自动交互：松开失败（InputHoldEnd 报错，「" .. label .. "」还按着）" .. (reason and ("（" .. tostring(reason) .. "）") or ""))
+		return false
+	end
+	Core._promptHold = nil
+	T.promptHoldLeft = 0
+	T.promptHoldErrLogged = nil
 	Core.log("自动交互：按住结束，已松开「" .. label .. "」" .. (reason and ("（" .. tostring(reason) .. "）") or ""))
 	return true
 end
@@ -45363,7 +45397,11 @@ end
 
 function Core.stopAutoPrompt(reason)
 	-- v1.3.60：停自动交互时把还在按住中的提示立刻松开，不再等 tickPromptHold（窗口销毁后 tick 停掉不会 End）
-	Core.releasePromptHold(reason)
+	-- v1.3.98：松开失败返回 false（AP 状态照清，_promptHold 留着给 tickPromptPulse 重试）
+	local released = true
+	if Core._promptHold then
+		released = Core.releasePromptHold(reason)
+	end
 	local AP = Core._autoPrompt
 	AP.phase = "idle"
 	AP.prompt = nil
@@ -45375,7 +45413,7 @@ function Core.stopAutoPrompt(reason)
 	if reason then
 		AP.lastWhy = tostring(reason)
 	end
-	return true
+	return released
 end
 
 function Core.autoPromptText()
@@ -63873,8 +63911,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.136（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.97）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.137（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.98）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.137：acore v1.3.98 修自动交互按住提示松开失败（tickPromptHold 到点 / releasePromptHold 手动关 / 新提示接管 / 0 秒提示立刻 End）只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写「已松开」并返回 true，旧提示还按着却丢了引用没法重试；现在 InputHoldEnd 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」并返回 false；tickPromptHold 每 tick 重试（连续失败只记一条日志，恢复后写已松开），releasePromptHold 失败返回 false，stopAutoPrompt 松开失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败就不接管新提示，0 秒提示 End 失败也留快照等重试；dcore 保持 v1.0.24
 --   v2.0.136：acore v1.3.97 修反挂机关掉恢复旧 Idled 回调只 pcall c:Enable() 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写关失败日志并返回 false，下次关 / 全部停下 / syncTools 还能重试；aui 全部停下失败 toast 说明反挂机还开着
 --   v2.0.135：acore v1.3.96 修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉原值快照、断 Stepped、写「穿墙：关」并让开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认（读回已等于原值也算成功），写不进的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写关失败日志并返回 false，下次关 / 全部停下 / 关窗 / 同步还能重试；stopMove 还原失败保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，恢复后重试成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着；关窗 stopMove 带「窗口销毁」原因
 --   v2.0.134：acore v1.3.95 修人物参数写属性 / 还原属性都不读回，属性写不进（抛错 / 静默失败 / 被夹成别的值）也设 cfg 开、写开日志、返回 true，关掉还原写不进也清掉 Humanoid / 重力 / 视野原值快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开和每帧写回都写后读回确认，开失败自动还原关闭、写开失败日志并返回 false；还原逐个属性读回确认，失败保留对应快照、cfg 保持 true、不断 Stepped、写关失败日志并返回 false，下次关 / 全部停下 / 恢复默认 / 关窗 / 同步还能重试；aui 全部停下不再强制清 cfg.charParams，失败 toast 说明人物参数还开着；dcore 保持 v1.0.24
@@ -63989,7 +64028,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.136"
+local MERGED_VERSION = "2.0.137"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
