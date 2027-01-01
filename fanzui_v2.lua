@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.126  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.127  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.87（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.88（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.87 和 1.0.24），
-      外层合并版号 v2.0.126，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.88 和 1.0.24），
+      外层合并版号 v2.0.127，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.87 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.88 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.126 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.127 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.127（修低性能模式 / 下蹲切换先把 cfg 改了再发 Settings:FireServer("Set", ...)，Settings 远程发不出去也把 cfg 改了、界面看着变了但游戏设置没发出去；现在只有 Settings 真的发出去才改 cfg，发不出去保持原 cfg、写开/关失败日志并返回 false；读取配置 / 恢复默认 / 文本导入同步失败时回滚成同步前的老值并写日志；核心 1.3.87 → 1.3.88，aui 未动，dcore 保持 1.0.24）
   v2.0.126（修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已在保持）才设 cfg=true，否则回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会回滚这三个开关；核心 1.3.86 → 1.3.87，aui 未动，dcore 保持 1.0.24）
   v2.0.125（修超远镜头写 CameraMaxZoomDistance 后不读回：静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true，关掉还原写不进也写已还原并丢快照；现在开关都写后读回，开失败回 cfg=false 并尽量还原原值、确认回到原值才清 zoomSaved，关还原失败保留 zoomSaved 等下次重试；核心 1.3.85 → 1.3.86，aui 未动，dcore 保持 1.0.24）
   v2.0.124（修秒开交互 / FPS 显示 Connect 静默返回 nil 时仍设 cfg 开 / 写开日志 / 返回 true：ok 且 conn 才算接上，接不上回 cfg=false、FPS 销毁界面清字段、写连接失败日志并返回 false；核心 1.3.84 → 1.3.85，aui 未动，dcore 保持 1.0.24）
@@ -41146,6 +41147,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.127（合并版）：修低性能模式 / 下蹲切换先把 cfg 设成 true/false 再发 Settings:FireServer("Set", ...)，Settings 远程发不出去也把 cfg 改了、开关看着变了但游戏设置没发出去；现在只有 Settings 真的发出去才改 cfg，发不出去保持原 cfg、写开/关失败日志并返回 false；读取配置 / 恢复默认 / 文本导入同步失败时回滚成同步前的老值并写日志
 -- v2.0.126（合并版）：修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设成 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已经在保持）才设 cfg=true，发不出去回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会把这三个开关回滚成 false
 -- v2.0.125（合并版）：修超远镜头写本机 CameraMaxZoomDistance 后不读回、关掉还原也不读回，属性静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true 或仍写已还原；现在开和关都写入后读回确认，开失败回 cfg=false 并尽量还原原值（确认回到原值才清 zoomSaved）、写开失败日志返回 false，关还原失败保留 zoomSaved 等下次重试、写关失败日志返回 false
 -- v2.0.124（合并版）：修秒开交互 / FPS 显示连接事件时只判 pcall 是否报错、不判 Connect 有没有真的返回连接对象，Connect 静默返回 nil 也设 cfg 开、写开日志、返回 true（FPS 还会留下建好的界面但没有每帧回调）；现在 ok 且 conn 才算接上，接不上回 cfg=false / 清界面 / 写连接失败日志并返回 false
@@ -41535,7 +41537,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.87"
+Core.VERSION = "1.3.88"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43576,14 +43578,27 @@ function Core.setSetting(key, value)
 	return ok
 end
 
+-- v1.3.88：低性能模式 / 下蹲切换只有 Settings:FireServer("Set", ...) 真的发出去才改 cfg；
+-- 发不出去就保持原来的 cfg（开失败保持关、关失败保持开）、写失败日志并返回 false
+function Core._applyGameSetting(remoteKey, cfgKey, label, on)
+	on = on == true
+	local ok = Core.setSetting(remoteKey, on)
+	if ok then
+		Core.cfg[cfgKey] = on
+		return true
+	end
+	-- aui 的 mkToggle 回调会先把 cfg[key] 改成新值再调 onChange，失败时这里按「开关原状态 = 新值取反」回弹
+	Core.cfg[cfgKey] = not on
+	Core.log(label .. (on and "：开失败（Settings 发不出去），已自动关" or "：关失败（Settings 发不出去），保持开着"))
+	return false
+end
+
 function Core.setLowPerf(on)
-	Core.cfg.lowPerf = on == true
-	return Core.setSetting("LowPerformance", on == true)
+	return Core._applyGameSetting("LowPerformance", "lowPerf", "低性能模式", on)
 end
 
 function Core.setToggleCrouch(on)
-	Core.cfg.toggleCrouch = on == true
-	return Core.setSetting("ToggleCrouch", on == true)
+	return Core._applyGameSetting("ToggleCrouch", "toggleCrouch", "下蹲切换", on)
 end
 
 function Core.saveNow()
@@ -48293,8 +48308,19 @@ Core.syncRuntimeState = function(old)
 		bulletTrack = function(on) if on then Core.setBulletTrack(true) else Core.stopBulletTrack("已关闭") end end,
 		meleeFar = function(on) if on then Core.setMeleeFar(true) else Core.stopMeleeFar("已关闭") end end,
 		-- v1.3.58：游戏设置开关也同步（Settings:FireServer("Set", 名字, 布尔)）
-		lowPerf = function(on) Core.setLowPerf(on) end,
-		toggleCrouch = function(on) Core.setToggleCrouch(on) end,
+		-- v1.3.88：Settings 发不出去时回滚成同步前的老值并写日志，不再留下 cfg 已改但游戏设置没发出去
+		lowPerf = function(on)
+			if not Core.setLowPerf(on) then
+				Core.cfg.lowPerf = old.lowPerf == true
+				Core.log("读取配置：低性能模式同步失败，保持原来的 " .. (old.lowPerf == true and "开" or "关"))
+			end
+		end,
+		toggleCrouch = function(on)
+			if not Core.setToggleCrouch(on) then
+				Core.cfg.toggleCrouch = old.toggleCrouch == true
+				Core.log("读取配置：下蹲切换同步失败，保持原来的 " .. (old.toggleCrouch == true and "开" or "关"))
+			end
+		end,
 		-- v1.3.59：自动破解关掉时立刻取消在途破解
 		autoHack = function(on) Core.setAutoHack(on) end,
 		-- v1.3.74：自动刷卡重新打开清连败计数（恢复默认 / 读取方案 / 文本导入走这里）
@@ -63326,8 +63352,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.126（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.87）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.127（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.88）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.127：acore v1.3.88 修低性能模式 / 下蹲切换先把 cfg 改了再发 Settings:FireServer("Set", ...)，Settings 远程发不出去也把 cfg 改了、界面开关看着变了但游戏设置没发出去；现在只有 Settings 真的发出去才改 cfg，发不出去保持原 cfg、写开/关失败日志并返回 false；读取配置 / 恢复默认 / 文本导入同步失败时回滚成同步前的老值并写日志；aui 未动；dcore 保持 v1.0.24
 --   v2.0.126：acore v1.3.87 修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设成 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已经在保持）才设 cfg=true，发不出去回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会把这三个开关回滚成 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.125：acore v1.3.86 修超远镜头写 CameraMaxZoomDistance 后不读回，属性静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true，关掉还原写不进也仍写已还原并丢快照；现在开和关都写后读回，开失败回 cfg=false 并尽量还原原值（确认回到原值才清 zoomSaved）、写开失败日志返回 false，关还原失败保留 zoomSaved 等下次重试、写关失败日志返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.124：acore v1.3.85 修秒开交互 / FPS 显示连接事件时只判 pcall 是否报错、不判 Connect 有没有真的返回连接对象，Connect 静默返回 nil 也设 cfg 开、写开日志、返回 true（FPS 还会留下建好的界面但没有每帧回调）；现在 ok 且 conn 才算接上，接不上回 cfg=false、FPS 销毁界面清字段、写连接失败日志并返回 false；aui 未动；dcore 保持 v1.0.24
@@ -63432,7 +63459,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.126"
+local MERGED_VERSION = "2.0.127"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
