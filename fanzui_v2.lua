@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.78  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.88  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.42（225 种功能，16 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.52（229 种功能，16 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.42 和 1.0.24），
-      外层合并版号 v2.0.78，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.52 和 1.0.24），
+      外层合并版号 v2.0.88，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（21 个）：
     1-16  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项
     17-21 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.42 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.52 / v1.0.24）分别来自两套界面。
         助手 16 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,64 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.78 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.88 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.88（tickSession 没开「记录时间线」时不读 NightActive / EndingScreen / RunLostAt：关着时间线每 tick 省 3 次属性读取；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.52：Core.tickSession 里 Level 照旧每 tick 读（升级次数统计用）；NightActive / EndingScreen / RunLostAt 只在 cfg.trackEvents 开着时读；关着时把 ev.night / ev.ending / ev.runlost 清成 nil，下次打开先拿当前值当基线、不补记关着期间事件
+    2) 时间线开着时边沿记录逻辑不变；第一 tick 基线初始化复用同一次读数，不再重复读一遍；升级次数 levelUps、会话采样照旧
+    3) 不动 aui / dcore / dui / dscreen；boot.lua 版本 2.0.88 / 头注释；build.py 头注释
+    4) 测试：版本断言改 2.0.88 / 1.3.52 / 1.0.24；test_acore 新增 T113（VERSION；关时间线只读 Level、不读另三个、状态清 nil、关着期间事件不记；打开第一 tick 各读 1 次、当前值当基线、不补记；开着时夜晚 / 结算 / 失败结算边沿照记；关掉后等级照常数 levelUps、不记时间线；采样计时不受影响）；test_built_helper 新增 B71（界面开 / 关记录时间线，成品同样省掉三个属性读取，边沿记录照旧）
+  v2.0.87（Core.tick 手部位共用单 tick 手持缓存：自动拾取前置判断 / 自动入库 / 自动开包 / 自动喝饮料 / 连招 / 丢弃不值钱 / 开包前腾手同一 tick 只扫一次 Loot；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.51：新增 Core._tickHeld = { done, val } 与 Core._tickHeldLoot()（本 tick 第一次调 Core.heldLoot() 并缓存，后续直接返回）；Core.tick 在 blocked 检查之后清空缓存，这 7 处手部位检查（含 heldKind）改调 Core._tickHeldLoot；tick 末尾清空缓存
+    2) 效果：多个手部位功能同开且空手（或手拿普通赃物）时，每 tick 只扫一次 workspace.Loot，不再每个功能各查一遍 heldLoot；每 tick 重新查，tick 之间不串；Core.heldLoot 本体不变，tick 外 / tickHack / 其它状态机照旧现查
+    3) 不动 aui / dcore / dui / dscreen；boot.lua 版本 2.0.87 / 头注释；build.py 头注释
+    4) 测试：版本断言改 2.0.87 / 1.3.51 / 1.0.24；test_acore 新增 T112（VERSION；空手 7 个手部位检查同 tick 只扫 1 次 heldLoot、不出手、tick 结束清缓存；第二 tick 重新查；普通 heldLoot 照旧每次都现查、_tickHeldLoot 命中缓存不再调；手持 Filler 时 6 个手部位检查共用 1 次扫描且不出手；下一 tick 手持变 Package 照常发 OpenPackage 不串缓存）；test_built_helper 新增 B70（界面打开 7 个手部开关，成品 tick 同样只扫 1 次；手持 Filler / Package 切换照旧处理）
+  v2.0.86（全武器自动攻击 tick 判定快路：没开子弹追踪 / 近战超大范围且无主接管位时不再每 tick 调 combatExecutor -> heldWeapon -> heldLoot 整场扫 Loot；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.50：Core.tick 里 autoWeaponTaking 判定加快路——cfg.autoWeapon 开着且 takeover == "" 且 not cfg.bulletTrack 且 not cfg.meleeFar → autoWeaponTaking = true，不调 Core.combatExecutor() / Core.heldWeapon()；否则照旧 Core.combatExecutor() == "autoWeapon"
+    2) 效果：全武器自动攻击单开时，空手 / 拿普通赃物的 tick 不再每次 heldWeapon -> heldLoot 扫整个 workspace.Loot 找 HeldBy；到战斗间隔 T.weapon >= ci 时 weaponStep 自己调一次 heldWeapon 照旧发远程
+    3) 不动 combatExecutor / heldWeapon / weaponStep / 子弹追踪 / 近战超大范围；boot.lua 版本 2.0.86 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动
+    4) 测试：版本断言改 2.0.86 / 1.3.50 / 1.0.24；test_acore 新增 T111（VERSION；autoWeapon 单开空手 + 地上多件赃物 tick 5 次：heldWeapon 0 次 / heldLoot 0 次 / combatExecutor 0 次，T.weapon 照常累计；战斗间隔到点 tick 一次只调 1 次 heldWeapon 且 Punch 发出；关 autoWeapon 时 0 次；开 bulletTrack 时仍调 combatExecutor 且 autoWeaponTaking 为真；开 meleeFar 时仍调 combatExecutor；takeover 非空时走 combatExecutor 且不误发 autoWeapon；直接调 combatExecutor("Bat") 等旧行为不变）；test_built_helper 新增 B69（成品版本 / 全武器自动攻击单开空手 tick 不调 heldWeapon，间隔到点发 Punch 且 heldWeapon 只 1 次；开子弹追踪 / 近战超大范围 / 狂暴攻击接管时判定照旧；全部停下后不残留）
+  v2.0.85（自动装车卖货等待落下赃物不再每 tick 重建 lootList：新增 Core.newLootSince 从 Loot 子列表末尾往前找新 Model；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.49：新增 Core.newLootSince(before)；取 workspace.Loot 子列表（pcall(getKids, folder)），从后往前找第一件不在 before 集合里的 Model；旧赃物跳过不逐个 IsA、非 Model 跳过；候选 IsA 用 pcall(m.IsA, m, "Model") 抛错跳过继续往前；Loot 不在 / GetChildren 抛错或返回非表 → nil
+    2) tickTruckCargo 的 load_wait_drop 由每 tick 调 Core.lootList() 重建整份 Model 数组再从头找，改成 Core.newLootSince(st.beforeLoot)；多个新赃物取子列表里排在最后的最新一件；before 为 nil 时取最后一个 Model；流程 / 冷却 / 文案不变
+    3) boot.lua 版本 2.0.85 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动
+    4) 测试：版本断言改 2.0.85 / 1.3.49 / 1.0.24；test_acore 新增 T110（newLootSince：Loot 不在 nil / 没有新赃物 nil / 跳过非 Model / 旧赃物在 before 不返回 / 新赃物返回 / 多个新赃物取最后 / before nil 取最后 Model / GetChildren 抛错 nil / GetChildren 返回 nil 不报错 / 候选 IsA 抛错跳过 / 新赃物不是 Model 跳过；tickTruckCargo load_wait_drop：等待期间不再调 Core.lootList、每 tick 调 newLootSince、只有旧赃物不抓、两件新赃物抓最后一件、beforeLoot 清掉、LootGrab 发给最后一件、进 load_grab_wait、超时无赃物回 load_finish）；test_built_helper 新增 B68（成品版本 / newLootSince 直接调用 / 自动装车卖货等待期间不调 lootList、旧赃物在 Loot 里也不会被误抓、落下两件新赃物抓最后一件并发 LootGrab、段落刷新计数、全部停下清状态）
+  v2.0.84（移动状态文本角色部件缓存 + 穿墙复用 clipParts：每 1 秒最多 GetDescendants 一次，穿墙时直接用 _moveFrame 的列表；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.48：Core.moveText 之前每次界面刷新都 ch:GetDescendants() + 每个子孙 IsA("BasePart")；现在穿墙开着且 MV.clipChar == ch、MV.clipParts 在时直接复用 clipParts（不再第二次 GetDescendants）；否则按角色缓存 BasePart 列表，1 秒（MV.textTTL）内复用，换角色 / 到期才重新扫
+    2) 不碰撞数量每次仍按缓存列表逐个读 CanCollide 现算，穿墙开关 / 其他改 CanCollide 立刻反映；Core.MOVE 新增 textChar / textParts / textAt / textTTL=1.0 / textScans；stopMove / _restoreNoClipParts 清文本缓存
+    3) boot.lua 版本 2.0.84 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动；不新增开关 / 滑块 / 段落，不改飞行 / 穿墙逻辑
+    4) 测试：版本断言改 2.0.84 / 1.3.48 / 1.0.24；test_acore 新增 T109（默认字段 / 1 秒缓存：连调 3 次只扫 1 次 / 到期重扫 / 换角色重扫 / CanCollide 变化立即可见 / 新加部件缓存期内不刷新到期才刷新 / 穿墙开复用 clipParts 不第二次扫 / 穿墙部件刷新后跟着变 / stopMove 清缓存 / _restoreNoClipParts 清缓存 / 没角色 0 部件）；test_built_helper 新增 B67（成品版本 / 移动段落默认部件数 / 连刷两次只扫一次 / 穿墙开复用 clipParts 段落 3 个不碰撞 3 个 / stopMove 清缓存 / 全部停下后段落仍正常）
+  v2.0.83（目标扫描热路径收尾：findTarget / rageTargets 的 pcall 直接传函数、去 addTarget 闭包、排序函数提出、BustedUntil 懒取 Core.now；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.47：Core.findTarget / Core.rageTargets 的 NPC 文件夹 GetChildren、Players.GetPlayers 的 pcall 改成直接传方法函数（pcall(fn, self)），不再每次扫描新建闭包；GetChildren 返回 nil 也当没目标跳过
+    2) Core.rageTargets 去掉每次调用现造的 addTarget 闭包（NPC / 玩家两处直接写 out）；排序比较函数提到 Core.rageLess（距离相同按名字升序，和原来一样）；最多 MAX_TARGETS 截断位置不变
+    3) Core.rageTargets 玩家 BustedUntil：只有 BustedUntil > 0 才调 Core.now()，同一次扫描最多取 1 次（nowT 本地缓存）；为空 / 0 时不再每个玩家取一次服务器时间；Downed / Arrested / HardcoreOut 短路顺序不变
+    4) boot.lua 版本 2.0.83 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动；不新增开关 / 滑块 / 段落
+    5) 测试：版本断言改 2.0.83 / 1.3.47 / 1.0.24；test_acore 新增 T108（Core.rageLess 比较 / 排序同名按名字；findTarget 与 rageTargets 正常结果与排序不变；GetChildren 抛错 / 返回 nil 不炸；Players.GetPlayers 抛错不炸；BustedUntil 为空 / 0 时不调 Core.now；BustedUntil > 0 时一次扫描最多调 1 次 Core.now；过期仍能打 / 未过期跳过；多个玩家两次扫描 now 计数）；test_built_helper 新增 B66（成品版本 / RageBot 目标扫描与排序 / 玩家 BustedUntil 过期与未过期 / 段落刷新 / 全部停下）
+  v2.0.82（自动交互带标签宿主的子孙提示扫描缓存：每 2 次扫描复用一次宿主子孙 ProximityPrompt 列表，缓存命中校验 Parent + 宿主归属；不加控件，dcore 保持 1.0.24）
+    1) acore.lua v1.3.46：collectPrompts 对非 ProximityPrompt 的标签实例（标签挂宿主、提示在宿主子孙里）按宿主弱键缓存子孙 ProximityPrompt 列表：缓存 2 次扫描（约 3 秒）内复用，第 3 次扫描才重新 GetDescendants + 每个子孙 IsA；GetDescendants 抛错不写缓存，下一轮照旧重试
+    2) 缓存命中时逐个检查提示 Parent 还在且还在宿主下面（Core.promptUnderHost 沿 Parent 向上找，限 32 层），销毁 / 挪走的提示不触发；直接挂 ProximityPrompt 的标签照旧每轮 IsA 检查、不缓存
+    3) Core._autoPrompt 新增 hostCache（弱键表）/ scanSeq，新增 Core.PROMPT_HOST_TTL = 2；Core.stopAutoPrompt 清空 hostCache、scanSeq 归零
+    4) boot.lua 版本 2.0.82 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动；不新增开关 / 滑块 / 段落
+    5) 测试：版本断言改 2.0.82 / 1.3.46 / 1.0.24；test_acore 新增 T107（缓存命中 / 第 3 次重扫 / 宿主新增提示最多晚 3 秒 / 销毁提示不触发 / 挪走提示不触发 / GetDescendants 抛错不写缓存下轮重试 / 两个宿主各算各的 / 直挂标签不缓存 / stopAutoPrompt 清缓存 / Core.tickAutoPrompt 跨 tick 扫描次数）；test_built_helper 新增 B65（成品版本 / 宿主缓存扫描次数 / 段落附近没提示 / 新加提示重扫晚 3 秒 / 挪近后选中并刷新段落 / 全部停下清缓存）
+  v2.0.81（自动交互 / 自动装车卖货查询热路径收尾：选最近提示平方距离 + 复用坐标 + 缓存文本 + pcall 直接传函数；不加开关 / 滑块 / 段落，dcore 保持 1.0.24）
+    1) acore.lua v1.3.45：tickAutoPrompt 每 tick 选最近提示改平方距离比较（r2 = 半径平方，循环里 d2 <= r2），只在选中时算一次 math.sqrt 格式化；循环里记下 bestPos 直接用来算传送点，不再第二次调 Core.promptPos；扫描后缓存 listCount / noPromptWhy，附近没提示时直接复用；冷却表为空时跳过 pairs 遍历
+    2) collectPrompts / findSellLeverPrompt / findPathNode / zoneBox / findStashedTool：pcall 改成 pcall(方法函数, 实例, ...) 直接传函数，不再每次扫描 / 每个标签实例 / 每个子孙 / 每层路径新建闭包；原容错行为（方法缺失 / 抛错就跳过）不变
+    3) 流程 / 控件不变：自动交互的扫描间隔 1.5 秒、冷却 4 秒 / 0.6 秒、靠近 0.15 秒、触发顺序（先用 fireproximityprompt，没有就 InputHoldBegin / End）照旧；不新增开关 / 滑块 / 段落
+    4) boot.lua：版本 2.0.81 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动
+    5) 测试：版本断言改 2.0.81 / 1.3.45 / 1.0.24；test_acore 新增 T106（自动交互选点平方距离 / promptPos 只调一次 / 文本缓存 / 半径边界 / 冷却表空跑 / collectPrompts 去重与容错 / findSellLeverPrompt 回退扫描 / findStashedTool 背包 / zoneBox 容器）；test_built_helper 新增 B64（成品版本 / 自动交互选点与状态段落 / 文本缓存 / 扫描刷新 / 全部停下）
+  v2.0.80（移动 Stepped 热路径收尾：飞行按键批量读 + 向量缓存 + 状态文本按需拼；穿墙部件列表缓存 + 已 false 不再重写；不加开关 / 滑块 / 段落，dcore 保持 1.0.24）
+    1) acore.lua v1.3.44：新增 Core._moveInputs()（每帧 1 次 GetService + 1 次 pcall 批量读 W / S / A / D / 空格 / Ctrl / Shift，原 _moveKeyDown 保留给外部）；新增 Core._setBodyVel / _setGyroCFrame / _setPlatformStand / _setCollide（pcall 直接传函数，不再每帧造闭包）
+    2) Core.MOVE 加 zeroVec / maxVec / fallbackLook / whySpeed / clipChar / clipParts / clipTimer / clipRefresh / clipScans；_ensureFlyBodies 复用缓存向量写 MaxForce / MaxTorque / Velocity；_moveFrame 飞行零速度复用 zeroVec，MaxForce 不再每帧写，PlatformStand 已经 true 不写，lastWhy 只在刚起飞 / 速度变化时 string.format 一次
+    3) 穿墙：_moveFrame 缓存角色 BasePart 列表，换角色或 0.5 秒才重新 GetDescendants；每帧只读 CanCollide，已经 false 不再 pcall 写；关掉 / 暂停只有存过原值才 _restoreNoClipParts，还原时清掉部件缓存
+    4) boot.lua：版本 2.0.80 / 头注释；build.py 头注释；aui / dcore / dui / dscreen 不动
+    5) 测试：版本断言改 2.0.80 / 1.3.44 / 1.0.24；test_acore 新增 T105（按键批量 / 不调 _moveKeyDown / 向量复用 / 状态文本只拼一次 / 穿墙缓存与重扫 / 重新启用 / 缺 UIS 不报错）；test_built_helper 新增 B63（成品版本 / 批量读键 / 向量复用 / 穿墙缓存 / 全部停下还原与清缓存）
+  v2.0.79（缝合第三方脚本功能 + 优化：CRIMINAL HUB v37 的 Fly / NoClip + sk8rne-hub 的 Travel 出发装车 / 到达卸货卖货 / 拉卖货拉杆 + 抓包 42549 自动交互；acore 1.3.43、aui / boot / build.py / 测试 / 文档改动，dcore 保持 1.0.24）
+    1) 反混淆 / 取舍：S0ftKillz（320KB 单行自研 VM 字符串表）、Snowy（Luraph v15.2）、rvchub（远程 sha256 加密模块）、V1-keyless（scriptblox ingest 加载器 + VM）静态没解开，不执行来路不明代码，只按公开功能表对照抓包源码补自动交互；明文可用的两个：sega1games12-alt/Criminal-Simulator-Hub-roblox-（CRIMINAL HUB v37，Fly / NoClip）、DumbCaveSpider/sk8rne-hub（CriminalSimulator.luau，AutoDrop / DropStashed 卸货）
+    2) acore.lua v1.3.43：新增 cfg.fly / cfg.noClip / cfg.autoTruckCargo / cfg.autoPrompt 与 stats；Core.MOVE / _moveFrame / setFly / setNoClip / stopMove / moveText（BodyVelocity + BodyGyro 跟相机、Stepped 写 CanCollide 记原值后还原、共用一条 Stepped）；Core.TRUCK_PATHS / TRUCK_TRAVEL / _truckCargo / onTravelEvent / tickTruckCargo / setAutoTruckCargo / stopTruckCargo / truckCargoText（Travel OnClientEvent：Depart 装手里 + DropStashed 已存赃物进 Town.Truck.CargoZone；Arrive 把 Hideout.Truck.CargoZone 赃物搬进 Hideout.SellBox.SellZone 再拉 Hideout.SellLever.Post.Prompt）；Core.collectPrompts / firePrompt / tickPromptHold / tickAutoPrompt / stopAutoPrompt / autoPromptText / findPathNode / zoneBox / pinLootAt / findStashedTool / findLootInBox
+    3) 关系：Core.tick 开头 tickPromptPulse（暂停也松开）；tickTruckCargo / tickAutoPrompt 在防守让路后跑；自动装车卖货进行中核心 tickCarDrop 让路、handBlocked=true、autoPrompt 让路；relationText 独立被动补飞行 / 穿墙 / 自动装车卖货 / 自动交互
+    4) aui.lua：赃物页 s1 加「自动装车卖货」开关 + 状态段落；交互页 s5 加「飞行」「穿墙」开关 + 移动状态段落；交互页新增 s10「自动交互」分区 + 开关 + 状态段落；全部停下会把四个新开关拉回并停掉 / 还原；refreshTexts 补三段
+    5) boot.lua：版本 2.0.79、头注释；OnDestroy 调 stopMove / stopTruckCargo / stopAutoPrompt 并清 4 个 cfg；build.py 头注释
+    6) 测试：版本断言改 2.0.79 / 1.3.43 / 1.0.24；test_acore 新增 T104 缝合功能（默认配置 / 版本 / 文本 / 飞行 / 穿墙 / 自动交互 / 自动装车卖货全流程）；test_built_helper 新增 B62（新开关与状态段落对齐 / 飞行 / 穿墙 / 自动交互 / 装车卖货 / 全部停下）；test_built_merge 分区 83 → 84、开关 99 → 103；test_built_draw 只改版本与开关计数
   v2.0.78（功能关系续：自动丢进车里中途遇防守瞬移——让路结束重新传回车里再放，放完回安全点不回原位，找不到车回 idle；不加开关 / 滑块 / 段落）
     1) boot.lua 只改版本号 2.0.78 / 头部说明；dcore / dui / dscreen 保持 v1.0.24 不动
     2) acore.lua v1.3.42：新增 Core.carDropRecover() / Core.carDropResetFlow(reason, cool)；Core.tick 防守让路分支在 autoCarDrop 处于 to_car / dropping 时记 defenseEscaped / skipBack / safePos；tickCarDrop 恢复时还拿着东西先重新传回车里（失败回 idle 重来），东西已放手则直接回安全点；dropping 放手后按 skipBack 回 safePos 不回 origin；carDropCancel / setAutoCarDrop / back 收尾清三个新字段
@@ -41076,6 +41132,79 @@ do
 --      包裹且开了开包/连招开包 → OpenPackage；饮料且开了喝饮料/连招喝 → DrinkEnergy；能入库 → Hotbar Stash；否则 → LootRelease；0.5 秒一次
 --   3) 暂停状态一致：狂暴攻击被 killMate / autoStone 压住或低血停手、子弹追踪低血停手时，active / wait / camAim 一并归零并写原因，不再显示过期的「运行中 / 锁定中 / 已跟头」
 --   4) relationText 手部位在接管中明确标「主接管位「X」接管中，手部位功能先暂停」；独立被动补全自动买子弹 / 补工具 / 补护甲 / 买背包 / 买黑客 / 补扎带 / 刷卡 / 卖矿币 / 开抢 / 跳中城 / 抢劫商店 / 解锁中城；不新增开关 / 滑块 / 段落
+-- v1.3.52（合并版 v2.0.88）：Core.tickSession 没开「记录时间线」时不再每 tick 读 NightActive / EndingScreen / RunLostAt——
+--   1) 以前每 tick 都读 Level / NightActive(wsAttr) / EndingScreen / RunLostAt 四个属性（快照关着时每次都是 pcall 调 GetAttribute），
+--      实际后三个只用来记「记录时间线」；没开时间线也每 0.1 秒白读 3 次
+--   2) 现在：Level 照旧每 tick 读（升级次数统计要用，关时间线也照常数 levelUps）；NightActive / EndingScreen / RunLostAt 只在 cfg.trackEvents 开着时读，
+--      关着时把 ev.night / ev.ending / ev.runlost 清成 nil，下次打开先拿当前值当基线、不补记关着期间发生的事件
+--   3) 时间线开着时边沿记录逻辑不变；第一 tick 的基线初始化顺手复用同一次读数，少读一遍；不加控件
+-- v1.3.51（合并版 v2.0.87）：Core.tick 手部位共用一份手持赃物缓存，同一 tick 只调一次 heldLoot——
+--   1) 全武器自动攻击 / 自动拾取 / 自动入库 / 自动开包 / 自动喝饮料 / 连招 / 自动丢弃不值钱 / 开包前腾手每 tick 都会各自查一次手持；
+--      快照关着时 Core.heldLoot() 每次都 workspace.Loot:GetChildren() + 每件 GetAttribute("HeldBy")，空手时多个功能开着就会重复整场扫
+--   2) 新增 Core._tickHeld = { done, val } 与 Core._tickHeldLoot()：本 tick 第一次调用才调 Core.heldLoot() 并缓存结果，同一 tick 后续直接返回缓存
+--   3) Core.tick 在 blocked 检查之后清空缓存，本 tick 的手部位检查（自动拾取前置判断 / 自动入库 / heldKind（自动开包 / 自动喝饮料）/ 连招 / 自动丢弃不值钱 / 开包前腾手）改调 Core._tickHeldLoot；tick 末尾清空缓存
+--   4) 只缓存一个 tick 内；Core.heldLoot() 本体不变（外部 / tickHack / 其它状态机照旧现查），tick 之间不串；不加控件
+-- v1.3.50（合并版 v2.0.86）：全武器自动攻击没开子弹追踪 / 近战超大范围时，每 tick 不再白调 combatExecutor -> heldWeapon——
+--   1) Core.tick 里算 autoWeaponTaking 以前每 tick 调 Core.combatExecutor()，它内部又调 Core.heldWeapon()；
+--      空手 / 拿着普通赃物时 heldWeapon 会继续调 Core.heldLoot()，把 workspace.Loot 整个扫一遍找 HeldBy，等于全武器自动攻击开着就每 0.1 秒白扫一次
+--   2) 现在：cfg.autoWeapon 开着且当前主接管位 takeover == ""，又没开 cfg.bulletTrack / cfg.meleeFar 时，战斗位一定归 autoWeapon，
+--      autoWeaponTaking 直接 true，不调 combatExecutor / heldWeapon；到战斗间隔时 weaponStep 自己会调一次 heldWeapon（照旧）
+--   3) 开了子弹追踪 / 近战超大范围，或主接管位非空（一键打死队友 / 自动搬石头 / 狂暴攻击 / 自动丢进车里）时仍走 Core.combatExecutor() 原判断
+--   4) 只改 tick 里的判定快路，不动 combatExecutor / heldWeapon / weaponStep / 子弹追踪 / 近战超大范围，不加控件
+-- v1.3.49（合并版 v2.0.85）：自动装车卖货等待落下赃物不再每 tick 重建 lootList——
+--   1) 新增 Core.newLootSince(before)：直接取 workspace.Loot 的子列表从后往前找第一个不在 before 集合里的 Model
+--      （新赃物通常追加在末尾，从后往前第一个就是最新那件；已在 before 里的旧赃物跳过、不逐个 IsA；非 Model 子项跳过）
+--   2) 自动装车卖货 load_wait_drop 每 tick 原来调 Core.lootList() 重建整份 Model 数组再从头找新赃物；现在改调 Core.newLootSince(st.beforeLoot)
+--   3) Loot 文件夹不在 / GetChildren 抛错或返回非表 → 返回 nil（照旧等到超时停）；候选 IsA 用 pcall 直接传方法，抛错跳过继续往前找
+--   4) 多个新赃物同时出现时取子列表里排在最后的那件（最新）；before 为 nil 时取最后一个 Model；流程 / 冷却 / 文案不变
+-- v1.3.48（合并版 v2.0.84）：移动状态文本角色部件缓存 + 穿墙复用 clipParts——
+--   1) Core.moveText 以前每次界面刷新都 ch:GetDescendants() 一遍并对每个子孙 IsA("BasePart")；现在：
+--      - 穿墙开着且 MV.clipChar == ch、MV.clipParts 在：直接复用 _moveFrame 缓存好的角色 BasePart 列表（不再第二次 GetDescendants）
+--      - 否则按角色弱缓存一份 BasePart 列表，1 秒（MV.textTTL）内复用；换角色 / 到期才重新 GetDescendants + IsA
+--      - 不碰撞数量每次仍按缓存列表逐个读 CanCollide 现算（穿墙开关 / 其他改 CanCollide 立刻反映）
+--   2) Core.MOVE 新增 textChar / textParts / textAt / textTTL=1.0 / textScans；stopMove / _restoreNoClipParts 清掉文本缓存
+--   3) 只改移动状态文本，不新增开关 / 滑块 / 段落，不改飞行 / 穿墙逻辑
+-- v1.3.47（合并版 v2.0.83）：目标扫描热路径收尾（findTarget / rageTargets）——
+--   1) Core.findTarget / Core.rageTargets：NPC 文件夹 GetChildren、Players.GetPlayers 的 pcall 改成直接传方法函数
+--      （pcall(fn, self)），不再每次扫描新建闭包；GetChildren 返回 nil 也当没目标跳过
+--   2) Core.rageTargets：去掉每次调用现造的 addTarget 闭包（NPC / 玩家两处直接写 out），排序比较函数提到 Core.rageLess
+--      （距离相同按名字升序，和原来一样）；最多 MAX_TARGETS 截断位置不变
+--   3) Core.rageTargets 玩家 BustedUntil：只有 BustedUntil > 0 才调 Core.now()，同一次扫描最多取 1 次（本地缓存 nowT）；
+--      BustedUntil 为空 / 0 时不再每个玩家取一次服务器时间；Downed / Arrested / HardcoreOut 的短路顺序不变
+--   4) 不改目标筛选规则 / 排序 / 数量上限 / 技能调用，不加控件
+-- v1.3.46（合并版 v2.0.82）：自动交互带标签宿主的子孙提示扫描缓存——
+--   1) collectPrompts 扫到「标签挂在宿主上、提示在宿主子孙里」的实例（HouseDoor / HouseWindow / LockPrompt 这类整扇门挂标签的）时，
+--      以前每 1.5 秒都要 GetDescendants 一次并对每个子孙调一次 IsA；现在按宿主弱键缓存子孙里的 ProximityPrompt 列表，
+--      缓存 2 次扫描（约 3 秒）内直接复用，第 3 次扫描才重新 GetDescendants + IsA（新加 / 移走的提示最多晚 3 秒发现）
+--   2) 缓存命中时逐个检查提示 Parent 还在、且在宿主下面（Core.promptUnderHost 沿 Parent 向上找，限 32 层），
+--      已销毁 / 被挪走的提示不触发；GetDescendants 抛错的宿主不写缓存，下一轮照旧重试
+--   3) Core.stopAutoPrompt 清空 hostCache 并把 scanSeq 归零；直接挂 ProximityPrompt 的标签（SafePrompt / WindowPrompt 直挂）不缓存，照旧每轮检查
+--   4) 不新增开关 / 滑块 / 段落，不改自动交互选点 / 冷却 / 触发规则
+-- v1.3.45（合并版 v2.0.81）：自动交互 / 自动装车卖货的查询热路径收尾——
+--   1) 自动交互 tickAutoPrompt：每 tick 选最近提示改用平方距离比较，只在选中时算一次 sqrt；选中后直接复用循环里的坐标（不再第二次调 promptPos）；
+--      附近没有可用提示时复用扫描时拼好的 noPromptWhy，不再每 0.1 秒重拼字符串；冷却表为空时跳过 pairs 遍历
+--   2) collectPrompts / findSellLeverPrompt / findPathNode / zoneBox / findStashedTool：pcall 改成直接传方法函数（pcall(fn, self, ...)），
+--      不再每次扫描 / 每个标签实例 / 每个子孙 / 每层路径新建一堆闭包；行为与容错不变
+--   3) 不新增开关 / 滑块 / 段落，不改自动交互 / 自动装车卖货流程与提示选择规则
+-- v1.3.44（合并版 v2.0.80）：移动 Stepped 热路径收尾（飞行 / 穿墙每帧少做重复活）——
+--   1) 飞行：按键查询从每帧 7 次 _moveKeyDown（每次 2 个 pcall + GetService）并成 Core._moveInputs 一次 GetService + 一次 pcall 批量读 7 个键
+--   2) 飞行：零速度 / MaxForce / MaxTorque 向量缓存到 MV.zeroVec / MV.maxVec，每帧不再新建 3 个 Vector3，MaxForce 不再每帧重写
+--   3) 飞行：Humanoid.PlatformStand 已经是 true 不再每帧 pcall 写；飞行状态文本只在速度变化或刚起飞时拼一次（不再每帧 string.format）
+--   4) 穿墙：角色 BasePart 列表缓存到 MV.clipParts，每 0.5 秒或换角色才重新 GetDescendants；每帧只读 CanCollide，已经是 false 不再 pcall 重写
+--   5) 穿墙：关掉 / 暂停时只保存过原值才调 _restoreNoClipParts；_restoreNoClipParts / stopMove 清缓存，不新增开关 / 滑块 / 段落
+-- v1.3.43（合并版 v2.0.79）：缝合第三方脚本功能 + 优化——
+--   来源：sega1games12-alt/Criminal-Simulator-Hub-roblox-（CRIMINAL HUB v37 明文：Fly / NoClip）、
+--   DumbCaveSpider/sk8rne-hub（CriminalSimulator.luau 明文：AutoDrop 的 Travel 出发装车 / 到达卸货卖货 / 卖货拉杆、
+--   DropStashed 卸已存赃物、空投箱 / ATM 功能表）；S0ftKillz / Snowy / rvchub / V1-keyless 是 Luraph / 自研 VM / 加密加载器，
+--   静态反混淆没解开、不执行来路不明代码，只按公开功能表对照抓包源码补了自动交互（保险柜 / 窗 / 门锁 / 卖货杆）
+--   1) 新增「飞行」cfg.fly + Core.setFly / Core._moveFrame / Core.stopMove：BodyVelocity + BodyGyro 按相机方向 W/A/S/D + 空格 / Ctrl 平移（固定 50），平台站立，不再另连 RenderStepped（和穿墙共用一条 Stepped 连接）
+--   2) 新增「穿墙」cfg.noClip + Core.setNoClip：Stepped 每帧把角色 BasePart 的 CanCollide 记为原值后设 false，关掉 / 全部停下 / 窗口销毁逐个还原
+--   3) 新增「自动装车卖货」cfg.autoTruckCargo + Core.onTravelEvent / Core.tickTruckCargo / Core.stopTruckCargo：监听 Travel OnClientEvent——
+--      Depart：手里赃物 + 所有 StashedLoot 工具（Hotbar DropStashed 后 LootGrab）依次放进 Town.Truck.CargoZone 再 LootRelease；
+--      Arrive：藏身处 Hideout.Truck.CargoZone 里的赃物逐件 LootGrab → 传到 Hideout.SellBox.SellZone 放下 → 拉 Hideout.SellLever.Post.Prompt；
+--      流程进行中手部位让路（handBlocked），自动丢进车里暂停；找不到货区 / 卖货拉杆会写原因回 idle，不硬发
+--   4) 新增「自动交互」cfg.autoPrompt + Core.tickAutoPrompt / Core.firePrompt / Core.collectPrompts：扫描 SafePrompt / WindowPrompt / LockPrompt / HouseDoor / HouseWindow 标签上的 ProximityPrompt 和卖货拉杆，24 格内最近一个可用的，传到旁边 0.15 秒触发（优先执行器 fireproximityprompt，没有就 InputHoldBegin / HoldDuration 后 InputHoldEnd），同一提示 4 秒冷却
+--   5) 关系：飞行 / 穿墙 / 自动交互 / 自动装车卖货都进 relationText 独立被动；自动装车卖货进行中手部位暂停；全部停下 / 窗口销毁会停飞行、穿墙、自动装车卖货、自动交互并还原碰撞
 -- v1.3.42（合并版 v2.0.78）：功能关系续 · 自动丢进车里中途遇到防守瞬移——
 --   防守瞬移让路窗口内：自动丢进车里处于 to_car / dropping 时记 defenseEscaped=true、skipBack=true、safePos=当前安全点
 --   窗口过后：还拿着东西（to_car / dropping）先重新传回车里再继续，不在安全点直接 LootRelease；
@@ -41149,7 +41278,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.42"
+Core.VERSION = "1.3.52"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -41210,6 +41339,7 @@ Core.cfg = {
 	lootSort = "近的优先",
 	autoStash = false,
 	autoCarDrop = false,
+	autoTruckCargo = false,
 	carDropFilter = true,
 	stashInterval = 1.2,
 	autoPackage = false,
@@ -41254,6 +41384,9 @@ Core.cfg = {
 	autoSneak = false, autoBreath = false,
 	quietWalk = false,
 	infSprint = false,
+	fly = false,
+	noClip = false,
+	autoPrompt = false,
 	antiArrest = false,
 	noPolice = false,
 	noWitness = false,
@@ -41351,6 +41484,12 @@ Core.stats = {
 	noWitnessSlip = 0,
 	noWitnessEscape = 0,
 	quietWalkSneak = 0,
+	truckLoad = 0,
+	truckUnload = 0,
+	truckSell = 0,
+	promptFire = 0,
+	flyToggles = 0,
+	noClipToggles = 0,
 	infSprintKeep = 0,
 	carDropPick = 0,
 	carDropRelease = 0,
@@ -41914,6 +42053,28 @@ function Core.lootList()
 	return t
 end
 
+-- v1.3.49：从 workspace.Loot 子列表末尾往前找第一件不在 before 集合里的 Model（新赃物一般追加在末尾）
+function Core.newLootSince(before)
+	local folder = workspace:FindFirstChild("Loot")
+	if not folder then
+		return nil
+	end
+	local ok, kids = pcall(getKids, folder)
+	if not ok or type(kids) ~= "table" then
+		return nil
+	end
+	for i = #kids, 1, -1 do
+		local m = kids[i]
+		if not (before and before[m]) then
+			local okA, isM = pcall(m.IsA, m, "Model")
+			if okA and isM then
+				return m
+			end
+		end
+	end
+	return nil
+end
+
 function Core.heldLoot()
 	if snapOn and heldSnapDone then
 		return heldSnap
@@ -41945,6 +42106,19 @@ function Core.heldLoot()
 		end
 	end
 	return nil
+end
+
+-- v1.3.51：Core.tick 手部位共用的单 tick 手持缓存（只在 Core.tick 内部 reset / 使用；外部调 Core.heldLoot 照旧现查）
+Core._tickHeld = { done = false, val = nil }
+function Core._tickHeldLoot()
+	local c = Core._tickHeld
+	if c.done then
+		return c.val
+	end
+	local v = Core.heldLoot()
+	c.val = v
+	c.done = true
+	return v
 end
 
 -- v2.0.11：GetPivot 的 pcall 改成共享函数（以前每次现造闭包）
@@ -42310,10 +42484,12 @@ function Core.findTarget(radius, mode)
 		for _, folderName in ipairs(NPC_FOLDERS) do
 			local folder = workspace:FindFirstChild(folderName)
 			if folder then
-				local ok, kids = pcall(function()
-					return folder:GetChildren()
-				end)
-				if ok then
+				local getKidsFn = folder.GetChildren
+				local ok, kids = false, nil
+				if type(getKidsFn) == "function" then
+					ok, kids = pcall(getKidsFn, folder)
+				end
+				if ok and kids then
 					for _, m in ipairs(kids) do
 						if m:IsA("Model") then
 							local h = humanoidOf(m)
@@ -42334,9 +42510,11 @@ function Core.findTarget(radius, mode)
 	end
 
 	if wantPlayer then
-		local ok, players = pcall(function()
-			return Players:GetPlayers()
-		end)
+		local getPlFn = Players.GetPlayers
+		local ok, players = false, nil
+		if type(getPlFn) == "function" then
+			ok, players = pcall(getPlFn, Players)
+		end
 		if ok and players then
 			for _, pl in ipairs(players) do
 				if pl ~= LP and pl.Character then
@@ -43220,6 +43398,7 @@ function Core.resetTimers()
 		noWitness = 0, noWitnessScan = 0,
 		quietRetry = 0,
 		defenseHold = 0,
+		promptHoldLeft = 0,
 	}
 	Core.toolBoughtAt = {}
 	Core.swipeFails = 0
@@ -43730,6 +43909,1026 @@ function Core.tickCarDrop(dt)
 		end
 		return
 	end
+end
+
+-- ---------------------------------------------------------------------------
+-- v1.3.43：自动装车卖货（缝合自 sk8rne-hub CriminalSimulator.luau 的 AutoDrop）
+--   Travel:OnClientEvent("Depart")：手里赃物 + 所有已存工具（Hotbar DropStashed -> LootGrab）放进 Town.Truck.CargoZone 再 LootRelease；
+--   Travel:OnClientEvent("Arrive")：Hideout.Truck.CargoZone 里的赃物逐件 LootGrab -> 传到 Hideout.SellBox.SellZone 放下 ->
+--   拉 Hideout.SellLever.Post.Prompt。流程进行中手部位让路，自动丢进车里暂停；找不到货区 / 拉杆写原因回 idle。
+-- ---------------------------------------------------------------------------
+Core.TRUCK_PATHS = {
+	town = { "Town", "Truck", "CargoZone" },
+	hideout = { "Hideout", "Truck", "CargoZone" },
+	sell = { "Hideout", "SellBox", "SellZone" },
+	lever = { "Hideout", "SellLever", "Post", "Prompt" },
+}
+Core.TRUCK_TRAVEL = { hooked = false, conn = nil, depart = 0, arrive = 0, last = "" }
+Core._truckCargo = {
+	phase = "idle",
+	pending = nil,
+	item = nil,
+	itemName = "",
+	cargoBox = nil,
+	sellBox = nil,
+	wait = 0,
+	cool = 0,
+	loads = 0,
+	unloads = 0,
+	sells = 0,
+	tries = 0,
+	releaseFails = 0,
+	failed = {},
+	beforeLoot = nil,
+	lastWhy = "未开始",
+}
+
+function Core.findPathNode(path)
+	local node = workspace
+	for i = 1, #path do
+		if not node then
+			return nil
+		end
+		local fn = node.FindFirstChild
+		if type(fn) ~= "function" then
+			return nil
+		end
+		local ok, child = pcall(fn, node, path[i])
+		if not ok then
+			return nil
+		end
+		node = child
+	end
+	return node
+end
+
+function Core.pathName(path)
+	return table.concat(path or {}, ".")
+end
+
+-- 把 zone（BasePart 或 Model/Folder 里的所有 BasePart）算成轴对齐盒子：{minX,maxX,...,cx,cy,cz,spot,drop}
+function Core.zoneBox(path)
+	local zone = type(path) == "table" and Core.findPathNode(path) or path
+	if not zone then
+		return nil
+	end
+	local parts = {}
+	local isAFn = zone.IsA
+	local okA, isPart = false, false
+	if type(isAFn) == "function" then
+		okA, isPart = pcall(isAFn, zone, "BasePart")
+	end
+	if okA and isPart then
+		parts[1] = zone
+	else
+		local getD = zone.GetDescendants
+		local okD, desc = false, nil
+		if type(getD) == "function" then
+			okD, desc = pcall(getD, zone)
+		end
+		if okD and desc then
+			for _, d in ipairs(desc) do
+				local dIsA = d.IsA
+				if type(dIsA) == "function" then
+					local okP, yes = pcall(dIsA, d, "BasePart")
+					if okP and yes then
+						parts[#parts + 1] = d
+					end
+				end
+			end
+		end
+	end
+	local box = nil
+	for _, part in ipairs(parts) do
+		local pos = part.Position
+		if pos and type(pos.X) == "number" then
+			local hx, hy, hz = 6, 6, 6
+			local sz = part.Size
+			if type(sz) == "table" and type(sz.X) == "number" then
+				hx, hy, hz = sz.X * 0.5, (tonumber(sz.Y) or 12) * 0.5, (tonumber(sz.Z) or 12) * 0.5
+			end
+			local mnx, mxx = pos.X - hx, pos.X + hx
+			local mny, mxy = pos.Y - hy, pos.Y + hy
+			local mnz, mxz = pos.Z - hz, pos.Z + hz
+			if not box then
+				box = { minX = mnx, maxX = mxx, minY = mny, maxY = mxy, minZ = mnz, maxZ = mxz }
+			else
+				if mnx < box.minX then box.minX = mnx end
+				if mxx > box.maxX then box.maxX = mxx end
+				if mny < box.minY then box.minY = mny end
+				if mxy > box.maxY then box.maxY = mxy end
+				if mnz < box.minZ then box.minZ = mnz end
+				if mxz > box.maxZ then box.maxZ = mxz end
+			end
+		end
+	end
+	if not box then
+		return nil
+	end
+	box.cx = (box.minX + box.maxX) * 0.5
+	box.cy = (box.minY + box.maxY) * 0.5
+	box.cz = (box.minZ + box.maxZ) * 0.5
+	box.spot = makeVec(box.cx, box.cy, box.cz)
+	box.drop = makeVec(box.cx, math.max(box.minY + 1.5, box.cy), box.cz)
+	return box
+end
+
+function Core.boxHas(box, pos)
+	if not (box and pos and type(pos.X) == "number") then
+		return false
+	end
+	return pos.X >= box.minX - 0.5 and pos.X <= box.maxX + 0.5
+		and pos.Z >= box.minZ - 0.5 and pos.Z <= box.maxZ + 0.5
+		and pos.Y >= box.minY - 1 and pos.Y <= box.maxY + 3
+end
+
+-- 把手里赃物按到货区 / 卖货箱落点（真机用 PivotTo；mock 没有 CFrame 时退回改 PrimaryPart.Position）
+function Core.pinLootAt(item, spot)
+	if not (item and spot) then
+		return false
+	end
+	local cf = nil
+	if CFrame and CFrame.new then
+		local ok, v = pcall(CFrame.new, spot.X or 0, spot.Y or 0, spot.Z or 0)
+		if ok then
+			cf = v
+		end
+	end
+	if cf and item.PivotTo then
+		pcall(item.PivotTo, item, cf)
+	end
+	local part = item.PrimaryPart
+	if not part then
+		local okD, desc = pcall(function()
+			return item:GetDescendants()
+		end)
+		if okD and desc then
+			for _, d in ipairs(desc) do
+				if d:IsA("BasePart") then
+					part = d
+					break
+				end
+			end
+		end
+	end
+	if part then
+		if cf then
+			pcall(function()
+				part.CFrame = cf
+			end)
+		end
+		pcall(function()
+			part.Position = spot
+		end)
+		return true
+	end
+	return false
+end
+
+function Core.findStashedTool()
+	local LP2 = LP
+	local containers = { LP2.Character }
+	local okB, bp = false, nil
+	local findFn = LP2.FindFirstChild
+	if type(findFn) == "function" then
+		okB, bp = pcall(findFn, LP2, "Backpack")
+	end
+	if okB and bp then
+		containers[#containers + 1] = bp
+	end
+	local cs = game:GetService("CollectionService")
+	local hasTag = cs.HasTag
+	for _, c in ipairs(containers) do
+		if c then
+			local getK = c.GetChildren
+			local okK, kids = false, nil
+			if type(getK) == "function" then
+				okK, kids = pcall(getK, c)
+			end
+			if okK and kids then
+				for _, tool in ipairs(kids) do
+					local isAFn = tool.IsA
+					if type(isAFn) == "function" then
+						local okT, isTool = pcall(isAFn, tool, "Tool")
+						if okT and isTool then
+							local okH, has = false, false
+							if type(hasTag) == "function" then
+								okH, has = pcall(hasTag, cs, tool, "StashedLoot")
+							end
+							if okH and has then
+								return tool
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function Core.findLootInBox(box, failed)
+	if not box then
+		return nil
+	end
+	for _, m in ipairs(Core.lootList()) do
+		if m and m.Parent and not (failed and failed[m]) then
+			local held = m:GetAttribute("HeldBy")
+			if not held or held == LP.UserId then
+				local ok, pos = pcall(Core.lootPos, m)
+				if ok and pos and Core.boxHas(box, pos) then
+					return m
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function Core.truckCargoActive()
+	local st = Core._truckCargo
+	return st ~= nil and (st.phase ~= "idle" or st.pending ~= nil)
+end
+
+function Core.stopTruckCargo(reason)
+	local st = Core._truckCargo
+	if not st then
+		return false
+	end
+	st.phase = "idle"
+	st.pending = nil
+	st.item = nil
+	st.itemName = ""
+	st.wait = 0
+	st.cool = 0
+	st.releaseFails = 0
+	st.tries = 0
+	st.failed = {}
+	st.beforeLoot = nil
+	if reason then
+		st.lastWhy = tostring(reason)
+	end
+	return true
+end
+
+function Core.onTravelEvent(kind, ...)
+	local TT = Core.TRUCK_TRAVEL
+	local st = Core._truckCargo
+	if kind == "Depart" then
+		TT.depart = (TT.depart or 0) + 1
+	elseif kind == "Arrive" then
+		TT.arrive = (TT.arrive or 0) + 1
+	else
+		return
+	end
+	TT.last = kind
+	if not Core.cfg.autoTruckCargo then
+		return
+	end
+	st.pending = (kind == "Depart") and "load" or "unload"
+	st.cool = 0
+	Core.log("自动装车卖货：收到 Travel " .. kind .. "，排队 " .. (kind == "Depart" and "出发装车" or "到达卸货卖货"))
+end
+
+function Core._ensureTravelHook()
+	local TT = Core.TRUCK_TRAVEL
+	if TT.hooked and TT.conn then
+		return true
+	end
+	local r = Core.getRemote("Travel")
+	if not r then
+		return false
+	end
+	local ev = r.OnClientEvent
+	if not ev then
+		return false
+	end
+	local ok, conn = pcall(function()
+		return ev:Connect(function(kind, ...)
+			if kind == "Depart" or kind == "Arrive" then
+				Core.onTravelEvent(kind, ...)
+			end
+		end)
+	end)
+	if ok and conn then
+		TT.hooked = true
+		TT.conn = conn
+		return true
+	end
+	return false
+end
+
+function Core.setAutoTruckCargo(on)
+	on = on == true
+	Core.cfg.autoTruckCargo = on
+	if on then
+		local hooked = Core._ensureTravelHook()
+		Core._truckCargo.lastWhy = hooked and "等 Travel 出发 / 到达事件" or "找不到 Travel，等场景加载后再试"
+		Core.log("自动装车卖货：开")
+	else
+		Core.stopTruckCargo("关")
+		Core.log("自动装车卖货：关")
+	end
+	return on
+end
+
+function Core.truckCargoText()
+	local st = Core._truckCargo
+	local cfg = Core.cfg
+	local phaseTxt = st.phase
+	if st.phase == "idle" and st.pending then
+		phaseTxt = "排队 " .. tostring(st.pending)
+	end
+	return "自动装车卖货：" .. (cfg.autoTruckCargo and "开" or "关")
+		.. " · 阶段：" .. tostring(phaseTxt)
+		.. " · 本次装车 " .. tostring(st.loads or 0) .. " 件"
+		.. " · 本次卸货 " .. tostring(st.unloads or 0) .. " 件"
+		.. " · 累计装车 " .. tostring(Core.stats.truckLoad or 0) .. " / 卸货 " .. tostring(Core.stats.truckUnload or 0) .. " / 拉杆 " .. tostring(Core.stats.truckSell or 0)
+		.. " · 最近：" .. tostring(st.lastWhy or "")
+end
+
+function Core.tickTruckCargo(dt)
+	dt = tonumber(dt) or 0.1
+	local cfg = Core.cfg
+	local st = Core._truckCargo
+	if not cfg.autoTruckCargo then
+		if st.phase ~= "idle" or st.pending then
+			Core.stopTruckCargo("关")
+		end
+		return
+	end
+	if not (Core.TRUCK_TRAVEL.hooked and Core.TRUCK_TRAVEL.conn) then
+		Core._ensureTravelHook()
+	end
+	if st.cool > 0 then
+		st.cool = st.cool - dt
+		if st.cool < 1e-6 then
+			st.cool = 0
+		end
+	end
+	if st.phase == "idle" then
+		if st.pending == "load" then
+			st.pending = nil
+			st.loads = 0
+			st.releaseFails = 0
+			st.item = nil
+			local box = Core.zoneBox(Core.TRUCK_PATHS.town)
+			if not box then
+				st.lastWhy = "出发装车：找不到 Town.Truck.CargoZone"
+				st.cool = 2
+				return
+			end
+			st.cargoBox = box
+			st.phase = "load_go"
+			st.lastWhy = "出发装车：开始把手里和已存赃物放进卡车货区"
+		elseif st.pending == "unload" then
+			st.pending = nil
+			st.unloads = 0
+			st.sells = 0
+			st.tries = 0
+			st.releaseFails = 0
+			st.failed = {}
+			local box = Core.zoneBox(Core.TRUCK_PATHS.hideout)
+			local sell = Core.zoneBox(Core.TRUCK_PATHS.sell)
+			if not box or not sell then
+				st.lastWhy = "到达卸货：找不到 Hideout.Truck.CargoZone 或 Hideout.SellBox.SellZone"
+				st.cool = 2
+				return
+			end
+			st.cargoBox = box
+			st.sellBox = sell
+			st.phase = "unload_go"
+			st.lastWhy = "到达卸货：开始把卡车货区赃物搬进卖货箱"
+		end
+		return
+	end
+	local hrp = Core.hrp()
+	if not hrp then
+		st.lastWhy = "没角色，流程暂停"
+		return
+	end
+	if st.phase == "load_go" then
+		st.releaseFails = 0
+		local held = Core.heldLoot()
+		if held then
+			st.item = held
+			st.itemName = held.Name
+			st.phase = "load_pin"
+			st.wait = 0.2
+			Core.pinLootAt(held, st.cargoBox.drop)
+			st.lastWhy = "出发装车：正在把手里「" .. tostring(held.Name) .. "」放进货区"
+			return
+		end
+		st.phase = "load_stash_start"
+		return
+	elseif st.phase == "load_stash_start" then
+		if (st.loads or 0) >= 50 then
+			st.phase = "load_finish"
+			return
+		end
+		local tool = Core.findStashedTool()
+		if not tool then
+			st.phase = "load_finish"
+			return
+		end
+		st.beforeLoot = {}
+		for _, m in ipairs(Core.lootList()) do
+			st.beforeLoot[m] = true
+		end
+		st.toolName = tostring(tool.Name)
+		Core.fire("Hotbar", "DropStashed")
+		st.phase = "load_wait_drop"
+		st.wait = 3.0
+		st.lastWhy = "出发装车：卸下已存「" .. st.toolName .. "」（Hotbar DropStashed）"
+		return
+	elseif st.phase == "load_wait_drop" then
+		st.wait = st.wait - dt
+		local newItem = Core.newLootSince(st.beforeLoot)
+		if newItem then
+			st.beforeLoot = nil
+			st.item = newItem
+			st.itemName = newItem.Name
+			st.releaseFails = 0
+			Core.fire("LootGrab", newItem)
+			st.phase = "load_grab_wait"
+			st.wait = 0.9
+			st.lastWhy = "出发装车：发 LootGrab 拿刚落下的「" .. tostring(newItem.Name) .. "」"
+			return
+		end
+		if st.wait <= 0 then
+			st.beforeLoot = nil
+			st.phase = "load_finish"
+			st.lastWhy = "出发装车：DropStashed 后没等到赃物，先停"
+		end
+		return
+	elseif st.phase == "load_grab_wait" then
+		st.wait = st.wait - dt
+		local held = Core.heldLoot()
+		if held and st.item and (held == st.item or held.Name == st.item.Name) then
+			st.item = held
+			Core.pinLootAt(held, st.cargoBox.drop)
+			st.phase = "load_pin"
+			st.wait = 0.2
+			st.releaseFails = 0
+			return
+		end
+		if st.wait <= 0 then
+			st.phase = "load_finish"
+			st.lastWhy = "出发装车：LootGrab 没拿到（超时），先停"
+		end
+		return
+	elseif st.phase == "load_pin" then
+		local held = Core.heldLoot()
+		if not held then
+			st.loads = (st.loads or 0) + 1
+			Core.stats.truckLoad = (Core.stats.truckLoad or 0) + 1
+			st.phase = "load_stash_start"
+			return
+		end
+		Core.pinLootAt(held, st.cargoBox.drop)
+		st.wait = st.wait - dt
+		if st.wait <= 0 then
+			Core.fire("LootRelease")
+			st.phase = "load_release_wait"
+			st.wait = 0.4
+			st.lastWhy = "出发装车：LootRelease 放下「" .. tostring(held.Name) .. "」"
+		end
+		return
+	elseif st.phase == "load_release_wait" then
+		st.wait = st.wait - dt
+		if st.wait > 0 then
+			return
+		end
+		local held = Core.heldLoot()
+		if held and (st.releaseFails or 0) < 3 then
+			st.releaseFails = (st.releaseFails or 0) + 1
+			Core.pinLootAt(held, st.cargoBox.drop)
+			Core.fire("LootRelease")
+			st.wait = 0.4
+			return
+		end
+		if held then
+			st.lastWhy = "出发装车：LootRelease 后手里还拿着（服务器没放）"
+			st.phase = "load_finish"
+			return
+		end
+		st.loads = (st.loads or 0) + 1
+		Core.stats.truckLoad = (Core.stats.truckLoad or 0) + 1
+		st.releaseFails = 0
+		st.phase = "load_stash_start"
+		return
+	elseif st.phase == "load_finish" then
+		st.phase = "idle"
+		st.pending = nil
+		st.cool = 1.0
+		st.item = nil
+		st.beforeLoot = nil
+		st.lastWhy = "出发装车完成：共放进卡车货区 " .. tostring(st.loads or 0) .. " 件"
+		Core.log("自动装车卖货：" .. st.lastWhy)
+		return
+	end
+	if st.phase == "unload_go" then
+		if (st.sells or 0) >= 50 or (st.tries or 0) >= 50 then
+			st.phase = "sell_go"
+			return
+		end
+		local item = Core.findLootInBox(st.cargoBox, st.failed)
+		if not item then
+			if (st.unloads or 0) > 0 then
+				st.phase = "sell_go"
+				st.lastWhy = "到达卸货：卡车货区搬完 " .. tostring(st.unloads) .. " 件，准备拉卖货拉杆"
+			else
+				st.phase = "idle"
+				st.cool = 1.0
+				st.lastWhy = "到达：Hideout.Truck.CargoZone 里没有可搬的赃物"
+				Core.log("自动装车卖货：" .. st.lastWhy)
+			end
+			return
+		end
+		st.item = item
+		st.itemName = item.Name
+		teleportRoot(hrp, st.cargoBox.spot)
+		st.phase = "unload_goto"
+		st.wait = 0.25
+		return
+	elseif st.phase == "unload_goto" then
+		st.wait = st.wait - dt
+		if st.wait <= 0 then
+			Core.fire("LootGrab", st.item)
+			st.phase = "unload_grab_wait"
+			st.wait = 1.0
+			st.lastWhy = "到达卸货：发 LootGrab 拿货区里的「" .. tostring(st.itemName or "?") .. "」"
+		end
+		return
+	elseif st.phase == "unload_grab_wait" then
+		st.wait = st.wait - dt
+		local held = Core.heldLoot()
+		if held and (held == st.item or held.Name == st.itemName) then
+			st.item = held
+			st.tries = (st.tries or 0) + 1
+			teleportRoot(hrp, st.sellBox.spot)
+			Core.pinLootAt(held, st.sellBox.drop)
+			st.phase = "unload_to_sell"
+			st.wait = 0.25
+			st.releaseFails = 0
+			st.lastWhy = "到达卸货：拿起来了，传到卖货箱放下"
+			return
+		end
+		if st.wait <= 0 then
+			st.failed[st.item] = true
+			st.tries = (st.tries or 0) + 1
+			st.phase = "unload_go"
+			st.cool = 0.15
+			st.lastWhy = "到达卸货：拿「" .. tostring(st.itemName or "?") .. "」超时，跳过这件"
+		end
+		return
+	elseif st.phase == "unload_to_sell" then
+		local held = Core.heldLoot()
+		if not held then
+			st.unloads = (st.unloads or 0) + 1
+			Core.stats.truckUnload = (Core.stats.truckUnload or 0) + 1
+			st.phase = "unload_go"
+			st.lastWhy = "到达卸货：已把「" .. tostring(st.itemName or "?") .. "」放进卖货箱"
+			return
+		end
+		Core.pinLootAt(held, st.sellBox.drop)
+		st.wait = st.wait - dt
+		if st.wait <= 0 then
+			Core.fire("LootRelease")
+			st.phase = "unload_release_wait"
+			st.wait = 0.4
+			st.lastWhy = "到达卸货：LootRelease 放下「" .. tostring(st.itemName or "?") .. "」"
+		end
+		return
+	elseif st.phase == "unload_release_wait" then
+		st.wait = st.wait - dt
+		if st.wait > 0 then
+			return
+		end
+		local held = Core.heldLoot()
+		if held and (st.releaseFails or 0) < 3 then
+			st.releaseFails = (st.releaseFails or 0) + 1
+			Core.pinLootAt(held, st.sellBox.drop)
+			Core.fire("LootRelease")
+			st.wait = 0.4
+			return
+		end
+		if held then
+			st.failed[st.item] = true
+			st.lastWhy = "到达卸货：LootRelease 后还拿着（服务器没放），跳过这件"
+		else
+			st.unloads = (st.unloads or 0) + 1
+			Core.stats.truckUnload = (Core.stats.truckUnload or 0) + 1
+			st.lastWhy = "到达卸货：已把「" .. tostring(st.itemName or "?") .. "」放进卖货箱"
+		end
+		st.releaseFails = 0
+		st.phase = "unload_go"
+		st.cool = 0.1
+		return
+	elseif st.phase == "sell_go" then
+		local p = Core.findSellLeverPrompt()
+		if not p then
+			st.phase = "idle"
+			st.cool = 2
+			st.lastWhy = "到达卸货完成（" .. tostring(st.unloads or 0) .. " 件），但找不到卖货拉杆 Hideout.SellLever.Post.Prompt"
+			Core.log("自动装车卖货：" .. st.lastWhy)
+			return
+		end
+		if Core.firePrompt(p) then
+			st.sells = (st.sells or 0) + 1
+			Core.stats.truckSell = (Core.stats.truckSell or 0) + 1
+			st.phase = "sell_wait"
+			st.wait = 1.0
+			st.lastWhy = "已拉卖货拉杆（第 " .. tostring(st.sells) .. " 次），等卖货"
+			Core.log("自动装车卖货：" .. st.lastWhy)
+		else
+			st.phase = "idle"
+			st.cool = 2
+			st.lastWhy = "拉卖货拉杆失败（没有 fireproximityprompt，也不能 InputHoldBegin）"
+		end
+		return
+	elseif st.phase == "sell_wait" then
+		st.wait = st.wait - dt
+		if st.wait <= 0 then
+			st.phase = "idle"
+			st.cool = 1.0
+			st.pending = nil
+			st.lastWhy = "到达卸货完成：搬进卖货箱 " .. tostring(st.unloads or 0) .. " 件 · 拉卖货拉杆 " .. tostring(st.sells or 0) .. " 次"
+			Core.log("自动装车卖货：" .. st.lastWhy)
+		end
+		return
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- v1.3.43：自动交互（保险柜 / 窗 / 门锁 / 卖货拉杆）——缝合社区脚本公开功能表 + 抓包 42549_BreakInClient
+--   抓包：SafePrompt / WindowPrompt 标签直接挂在 ProximityPrompt 上，LockPrompt 挂在门锁部件；
+--   这里每 1.5 秒收一次提示，24 格内最近且 Enabled 不为 false 的，传到旁边 0.15 秒后触发：
+--   优先执行器全局 fireproximityprompt(prompt)；没有就 ProximityPrompt:InputHoldBegin()，HoldDuration > 0 时进 tickPromptHold 计时后再 InputHoldEnd()。
+-- ---------------------------------------------------------------------------
+Core.PROMPT_RADIUS = 24
+Core.PROMPT_TAGS = { "SafePrompt", "WindowPrompt", "LockPrompt", "HouseDoor", "HouseWindow" }
+Core._autoPrompt = { phase = "idle", prompt = nil, wait = 0, cool = 0, scan = 0, list = {}, cd = {}, fired = 0, lastWhy = "未开始", label = "", hostName = "", listCount = 0, noPromptWhy = "", hostCache = setmetatable({}, { __mode = "k" }), scanSeq = 0 }
+Core.PROMPT_HOST_TTL = 2
+Core._promptHold = nil
+
+-- v1.3.46：提示是否还在宿主下面（沿 Parent 向上找，最多 32 层，防环）
+function Core.promptUnderHost(d, host)
+	if not (d and host) then
+		return false
+	end
+	local p = d.Parent
+	local n = 0
+	while p do
+		if p == host then
+			return true
+		end
+		p = p.Parent
+		n = n + 1
+		if n > 32 then
+			return false
+		end
+	end
+	return false
+end
+
+function Core.findSellLeverPrompt()
+	local p = Core.findPathNode(Core.TRUCK_PATHS.lever)
+	if p then
+		local isAFn = p.IsA
+		if type(isAFn) == "function" then
+			local ok, isP = pcall(isAFn, p, "ProximityPrompt")
+			if ok and isP then
+				return p
+			end
+		end
+	end
+	local lever = Core.findPathNode({ "Hideout", "SellLever" })
+	if lever then
+		local getD = lever.GetDescendants
+		local okD, desc = false, nil
+		if type(getD) == "function" then
+			okD, desc = pcall(getD, lever)
+		end
+		if okD and desc then
+			for _, d in ipairs(desc) do
+				local dIsA = d.IsA
+				if type(dIsA) == "function" then
+					local okP, yes = pcall(dIsA, d, "ProximityPrompt")
+					if okP and yes then
+						return d
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function Core.promptPos(p)
+	if not (p and p.Parent) then
+		return nil
+	end
+	local host = p.Parent
+	local pos = host.Position
+	if type(pos) == "table" and type(pos.X) == "number" then
+		return pos
+	end
+	pos = host.WorldPosition
+	if type(pos) == "table" and type(pos.X) == "number" then
+		return pos
+	end
+	local pp = host.PrimaryPart
+	if pp and pp.Position then
+		return pp.Position
+	end
+	if host.Parent then
+		pp = host.Parent.PrimaryPart
+		if pp and pp.Position then
+			return pp.Position
+		end
+		if type(host.Parent.Position) == "table" then
+			return host.Parent.Position
+		end
+	end
+	return nil
+end
+
+function Core.promptLabel(p)
+	if not p then
+		return "?"
+	end
+	local a = p.ActionText
+	local o = p.ObjectText
+	local parts = {}
+	if type(o) == "string" and o ~= "" then
+		parts[#parts + 1] = o
+	end
+	if type(a) == "string" and a ~= "" then
+		parts[#parts + 1] = a
+	end
+	if #parts == 0 then
+		return tostring(p.Name or "ProximityPrompt")
+	end
+	return table.concat(parts, " · ")
+end
+
+function Core.collectPrompts()
+	local out, seen = {}, {}
+	local function add(p)
+		if p and not seen[p] then
+			seen[p] = true
+			out[#out + 1] = p
+		end
+	end
+	local AP = Core._autoPrompt
+	AP.scanSeq = (AP.scanSeq or 0) + 1
+	local seq = AP.scanSeq
+	local hc = AP.hostCache
+	if not hc then
+		hc = setmetatable({}, { __mode = "k" })
+		AP.hostCache = hc
+	end
+	local ttl = tonumber(Core.PROMPT_HOST_TTL) or 2
+	local cs = game:GetService("CollectionService")
+	local getTagged = cs.GetTagged
+	for _, tag in ipairs(Core.PROMPT_TAGS) do
+		local ok, list = false, nil
+		if type(getTagged) == "function" then
+			ok, list = pcall(getTagged, cs, tag)
+		end
+		if ok and list then
+			for _, inst in ipairs(list) do
+				if inst and inst.Parent then
+					local isAFn = inst.IsA
+					local okP, isP = false, false
+					if type(isAFn) == "function" then
+						okP, isP = pcall(isAFn, inst, "ProximityPrompt")
+					end
+					if okP and isP then
+						add(inst)
+					else
+						local entry = hc[inst]
+						local prompts = nil
+						if entry and entry.list and (seq - (entry.seq or 0)) < ttl then
+							prompts = entry.list
+						else
+							local built = {}
+							local getD = inst.GetDescendants
+							local okD, desc = false, nil
+							if type(getD) == "function" then
+								okD, desc = pcall(getD, inst)
+							end
+							if okD and desc then
+								for _, d in ipairs(desc) do
+									local dIsA = d.IsA
+									if type(dIsA) == "function" then
+										local okD2, yes = pcall(dIsA, d, "ProximityPrompt")
+										if okD2 and yes then
+											built[#built + 1] = d
+										end
+									end
+								end
+								hc[inst] = { seq = seq, list = built }
+								prompts = built
+							end
+						end
+						if prompts then
+							for _, d in ipairs(prompts) do
+								if d and d.Parent and Core.promptUnderHost(d, inst) then
+									add(d)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	add(Core.findSellLeverPrompt())
+	return out
+end
+
+function Core.firePrompt(prompt)
+	if not (prompt and prompt.Parent) then
+		return false
+	end
+	local fpp = rawget(_G, "fireproximityprompt")
+	if type(fpp) == "function" then
+		local ok = pcall(fpp, prompt)
+		if ok then
+			return true
+		end
+	end
+	local okB = pcall(function()
+		prompt:InputHoldBegin()
+	end)
+	if not okB then
+		return false
+	end
+	local dur = tonumber(prompt.HoldDuration) or 0
+	if dur <= 0 then
+		pcall(function()
+			prompt:InputHoldEnd()
+		end)
+		return true
+	end
+	local T = Core.timers()
+	T.promptHoldLeft = dur + 0.05
+	Core._promptHold = prompt
+	return true
+end
+
+function Core.tickPromptHold(dt)
+	local p = Core._promptHold
+	if not p then
+		return
+	end
+	local T = Core.timers()
+	T.promptHoldLeft = (tonumber(T.promptHoldLeft) or 0) - (tonumber(dt) or 0.1)
+	if T.promptHoldLeft <= 0 then
+		T.promptHoldLeft = 0
+		Core._promptHold = nil
+		local label = Core.promptLabel(p)
+		pcall(function()
+			p:InputHoldEnd()
+		end)
+		Core.log("自动交互：按住结束，已松开「" .. label .. "」")
+	end
+end
+
+function Core.tickAutoPrompt(dt)
+	dt = tonumber(dt) or 0.1
+	local cfg = Core.cfg
+	local AP = Core._autoPrompt
+	if not cfg.autoPrompt then
+		AP.phase = "idle"
+		AP.lastWhy = "关"
+		return
+	end
+	if Core.truckCargoActive() then
+		AP.lastWhy = "自动装车卖货进行中，先让路"
+		return
+	end
+	if next(AP.cd) ~= nil then
+		for p, left in pairs(AP.cd) do
+			local nv = left - dt
+			if nv <= 0 then
+				AP.cd[p] = nil
+			else
+				AP.cd[p] = nv
+			end
+		end
+	end
+	if AP.phase == "approach" then
+		AP.wait = AP.wait - dt
+		if AP.wait <= 0 then
+			local p = AP.prompt
+			AP.prompt = nil
+			AP.phase = "idle"
+			if p and p.Parent then
+				local label = AP.label ~= "" and AP.label or Core.promptLabel(p)
+				if Core.firePrompt(p) then
+					AP.fired = (AP.fired or 0) + 1
+					Core.stats.promptFire = (Core.stats.promptFire or 0) + 1
+					AP.lastWhy = "已触发「" .. label .. "」" .. (AP.hostName ~= "" and ("（" .. AP.hostName .. "）") or "")
+					Core.log("自动交互：" .. AP.lastWhy)
+				else
+					AP.lastWhy = "触发失败（没有 fireproximityprompt，也不能 InputHoldBegin）：" .. label
+				end
+			else
+				AP.lastWhy = "提示已消失"
+			end
+			AP.cool = 0.6
+		end
+		return
+	end
+	if AP.cool > 0 then
+		AP.cool = AP.cool - dt
+		if AP.cool < 1e-6 then
+			AP.cool = 0
+		end
+		return
+	end
+	AP.scan = (AP.scan or 0) - dt
+	if AP.scan <= 0 then
+		AP.scan = 1.5
+		AP.list = Core.collectPrompts()
+		AP.listCount = #AP.list
+		AP.noPromptWhy = "附近没有可用提示（已扫描 " .. tostring(AP.listCount) .. " 个）"
+	end
+	local hrp = Core.hrp()
+	if not hrp then
+		AP.lastWhy = "没角色"
+		return
+	end
+	local src = hrp.Position
+	local best, bestD2, bestPos = nil, nil, nil
+	local radius = tonumber(Core.PROMPT_RADIUS) or 24
+	local r2 = radius * radius
+	for _, p in ipairs(AP.list or {}) do
+		if p and p.Parent and p.Enabled ~= false and not (AP.cd[p] and AP.cd[p] > 0) then
+			local pos = Core.promptPos(p)
+			if pos then
+				local dx, dy, dz = pos.X - src.X, pos.Y - src.Y, pos.Z - src.Z
+				local d2 = dx * dx + dy * dy + dz * dz
+				if d2 <= r2 and (bestD2 == nil or d2 < bestD2) then
+					best, bestD2, bestPos = p, d2, pos
+				end
+			end
+		end
+	end
+	if not best then
+		AP.lastWhy = AP.noPromptWhy ~= "" and AP.noPromptWhy or ("附近没有可用提示（已扫描 " .. tostring(#(AP.list or {})) .. " 个）")
+		return
+	end
+	local pos = bestPos
+	local dest = makeVec(pos.X, pos.Y, pos.Z + 2)
+	local dx, dz = src.X - pos.X, src.Z - pos.Z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len > 0.2 then
+		dest = makeVec(pos.X + dx / len * 2, pos.Y, pos.Z + dz / len * 2)
+	end
+	teleportRoot(hrp, dest)
+	AP.prompt = best
+	AP.phase = "approach"
+	AP.wait = 0.15
+	AP.label = Core.promptLabel(best)
+	AP.hostName = tostring(best.Parent and best.Parent.Name or "")
+	AP.cd[best] = 4.0
+	AP.lastWhy = "靠近「" .. AP.label .. "」（" .. (bestD2 and string.format("%.1f", math.sqrt(bestD2)) or "?") .. " 格）"
+end
+
+function Core.stopAutoPrompt(reason)
+	local AP = Core._autoPrompt
+	AP.phase = "idle"
+	AP.prompt = nil
+	AP.wait = 0
+	AP.cool = 0
+	AP.cd = {}
+	AP.hostCache = setmetatable({}, { __mode = "k" })
+	AP.scanSeq = 0
+	if reason then
+		AP.lastWhy = tostring(reason)
+	end
+	return true
+end
+
+function Core.autoPromptText()
+	local AP = Core._autoPrompt
+	local cfg = Core.cfg
+	local T = Core.timers()
+	local holdTxt = (T.promptHoldLeft or 0) > 0 and string.format(" · 按住剩余 %.1f 秒", T.promptHoldLeft) or ""
+	return "自动交互：" .. (cfg.autoPrompt and "开" or "关")
+		.. " · 阶段：" .. tostring(AP.phase)
+		.. " · 累计触发 " .. tostring(AP.fired or 0) .. " 次"
+		.. " · 半径 " .. tostring(Core.PROMPT_RADIUS) .. " 格（取最近）"
+		.. holdTxt .. " · 最近：" .. tostring(AP.lastWhy or "")
+end
+
+-- v1.3.43：自动提示按住松开（每 tick 先处理，暂停也让它按时松开）
+function Core.tickPromptPulse(dt)
+	Core.tickPromptHold(dt)
 end
 
 -- ---------------------------------------------------------------------------
@@ -45114,7 +46313,8 @@ function Core.noWitnessText()
 end
 
 local function heldKind()
-	local m = Core.heldLoot()
+	-- v1.3.51：只在 Core.tick 手部位里调用，走单 tick 缓存（同一 tick 不再重复扫 Loot）
+	local m = Core._tickHeldLoot()
 	if m then
 		return m:GetAttribute("Kind"), m
 	end
@@ -45267,6 +46467,10 @@ function Core.relationText()
 	if cfg.noWitness then indOn[#indOn + 1] = "不被房客发现" end
 	if cfg.quietWalk then indOn[#indOn + 1] = "静步不减速" end
 	if cfg.infSprint then indOn[#indOn + 1] = "无限冲刺条" end
+	if cfg.fly then indOn[#indOn + 1] = "飞行" end
+	if cfg.noClip then indOn[#indOn + 1] = "穿墙" end
+	if cfg.autoTruckCargo then indOn[#indOn + 1] = "自动装车卖货" end
+	if cfg.autoPrompt then indOn[#indOn + 1] = "自动交互" end
 	if cfg.autoBuy then indOn[#indOn + 1] = "自动买升级" end
 	if cfg.autoSave then indOn[#indOn + 1] = "自动存档" end
 	if cfg.autoHack then indOn[#indOn + 1] = "自动破解" end
@@ -45381,6 +46585,8 @@ end
 function Core.tick(dt)
 	dt = tonumber(dt) or 0.1
 	local cfg = Core.cfg
+	-- v1.3.43：自动交互按住松开（暂停时也按时松开）
+	Core.tickPromptPulse(dt)
 	-- v1.1.0：提醒只看状态、不发远程，所以放在总暂停 / 倒地判断前面
 	Core.tickNotices(dt)
 	-- v1.2.0：统计采样（只读 + 本地记录，总暂停时也照常记）
@@ -45421,6 +46627,10 @@ function Core.tick(dt)
 		return
 	end
 
+	-- v1.3.51：本 tick 手部位共用的手持缓存（下面自动拾取前置判断 / 自动入库 / heldKind / 连招 / 丢弃 / 腾手只扫一次 Loot）
+	Core._tickHeld.done = false
+	Core._tickHeld.val = nil
+
 	-- v1.3.30：主接管位集中仲裁（互斥，优先级：一键打死队友 > 自动搬石头 > 狂暴攻击 > 自动丢进车里）
 	-- v1.3.35：防守瞬移让路窗口内，主接管位先让路（防抓 / 防房客 / 防报警刚把人传走，不让接管位同一 tick 又传回危险点）
 	local takeover = Core.takeoverMode()
@@ -45453,9 +46663,15 @@ function Core.tick(dt)
 		elseif takeover == "rageBot" then
 			Core.tickRageBot(dt)
 		elseif takeover == "autoCarDrop" or takeover == "" then
-			Core.tickCarDrop(dt)
+			-- v1.3.43：自动装车卖货进行中，自动丢进车里先让路
+			if not Core.truckCargoActive() then
+				Core.tickCarDrop(dt)
+			end
 		end
 	end
+	-- v1.3.43：自动装车卖货（Travel 出发装车 / 到达卸货卖货）+ 自动交互（门窗 / 保险柜 / 卖货杆）
+	Core.tickTruckCargo(dt)
+	Core.tickAutoPrompt(dt)
 	-- v1.3.31：狂暴攻击被更高优先级接管压住时（tick 不调 tickRageBot），状态也要同步成停下 + 让路原因
 	if cfg.rageBot and takeover ~= "rageBot" then
 		Core._rage.active = false
@@ -45468,14 +46684,14 @@ function Core.tick(dt)
 			Core._rage.lastWhy = (Core.FEATURE_LABELS[takeover] or takeover) .. "接管中，狂暴攻击先让路"
 		end
 	end
-	local handBlocked = takeover ~= ""
+	local handBlocked = takeover ~= "" or Core.truckCargoActive()
 	local handClaimed = false
 
 	-- 自动拾取（v1.3.18：打开 forceLift 时先找需要 Lifter 升级的重物，没找到再按 autoLoot 的普通规则找）
 	T.loot = T.loot + dt
 	if (cfg.autoLoot or cfg.forceLift) and not handBlocked and T.loot >= cfg.lootInterval then
 		-- v1.3.3：外层刚查过 Core.blocked()，这里不再重复查第二遍
-		if (not Core.heldLoot()) and Core.alive() then
+		if (not Core._tickHeldLoot()) and Core.alive() then
 			local m
 			if cfg.forceLift then
 				m = Core.findForceLiftNear(cfg.lootRadius)
@@ -45497,7 +46713,7 @@ function Core.tick(dt)
 	-- 自动入库（v1.3.30：包裹优先交给开包 / 饮料优先交给喝饮料；同一 tick 已被别的动作认领就不再发）
 	T.stash = T.stash + dt
 	if cfg.autoStash and not handBlocked and not handClaimed and T.stash >= cfg.stashInterval then
-		local held = Core.heldLoot()
+		local held = Core._tickHeldLoot()
 		if held then
 			local hkind = held:GetAttribute("Kind")
 			local reserved = Core.handPriorityFor(held) ~= nil
@@ -45547,7 +46763,13 @@ function Core.tick(dt)
 	T.weapon = T.weapon + dt
 	local autoWeaponTaking = false
 	if cfg.autoWeapon then
-		autoWeaponTaking = (Core.combatExecutor() == "autoWeapon")
+		-- v1.3.50：没开子弹追踪 / 近战超大范围且没有主接管位时，战斗位一定归全武器自动攻击，
+		--   不再每 tick 调 combatExecutor() -> heldWeapon()（空手 / 拿赃物时会顺带整场扫 Loot 找 HeldBy）
+		if takeover == "" and not cfg.bulletTrack and not cfg.meleeFar then
+			autoWeaponTaking = true
+		else
+			autoWeaponTaking = (Core.combatExecutor() == "autoWeapon")
+		end
 	end
 	if autoWeaponTaking and not halt and T.weapon >= ci then
 		local ok = Core.weaponStep()
@@ -45666,7 +46888,7 @@ function Core.tick(dt)
 	T.combo = T.combo + dt
 	if (cfg.comboStash or cfg.comboPack or cfg.comboDrink) and not handBlocked and not handClaimed and T.combo >= 0.25 then
 		T.combo = 0
-		local held = Core.heldLoot()
+		local held = Core._tickHeldLoot()
 		if held then
 			local owner = Core.handPriorityFor(held)
 			if owner == "package" then
@@ -45695,7 +46917,7 @@ function Core.tick(dt)
 	T.drop = T.drop + dt
 	if cfg.dropLowValue and not handBlocked and not handClaimed and T.drop >= 1 then
 		T.drop = 0
-		local held = Core.heldLoot()
+		local held = Core._tickHeldLoot()
 		if held and not Core.handPriorityFor(held) and held:GetAttribute("Kind") ~= "Tool" then
 			local v = tonumber(held:GetAttribute("Value")) or 0
 			if v > 0 and v < (tonumber(cfg.dropLowValueBelow) or 20) and not Core.isStashable(held) then
@@ -45711,7 +46933,7 @@ function Core.tick(dt)
 	T.clearhands = T.clearhands + dt
 	if cfg.clearHands and cfg.autoPackage and not handBlocked and not handClaimed and T.clearhands >= 1.2 then
 		T.clearhands = 0
-		local held = Core.heldLoot()
+		local held = Core._tickHeldLoot()
 		if held and not Core.handPriorityFor(held) and held:GetAttribute("Kind") ~= "Package" then
 			if Core.isStashable(held) then
 				Core.stats.stashSent = Core.stats.stashSent + 1
@@ -45761,6 +46983,9 @@ function Core.tick(dt)
 
 	-- 自动破解（v1.3.36：也走手部位认领，主接管位接管中 / 本 tick 手部位已认领就不抢同一件）
 	Core.tickHack(dt, handBlocked, handClaimed)
+	-- v1.3.51：本 tick 结束清掉手持缓存（下一 tick 重新查；不留给 tick 外）
+	Core._tickHeld.done = false
+	Core._tickHeld.val = nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -47132,6 +48357,451 @@ function Core.quietWalkText()
 end
 
 -- ---------------------------------------------------------------------------
+-- v1.3.43：飞行 / 穿墙（缝合自 CRIMINAL HUB v37 的 Fly / NoClip）
+--   飞行：BodyVelocity + BodyGyro 跟相机朝向，W/A/S/D 前后左右、空格上浮、Ctrl / Shift 下降，固定 50 格/秒；
+--   穿墙：Stepped 每帧把角色 BasePart 的 CanCollide 先记原值再设 false，关掉 / 全部停下 / 窗口销毁还原。
+--   两者共用一条 RunService.Stepped 连接（不新增 RenderStepped 连接，不干扰绘制主循环）。
+-- ---------------------------------------------------------------------------
+Core.MOVE = {
+	conn = nil,
+	bodyVel = nil,
+	bodyGyro = nil,
+	flying = false,
+	lastWhy = "关",
+	speed = 50,
+	saved = setmetatable({}, { __mode = "k" }),
+	zeroVec = nil,
+	maxVec = nil,
+	fallbackLook = nil,
+	whySpeed = nil,
+	clipChar = nil,
+	clipParts = nil,
+	clipTimer = 0,
+	clipRefresh = 0.5,
+	clipScans = 0,
+	textChar = nil,
+	textParts = nil,
+	textAt = 0,
+	textTTL = 1.0,
+	textScans = 0,
+}
+
+function Core._moveKeyDown(name)
+	local ok, ui = pcall(function()
+		return game:GetService("UserInputService")
+	end)
+	if not ok or type(ui) ~= "table" and type(ui) ~= "userdata" then
+		return false
+	end
+	if type(ui.IsKeyDown) ~= "function" then
+		return false
+	end
+	local ok2, down = pcall(function()
+		return ui:IsKeyDown(Enum.KeyCode[name])
+	end)
+	return ok2 and down == true
+end
+
+-- v1.3.44：一帧只取一次 UserInputService、一次 pcall 批量读 7 个飞行按键（W / S / A / D / 空格 / Ctrl / Shift）
+function Core._moveInputs()
+	local ok, ui = pcall(function()
+		return game:GetService("UserInputService")
+	end)
+	if not ok or type(ui) ~= "table" and type(ui) ~= "userdata" then
+		return false, false, false, false, false, false, false
+	end
+	local fn = ui.IsKeyDown
+	if type(fn) ~= "function" then
+		return false, false, false, false, false, false, false
+	end
+	local KC = Enum.KeyCode
+	local ok2, w, s, a, d, sp, lc, ls = pcall(function()
+		return fn(ui, KC.W), fn(ui, KC.S), fn(ui, KC.A), fn(ui, KC.D), fn(ui, KC.Space), fn(ui, KC.LeftControl), fn(ui, KC.LeftShift)
+	end)
+	if not ok2 then
+		return false, false, false, false, false, false, false
+	end
+	return w == true, s == true, a == true, d == true, sp == true, lc == true, ls == true
+end
+
+function Core._setBodyVel(bv, v)
+	bv.Velocity = v
+end
+
+function Core._setGyroCFrame(bg, cf)
+	bg.CFrame = cf
+end
+
+function Core._setPlatformStand(hum, on)
+	hum.PlatformStand = on
+end
+
+function Core._setCollide(part, on)
+	part.CanCollide = on
+end
+
+function Core._clearFlyBodies()
+	local MV = Core.MOVE
+	if MV.bodyVel then
+		pcall(function()
+			MV.bodyVel.Parent = nil
+		end)
+		pcall(function()
+			MV.bodyVel:Destroy()
+		end)
+		MV.bodyVel = nil
+	end
+	if MV.bodyGyro then
+		pcall(function()
+			MV.bodyGyro.Parent = nil
+		end)
+		pcall(function()
+			MV.bodyGyro:Destroy()
+		end)
+		MV.bodyGyro = nil
+	end
+end
+
+function Core._ensureFlyBodies(hrp)
+	local MV = Core.MOVE
+	if MV.bodyVel and MV.bodyVel.Parent == hrp and MV.bodyGyro and MV.bodyGyro.Parent == hrp then
+		return true
+	end
+	Core._clearFlyBodies()
+	local maxv = MV.maxVec
+	if not maxv then
+		maxv = makeVec(1000000, 1000000, 1000000)
+		MV.maxVec = maxv
+	end
+	local zero = MV.zeroVec
+	if not zero then
+		zero = makeVec(0, 0, 0)
+		MV.zeroVec = zero
+	end
+	local ok1, bv = pcall(Instance.new, "BodyVelocity")
+	if not ok1 or not bv then
+		return false
+	end
+	pcall(function()
+		bv.Name = "CSMFlyVelocity"
+		bv.MaxForce = maxv
+		bv.P = 10000
+		bv.Velocity = zero
+		bv.Parent = hrp
+	end)
+	local ok2, bg = pcall(Instance.new, "BodyGyro")
+	if ok2 and bg then
+		pcall(function()
+			bg.Name = "CSMFlyGyro"
+			bg.MaxTorque = maxv
+			bg.P = 10000
+			bg.D = 500
+			bg.Parent = hrp
+		end)
+		MV.bodyGyro = bg
+	else
+		pcall(function()
+			bv.Parent = nil
+			bv:Destroy()
+		end)
+		return false
+	end
+	MV.bodyVel = bv
+	return true
+end
+
+function Core._restoreNoClipParts()
+	local MV = Core.MOVE
+	local any = false
+	for part, orig in pairs(MV.saved) do
+		any = true
+		pcall(Core._setCollide, part, orig)
+		MV.saved[part] = nil
+	end
+	MV.clipChar = nil
+	MV.clipParts = nil
+	MV.clipTimer = 0
+	MV.textChar = nil
+	MV.textParts = nil
+	MV.textAt = 0
+	return any
+end
+
+function Core._moveFrame(dt)
+	dt = tonumber(dt) or 0.016
+	if dt < 0 then
+		dt = 0
+	end
+	local cfg = Core.cfg
+	local MV = Core.MOVE
+	local flyOn = cfg.fly and not cfg.paused
+	local hrp, hum
+	if flyOn or MV.flying or MV.bodyVel or MV.bodyGyro then
+		hrp = Core.hrp()
+		hum = Core.hum()
+	end
+	if flyOn and hrp and hum and Core.alive() then
+		Core._ensureFlyBodies(hrp)
+		local cam = workspace.CurrentCamera
+		local cf = cam and cam.CFrame
+		local look = cf and cf.LookVector or MV.fallbackLook
+		if not look then
+			look = makeVec(0, 0, -1)
+			MV.fallbackLook = look
+		end
+		local lx, ly, lz = tonumber(look.X) or 0, tonumber(look.Y) or 0, tonumber(look.Z) or -1
+		local fl = math.sqrt(lx * lx + lz * lz)
+		if fl < 0.001 then
+			lx, ly, lz = 0, 0, -1
+			fl = 1
+		end
+		local fx, fz = lx / fl, lz / fl
+		local rx, rz = -fz, fx
+		local w, s, a, d, sp, lc, ls = Core._moveInputs()
+		local fwd = (w and 1 or 0) - (s and 1 or 0)
+		local strafe = (d and 1 or 0) - (a and 1 or 0)
+		local vert = (sp and 1 or 0) - ((lc or ls) and 1 or 0)
+		local speed = tonumber(MV.speed) or 50
+		local vel = MV.zeroVec
+		if not vel then
+			vel = makeVec(0, 0, 0)
+			MV.zeroVec = vel
+		end
+		if fwd ~= 0 or strafe ~= 0 or vert ~= 0 then
+			local vx = lx * fwd + rx * strafe
+			local vy = ly * fwd + vert
+			local vz = lz * fwd + rz * strafe
+			local len = math.sqrt(vx * vx + vy * vy + vz * vz)
+			if len > 0.001 then
+				vel = makeVec(vx / len * speed, vy / len * speed, vz / len * speed)
+			end
+		end
+		if MV.bodyVel then
+			pcall(Core._setBodyVel, MV.bodyVel, vel)
+		end
+		if MV.bodyGyro and cf then
+			pcall(Core._setGyroCFrame, MV.bodyGyro, cf)
+		end
+		if hum.PlatformStand ~= true then
+			pcall(Core._setPlatformStand, hum, true)
+		end
+		if not MV.flying or MV.whySpeed ~= speed then
+			MV.whySpeed = speed
+			MV.lastWhy = string.format("飞行中 · 速度 %.0f · W/A/S/D 平移 · 空格上浮 · Ctrl/Shift 下降", speed)
+		end
+		MV.flying = true
+	else
+		if MV.flying or MV.bodyVel or MV.bodyGyro then
+			Core._clearFlyBodies()
+			if hum then
+				pcall(Core._setPlatformStand, hum, false)
+			end
+			MV.flying = false
+			MV.whySpeed = nil
+		end
+		if not cfg.fly then
+			MV.lastWhy = cfg.noClip and "穿墙中" or "关"
+		end
+	end
+	if cfg.noClip and not cfg.paused then
+		local ch = Core.char()
+		if ch then
+			local parts = MV.clipParts
+			MV.clipTimer = (MV.clipTimer or 0) - dt
+			if MV.clipChar ~= ch or not parts or MV.clipTimer <= 0 then
+				MV.clipChar = ch
+				MV.clipTimer = MV.clipRefresh or 0.5
+				parts = {}
+				local n = 0
+				for _, part in ipairs(ch:GetDescendants()) do
+					if part:IsA("BasePart") then
+						n = n + 1
+						parts[n] = part
+					end
+				end
+				MV.clipParts = parts
+				MV.clipScans = (MV.clipScans or 0) + 1
+			end
+			local saved = MV.saved
+			for i = 1, #parts do
+				local part = parts[i]
+				if saved[part] == nil then
+					saved[part] = (part.CanCollide ~= false)
+				end
+				if part.CanCollide ~= false then
+					pcall(Core._setCollide, part, false)
+				end
+			end
+		end
+	else
+		if next(MV.saved) ~= nil then
+			Core._restoreNoClipParts()
+		end
+		if MV.clipChar ~= nil or MV.clipParts ~= nil or MV.clipTimer ~= 0 then
+			MV.clipChar = nil
+			MV.clipParts = nil
+			MV.clipTimer = 0
+		end
+	end
+end
+
+function Core._ensureMoveConn()
+	local MV = Core.MOVE
+	if MV.conn then
+		return true
+	end
+	local ok, conn = pcall(function()
+		return RunService.Stepped:Connect(Core._moveFrame)
+	end)
+	if ok and conn then
+		MV.conn = conn
+		return true
+	end
+	return false
+end
+
+function Core._maybeStopMoveConn()
+	local MV = Core.MOVE
+	if Core.cfg.fly or Core.cfg.noClip then
+		return
+	end
+	if MV.conn then
+		local c = MV.conn
+		MV.conn = nil
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+end
+
+-- 清掉飞行 / 穿墙全部运行期状态（窗口销毁 / 全部停下兜底；不改 cfg 以外的业务）
+function Core.stopMove()
+	local MV = Core.MOVE
+	Core._clearFlyBodies()
+	local hum = Core.hum()
+	if hum then
+		pcall(function()
+			hum.PlatformStand = false
+		end)
+	end
+	local hadClip = next(MV.saved) ~= nil
+	if hadClip then
+		Core._restoreNoClipParts()
+	end
+	MV.flying = false
+	MV.whySpeed = nil
+	MV.clipChar = nil
+	MV.clipParts = nil
+	MV.clipTimer = 0
+	MV.textChar = nil
+	MV.textParts = nil
+	MV.textAt = 0
+	MV.textScans = 0
+	MV.lastWhy = "关"
+	if MV.conn then
+		local c = MV.conn
+		MV.conn = nil
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	return true
+end
+
+function Core.setFly(on)
+	on = on == true
+	Core.cfg.fly = on
+	if on then
+		Core._ensureMoveConn()
+		Core.MOVE.lastWhy = "等待角色 / 相机…"
+		Core.stats.flyToggles = (Core.stats.flyToggles or 0) + 1
+		Core.log("飞行：开（W/A/S/D 平移 · 空格上浮 · Ctrl/Shift 下降 · 速度 50）")
+	else
+		Core.MOVE.lastWhy = Core.cfg.noClip and "穿墙中" or "关"
+		Core.log("飞行：关")
+		if not Core.cfg.noClip then
+			Core._maybeStopMoveConn()
+			local hum = Core.hum()
+			if hum then
+				pcall(function()
+					hum.PlatformStand = false
+				end)
+			end
+			Core._clearFlyBodies()
+			Core.MOVE.flying = false
+			Core.MOVE.whySpeed = nil
+		end
+	end
+	return on
+end
+
+function Core.setNoClip(on)
+	on = on == true
+	Core.cfg.noClip = on
+	if on then
+		Core._ensureMoveConn()
+		Core.stats.noClipToggles = (Core.stats.noClipToggles or 0) + 1
+		Core.log("穿墙：开")
+	else
+		Core._restoreNoClipParts()
+		Core.MOVE.lastWhy = Core.cfg.fly and Core.MOVE.lastWhy or "关"
+		Core.log("穿墙：关")
+		Core._maybeStopMoveConn()
+	end
+	return on
+end
+
+function Core.moveText()
+	local cfg = Core.cfg
+	local MV = Core.MOVE
+	local ch = Core.char()
+	local total, off = 0, 0
+	if ch then
+		local parts = nil
+		if MV.clipChar == ch and MV.clipParts then
+			parts = MV.clipParts
+		else
+			local ttl = tonumber(MV.textTTL) or 1.0
+			local now = os.clock()
+			local at = tonumber(MV.textAt) or 0
+			if MV.textChar ~= ch or not MV.textParts or (now - at) >= ttl or now < at then
+				local list = {}
+				local n = 0
+				for _, part in ipairs(ch:GetDescendants()) do
+					if part:IsA("BasePart") then
+						n = n + 1
+						list[n] = part
+					end
+				end
+				MV.textChar = ch
+				MV.textParts = list
+				MV.textAt = now
+				MV.textScans = (MV.textScans or 0) + 1
+				parts = list
+			else
+				parts = MV.textParts
+			end
+		end
+		total = #parts
+		for i = 1, total do
+			if parts[i].CanCollide == false then
+				off = off + 1
+			end
+		end
+	else
+		MV.textChar = nil
+		MV.textParts = nil
+	end
+	local why = MV.lastWhy or "关"
+	if cfg.fly and (why == "关" or why == "等待角色 / 相机…") then
+		why = Core.hrp() and "飞行中" or "等待角色 / 相机…"
+	end
+	return "移动：飞行 " .. (cfg.fly and "开" or "关") .. " · 穿墙 " .. (cfg.noClip and "开" or "关")
+		.. " · 飞行速度 " .. tostring(MV.speed or 50) .. " · " .. tostring(why)
+		.. " · 角色部件 " .. tostring(total) .. " 个（不碰撞 " .. tostring(off) .. " 个）"
+end
+
+-- ---------------------------------------------------------------------------
 -- v1.3.23：无限冲刺条（体力不减）——只在本机 Player 上把 EnergyUntil 设为未来很远的固定值
 --   42627_SprintClient 的判定：v60 = EnergyUntil - 服务器时间 > 0（或 God）时，每帧把体力 v_u_19 拉满、
 --   v_u_20 喘气标记清掉并发 Breathing(false)，冲刺分支也不扣体力；HUD 的 StaminaBar 会按能量饮料样式显示满绿条。
@@ -48050,14 +49720,12 @@ function Core.tickSession(dt)
 	if s.startedAt == nil then
 		s.startedAt = Core.now()
 	end
-	-- 事件边沿：每次都看，没开「记录时间线」也照常更新状态，免得一打开就误触发
+	-- v1.3.52：Level 每 tick 都读（升级次数统计用）；夜晚 / 结算 / 失败结算只在开了「记录时间线」时读，
+	--   关着时清掉这三项状态，下次打开先把当前值记为基线，不会把关着期间发生的事件补记出来
 	local lvl = tonumber(Core.attr("Level")) or 0
 	local ev = s.eventState
 	if ev.level == nil then
 		ev.level = lvl
-		ev.night = Core.wsAttr("NightActive") == true
-		ev.ending = Core.attr("EndingScreen") == true
-		ev.runlost = Core.attr("RunLostAt") ~= nil
 	end
 	if lvl ~= ev.level then
 		local up = lvl > ev.level
@@ -48070,30 +49738,40 @@ function Core.tickSession(dt)
 		s.lastLevelAt = nowClock()
 		ev.level = lvl
 	end
-	local night = Core.wsAttr("NightActive") == true
-	if night ~= ev.night then
-		if cfg.trackEvents then
+	if cfg.trackEvents then
+		local night = Core.wsAttr("NightActive") == true
+		if ev.night == nil then
+			ev.night = night
+		elseif night ~= ev.night then
 			if night then
 				Core.addTimeline("夜晚开始（" .. tostring(Core.wsAttr("NightArea") or "?") .. "）")
 			else
 				Core.addTimeline("夜晚结束")
 			end
+			ev.night = night
 		end
-		ev.night = night
-	end
-	local ending = Core.attr("EndingScreen") == true
-	if ending ~= ev.ending then
-		if ending and cfg.trackEvents then
-			Core.addTimeline("结算界面出现")
+		local ending = Core.attr("EndingScreen") == true
+		if ev.ending == nil then
+			ev.ending = ending
+		elseif ending ~= ev.ending then
+			if ending then
+				Core.addTimeline("结算界面出现")
+			end
+			ev.ending = ending
 		end
-		ev.ending = ending
-	end
-	local runlost = Core.attr("RunLostAt") ~= nil
-	if runlost ~= ev.runlost then
-		if runlost and cfg.trackEvents then
-			Core.addTimeline("失败结算出现")
+		local runlost = Core.attr("RunLostAt") ~= nil
+		if ev.runlost == nil then
+			ev.runlost = runlost
+		elseif runlost ~= ev.runlost then
+			if runlost then
+				Core.addTimeline("失败结算出现")
+			end
+			ev.runlost = runlost
 		end
-		ev.runlost = runlost
+	else
+		ev.night = nil
+		ev.ending = nil
+		ev.runlost = nil
 	end
 	s.acc = (s.acc or 0) + dt
 	local interval = tonumber(cfg.trackInterval) or 5
@@ -50339,6 +52017,13 @@ Core._rage = {
 }
 
 -- 列出半径内所有活着的目标（NPC 文件夹 + 其他玩家），按距离从近到远，最多 MAX_TARGETS 个
+function Core.rageLess(a, b)
+	if a.dist == b.dist then
+		return a.name < b.name
+	end
+	return a.dist < b.dist
+end
+
 function Core.rageTargets(radius, mode)
 	local hrp = Core.hrp()
 	if not hrp then
@@ -50349,18 +52034,15 @@ function Core.rageTargets(radius, mode)
 	local wantNpc = mode ~= "仅玩家"
 	local wantPlayer = mode ~= "仅 NPC"
 	local out = {}
-	local function addTarget(part, model, d, kind, title)
-		if part and d <= radius then
-			out[#out + 1] = { part = part, model = model, dist = d, kind = kind, name = tostring(title or "?") }
-		end
-	end
 	if wantNpc then
 		for _, folderName in ipairs(NPC_FOLDERS) do
 			local folder = workspace:FindFirstChild(folderName)
 			if folder then
-				local ok, kids = pcall(function()
-					return folder:GetChildren()
-				end)
+				local getKidsFn = folder.GetChildren
+				local ok, kids = false, nil
+				if type(getKidsFn) == "function" then
+					ok, kids = pcall(getKidsFn, folder)
+				end
 				if ok and kids then
 					for _, m in ipairs(kids) do
 						if m:IsA("Model") then
@@ -50369,7 +52051,9 @@ function Core.rageTargets(radius, mode)
 								local part = targetPartOf(m)
 								if part then
 									local d = vdist(pos, part.Position)
-									addTarget(part, m, d, "NPC", m.Name)
+									if d <= radius then
+										out[#out + 1] = { part = part, model = m, dist = d, kind = "NPC", name = tostring(m.Name or "?") }
+									end
 								end
 							end
 						end
@@ -50379,33 +52063,45 @@ function Core.rageTargets(radius, mode)
 		end
 	end
 	if wantPlayer then
-		local ok, players = pcall(function()
-			return Players:GetPlayers()
-		end)
+		local getPlFn = Players.GetPlayers
+		local ok, players = false, nil
+		if type(getPlFn) == "function" then
+			ok, players = pcall(getPlFn, Players)
+		end
 		if ok and players then
+			local nowT = nil
 			for _, pl in ipairs(players) do
 				if pl ~= LP and pl.Character then
 					local c = pl.Character
 					local h = humanoidOf(c)
 					local alive = h ~= nil and (tonumber(h.Health) or 0) > 0
 					if alive and pl:GetAttribute("Downed") ~= true and pl:GetAttribute("Arrested") ~= true
-						and pl:GetAttribute("HardcoreOut") ~= true and (tonumber(pl:GetAttribute("BustedUntil")) or 0) <= Core.now() then
-						local part = targetPartOf(c)
-						if part then
-							local d = vdist(pos, part.Position)
-							addTarget(part, c, d, "玩家", pl.Name)
+						and pl:GetAttribute("HardcoreOut") ~= true then
+						local busted = tonumber(pl:GetAttribute("BustedUntil")) or 0
+						local okNow = true
+						if busted > 0 then
+							if nowT == nil then
+								nowT = Core.now()
+							end
+							if busted > nowT then
+								okNow = false
+							end
+						end
+						if okNow then
+							local part = targetPartOf(c)
+							if part then
+								local d = vdist(pos, part.Position)
+								if d <= radius then
+									out[#out + 1] = { part = part, model = c, dist = d, kind = "玩家", name = tostring(pl.Name or "?") }
+								end
+							end
 						end
 					end
 				end
 			end
 		end
 	end
-	table.sort(out, function(a, b)
-		if a.dist == b.dist then
-			return a.name < b.name
-		end
-		return a.dist < b.dist
-	end)
+	table.sort(out, Core.rageLess)
 	while #out > Core.RAGE.MAX_TARGETS do
 		out[#out] = nil
 	end
@@ -52494,6 +54190,15 @@ local function buildUI(Core, WindUI)
 		if UI.prCarDrop then
 			refreshDesc(UI.prCarDrop, "prCarDrop", Core.carDropText())
 		end
+		if UI.prTruckCargo then
+			refreshDesc(UI.prTruckCargo, "prTruckCargo", Core.truckCargoText())
+		end
+		if UI.prMove then
+			refreshDesc(UI.prMove, "prMove", Core.moveText())
+		end
+		if UI.prAutoPrompt then
+			refreshDesc(UI.prAutoPrompt, "prAutoPrompt", Core.autoPromptText())
+		end
 		-- v1.1.0：信息页的 8 个读数段落
 		if UI.infoCombat then
 			refreshDesc(UI.infoCombat, "infoCombat", Core.infoCombatText())
@@ -52619,6 +54324,21 @@ local function buildUI(Core, WindUI)
 				Core.stopInfSprint()
 			end
 			cfg.infSprint = false
+			-- v2.0.79：飞行 / 穿墙 / 自动装车卖货 / 自动交互也全部停掉并还原
+			local hadMove = cfg.fly or cfg.noClip
+			cfg.fly = false
+			cfg.noClip = false
+			if hadMove then
+				Core.stopMove()
+			end
+			if cfg.autoTruckCargo then
+				Core.setAutoTruckCargo(false)
+			else
+				Core.stopTruckCargo("全部停下")
+			end
+			cfg.autoTruckCargo = false
+			cfg.autoPrompt = false
+			Core.stopAutoPrompt("全部停下")
 			-- v2.0.61：一键打死队友进行中也要停手
 			if Core._killMate and Core._killMate.active then
 				Core.stopKillMate("全部停下")
@@ -52700,6 +54420,14 @@ local function buildUI(Core, WindUI)
 		end)
 		s1:Space()
 		UI.prCarDrop = s1:Paragraph({ Title = "自动丢车里状态", Desc = "正在读…" })
+		s1:Space()
+		UI.tgTruckCargo = mkToggle(s1, "autoTruckCargo", "自动装车卖货（出发装车 · 到达卸货卖货 · 拉卖货杆）", "缝合自 sk8rne-hub：监听 Travel——Depart 时把手里赃物 + 所有已存工具（Hotbar DropStashed 后 LootGrab）放进 Town.Truck.CargoZone 再 LootRelease；Arrive 时把 Hideout.Truck.CargoZone 里的赃物逐件 LootGrab → 传到 Hideout.SellBox.SellZone 放下 → 拉 Hideout.SellLever.Post.Prompt；流程进行中手部位让路，自动丢进车里暂停；找不到货区 / 拉杆会写原因回 idle；只改本机位置并发已有远程，服务端认不认真机试", function(v)
+			if not syncing then
+				Core.setAutoTruckCargo(v == true)
+			end
+		end)
+		s1:Space()
+		UI.prTruckCargo = s1:Paragraph({ Title = "自动装车卖货状态", Desc = "正在读…" })
 		s1:Space()
 		UI.tgCarDropFilter = mkToggle(s1, "carDropFilter", "过滤已丢进车里的赃物", "标记过的赃物（CSMCarDropped=true / 本地记录）自动拾取、拿最近的、强制搬起重物都不再选；关掉就照常拿")
 		s1:Space()
@@ -53326,6 +55054,20 @@ local function buildUI(Core, WindUI)
 		s5:Space()
 		UI.prInfSprint = s5:Paragraph({ Title = "无限冲刺条状态", Desc = "正在读…" })
 		s5:Space()
+		UI.tgFly = mkToggle(s5, "fly", "飞行（W/A/S/D · 空格上浮 · Ctrl/Shift 下降）", "缝合自 CRIMINAL HUB v37：BodyVelocity + BodyGyro 跟相机朝向，固定 50 格/秒；W/A/S/D 前后左右、空格上浮、Ctrl 或 Shift 下降；打开时 Humanoid.PlatformStand=true，关掉 / 全部停下 / 窗口销毁销毁 BodyVelocity / BodyGyro 并还原 PlatformStand；和穿墙共用一条 Stepped 连接，不另连 RenderStepped；只改本机角色，服务端认不认真机试", function(v)
+			if not syncing then
+				Core.setFly(v == true)
+			end
+		end)
+		s5:Space()
+		UI.tgNoClip = mkToggle(s5, "noClip", "穿墙（角色部件不碰撞）", "缝合自 CRIMINAL HUB v37 / rvchub：RunService.Stepped 每帧把角色 BasePart 的 CanCollide 先记原值再设 false；关掉 / 全部停下 / 窗口销毁逐个还原成原值；和飞行共用一条 Stepped 连接；只改本机角色碰撞，服务端认不认真机试", function(v)
+			if not syncing then
+				Core.setNoClip(v == true)
+			end
+		end)
+		s5:Space()
+		UI.prMove = s5:Paragraph({ Title = "移动状态（飞行 / 穿墙）", Desc = "正在读…" })
+		s5:Space()
 		UI.tgAutoBreath = mkToggle(s5, "autoBreath", "自动屏息", "打开发 Breathing(true)，关掉发 Breathing(false)", function(v)
 			if not syncing then
 				Core.setAutoBreath(v == true)
@@ -53367,6 +55109,21 @@ local function buildUI(Core, WindUI)
 		UI.tgComboPack = mkToggle(s9, "comboPack", "连招：拿到包裹就开", "手里拿着 Package → OpenPackage:FireServer()")
 		s9:Space()
 		UI.tgComboDrink = mkToggle(s9, "comboDrink", "连招：拿到饮料就喝", "手里拿着 EnergyDrink 且能量快没了（按上面提前量）→ DrinkEnergy:FireServer()")
+		tab:Space()
+		local s10 = tab:Section({ Title = "自动交互（门 / 窗 / 保险柜 / 卖货杆）", Desc = "抓包 42549_BreakInClient：SafePrompt / WindowPrompt 标签直接挂在 ProximityPrompt 上；LockPrompt / HouseDoor / HouseWindow 标签下面找 ProximityPrompt；再加 Hideout.SellLever.Post.Prompt" })
+		UI.tgAutoPrompt = mkToggle(s10, "autoPrompt", "自动交互（24 格内最近的门窗 / 保险柜 / 卖货杆）", "每 1.5 秒收一次提示，24 格内最近且 Enabled 不为 false 的，传到旁边 0.15 秒后触发：优先执行器全局 fireproximityprompt(prompt)；没有就 ProximityPrompt:InputHoldBegin()，HoldDuration > 0 时计时后再 InputHoldEnd()；同一个提示 4 秒冷却；自动装车卖货进行中让路；只改本机位置，服务端是否校验距离真机试", function(v)
+			if not syncing then
+				Core.cfg.autoPrompt = v == true
+				if not v then
+					Core.stopAutoPrompt("关")
+				else
+					Core._autoPrompt.lastWhy = "等下一轮扫描"
+					Core.log("自动交互：开")
+				end
+			end
+		end)
+		s10:Space()
+		UI.prAutoPrompt = s10:Paragraph({ Title = "自动交互状态", Desc = "正在读…" })
 	end
 
 	-- ====================================================================
@@ -59025,8 +60782,18 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.78（合并版） · 启动胶水
---   一个 WindUI 窗口装 21 个页签：助手 16 个（核心 v1.3.42）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.88（合并版） · 启动胶水
+--   一个 WindUI 窗口装 21 个页签：助手 16 个（核心 v1.3.52）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.88：acore v1.3.52 Core.tickSession 没开「记录时间线」时不再每 tick 读 NightActive / EndingScreen / RunLostAt——Level 照旧每 tick 读（升级次数统计用），后三个只在 cfg.trackEvents 开着时读；关着时清掉 ev.night / ev.ending / ev.runlost，下次打开先把当前值当基线、不补记关着期间事件；不加控件，dcore 保持 v1.0.24
+--   v2.0.87：acore v1.3.51 Core.tick 手部位共用单 tick 手持缓存——Core._tickHeld / Core._tickHeldLoot()：自动拾取前置判断 / 自动入库 / heldKind（自动开包 / 自动喝饮料）/ 连招 / 自动丢弃不值钱 / 开包前腾手同一 tick 只调 1 次 Core.heldLoot()（快照关着时不再每个功能各扫一遍 workspace.Loot）；tick 在 blocked 检查后清空、末尾清空，不跨 tick、不影响 tick 外调用；不加控件，dcore 保持 v1.0.24
+--   v2.0.86：acore v1.3.50 全武器自动攻击 tick 判定快路——autoWeapon 开着且主接管位 takeover == ""、没开 bulletTrack / meleeFar 时 autoWeaponTaking 直接 true，不再每 tick 调 combatExecutor() -> heldWeapon()（空手 / 拿赃物时会再调 heldLoot 把 workspace.Loot 整个扫一遍）；开了子弹追踪 / 近战超大范围或主接管位非空仍走原判断；到战斗间隔时 weaponStep 自己照旧调 heldWeapon；不加控件，dcore 保持 v1.0.24
+--   v2.0.85：acore v1.3.49 自动装车卖货等待落下赃物不再每 tick 重建 lootList——新增 Core.newLootSince(before)，直接从 workspace.Loot 子列表末尾往前找第一件不在 before 集合里的 Model（旧赃物跳过不逐个 IsA、非 Model 跳过、GetChildren 抛错/返回非表返回 nil、候选 IsA 用 pcall 直接传方法）；load_wait_drop 改调它；多个新赃物取排在最后的最新一件；不加控件，流程/文案不变，dcore 保持 v1.0.24
+--   v2.0.84：acore v1.3.48 移动状态文本角色部件缓存——Core.moveText 穿墙开着时直接复用 _moveFrame 的 clipParts（不再第二次 GetDescendants），否则按角色缓存 BasePart 列表 1 秒（MV.textTTL）内复用；不碰撞数每次按缓存列表现读 CanCollide；stopMove / _restoreNoClipParts 清文本缓存；不加控件，飞行 / 穿墙逻辑不变，dcore 保持 v1.0.24
+--   v2.0.83：acore v1.3.47 目标扫描热路径收尾——findTarget / rageTargets 的 NPC GetChildren 与 Players.GetPlayers 的 pcall 改直接传方法函数；rageTargets 去掉每次现造的 addTarget 闭包、排序比较函数提到 Core.rageLess；玩家 BustedUntil > 0 才取 Core.now() 且一次扫描最多取 1 次；筛选 / 排序 / 上限 / 技能调用不变，不加控件，dcore 保持 v1.0.24
+--   v2.0.82：acore v1.3.46 自动交互带标签宿主的子孙提示扫描缓存——collectPrompts 对「标签挂宿主、提示在子孙里」的实例按宿主弱键缓存 ProximityPrompt 列表，2 次扫描（约 3 秒）内复用，第 3 次才重新 GetDescendants + IsA；缓存命中时检查 Parent 还在且在宿主下面（Core.promptUnderHost），挪走 / 销毁的不触发，GetDescendants 抛错不写缓存；stopAutoPrompt 清 hostCache / scanSeq；直挂标签不缓存照旧每轮查；不加控件，流程不变，dcore 保持 v1.0.24
+--   v2.0.81：acore v1.3.45 自动交互 / 自动装车卖货查询热路径收尾——tickAutoPrompt 选最近提示改平方距离（只在选中时算一次 sqrt），选中后复用循环里的坐标不再二次 promptPos，附近没提示时复用扫描时拼好的文本，冷却表为空不遍历；collectPrompts / findSellLeverPrompt / findPathNode / zoneBox / findStashedTool 的 pcall 直接传方法函数不再每次造闭包；不新增开关 / 滑块 / 段落，不改流程，dcore 保持 v1.0.24
+--   v2.0.80：acore v1.3.44 移动 Stepped 热路径收尾——飞行按键查询并成 Core._moveInputs 一次 GetService + 一次 pcall（每帧 7 次 _moveKeyDown → 1 次批量）；零速度 / MaxForce / MaxTorque 向量缓存不再每帧新建；PlatformStand 已 true 不再每帧写；飞行状态文本只在刚起飞 / 速度变了时拼；穿墙角色部件列表缓存（0.5 秒或换角色才重新 GetDescendants），CanCollide 已经是 false 不再 pcall 重写；不新增开关 / 滑块 / 段落；dcore 保持 v1.0.24
+--   v2.0.79：acore v1.3.43 缝合第三方脚本功能——CRIMINAL HUB v37（Fly / NoClip）+ sk8rne-hub（Travel 出发装车 / 到达卸货卖货 / 拉卖货拉杆 / DropStashed 卸已存赃物）+ 社区功能表对照抓包补自动交互（保险柜 / 窗 / 门锁 / 卖货杆）；新增飞行 / 穿墙 / 自动装车卖货 / 自动交互 4 个开关 + 3 个状态段落 + 1 个交互页分区，不堆多余开关；飞行 / 穿墙 / 自动交互 / 自动装车卖货进 relationText 独立被动；自动装车卖货进行中手部位让路且自动丢进车里暂停；全部停下 / 窗口销毁全部还原；dcore 保持 v1.0.24
 --   v2.0.78：acore v1.3.42 功能关系续——自动丢进车里中途遇到防守瞬移：记安全点，让路结束重新传回车里再放，放完回安全点不回危险原位；找不到车回 idle 重来；不新增开关 / 滑块 / 段落；dcore 保持 v1.0.24
 --   v2.0.77：acore v1.3.41 功能关系续——主接管位接管中自动刷卡先暂停：不扣刷卡计时、不发 CardCharge、不判「手里没卡」把开关自停；接管结束下一 tick 还拿着卡就接着刷；relationText 主接管位行补「（自动刷卡暂停）」；不新增开关 / 滑块 / 段落；dcore 保持 v1.0.24
 --   v2.0.76：acore v1.3.40 功能关系续——手部位保留名单补自动刷卡：autoSwipe 开着时银行卡 / 礼品卡先留给自动刷卡，自动入库 / 连招 / 自动丢弃不值钱 / 开包前腾手都跳过；relationText 手部位行补「银行卡优先刷卡」；不新增开关 / 滑块 / 段落；dcore 保持 v1.0.24
@@ -59078,7 +60845,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.78"
+local MERGED_VERSION = "2.0.88"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -59252,6 +61019,22 @@ local function main()
 			end
 			if type(ACore) == "table" and type(ACore.stopMeleeFar) == "function" then
 				pcall(ACore.stopMeleeFar, "窗口销毁")
+			end
+			-- v2.0.79：飞行 / 穿墙 / 自动装车卖货 / 自动交互 一并停掉还原
+			if type(ACore) == "table" and type(ACore.stopMove) == "function" then
+				pcall(ACore.stopMove)
+			end
+			if type(ACore) == "table" and type(ACore.stopTruckCargo) == "function" then
+				pcall(ACore.stopTruckCargo, "窗口销毁")
+			end
+			if type(ACore) == "table" and type(ACore.stopAutoPrompt) == "function" then
+				pcall(ACore.stopAutoPrompt, "窗口销毁")
+			end
+			if type(ACore) == "table" and ACore.cfg then
+				ACore.cfg.fly = false
+				ACore.cfg.noClip = false
+				ACore.cfg.autoTruckCargo = false
+				ACore.cfg.autoPrompt = false
 			end
 			if type(AUI) == "table" then
 				AUI.destroyed = true
