@@ -1,0 +1,28 @@
+name: update-fanzui-v2108
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Fetch and verify
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 120 "https://aka.doubaocdn.com/s/HlM8cYSyrc" -o /tmp/fanzui.lua
+          echo "901700591634479f27aba51c17acdc81  /tmp/fanzui.lua" | md5sum -c -
+          test "$(stat -c%s /tmp/fanzui.lua)" -eq 2401508
+      - name: Commit and push
+        run: |
+          cp /tmp/fanzui.lua fanzui_v2.lua
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/update-fanzui-v2108.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.108"
+          git push origin HEAD:3.2.81
