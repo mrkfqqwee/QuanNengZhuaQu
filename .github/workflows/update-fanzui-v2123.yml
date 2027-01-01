@@ -1,0 +1,33 @@
+name: update-fanzui-v2123
+
+on:
+  push:
+    paths:
+      - .github/workflows/update-fanzui-v2123.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify
+        run: |
+          curl -fsSL -o /tmp/fanzui.lua https://aka.doubaocdn.com/s/tuZdHmbjsQ
+          echo 'f79ef62539384c42fcc725454399389c  /tmp/fanzui.lua' | md5sum -c -
+          test "$(stat -c%s /tmp/fanzui.lua)" = "2434818"
+      - name: Commit
+        run: |
+          cp /tmp/fanzui.lua fanzui_v2.lua
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/update-fanzui-v2123.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.123"
+          git push origin HEAD:3.2.81
