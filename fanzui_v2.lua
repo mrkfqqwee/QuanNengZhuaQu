@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.95  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.96  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.95，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.96，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,15 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.95 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.96 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.96（修配置同步遗漏 + 快捷键标题不跟随 + 两处文案；核心 1.3.57 → 1.3.58，dcore 保持 1.0.24）
+    1) acore：lowPerf / toggleCrouch 补进 Core.runtimeFlagSnapshot() / Core.syncRuntimeState()：
+       恢复默认 / 读取方案 / 文本导入改到这两项时会真的发 Settings:FireServer("Set", "LowPerformance" / "ToggleCrouch", 布尔)，
+       不再只改本地 cfg（以前 UI 显示关了但游戏里的低性能 / 下蹲切换没变）
+    2) aui：穿墙·反检测 / 踏空·反检测 开关标题不再写死快捷键 N / H——改快捷键输入框、读方案、文本导入、恢复默认后标题跟随刷新（空输入显示「未设置」）；快捷键 toast 用规范化键名
+    3) aui 激进全开说明「自动拳 / 球棒 / 手枪」改「全武器自动攻击」（旧控件已合并）；dui 顶部注释 v1.0.22 → v1.0.24
+    4) 测试：test_acore 加 T118 25 条（快照含两项；resetCfg / 方案 / 文本导入各自发对应 Settings Set 并核对名字和布尔）；test_built_helper 加 B78 29 条（标题初始 N/H、改 F/J、清空显示未设置、refresh 跟随 cfg、恢复默认回 N/H + LowPerformance/ToggleCrouch 同步发 false）；mock_windui 补 SetTitle；版本断言改 2.0.96 / 1.3.58
   v2.0.95（修「恢复默认设置」小 bug：总暂停保留 + 不值钱线滑块对齐；核心 1.3.56 → 1.3.57，绘制核心仍 1.0.24）
     1) Core.resetCfg 保留 cfg.paused（总暂停）：按钮说明写「所有开关 / 滑块 / 下拉回到最初的默认值（不关暂停）」，以前恢复默认会把 paused 改回默认 false，现在先记下 paused，恢复默认后再写回
     2) aui「不值钱线（$）」滑块 Range 从 1~500 / step 5 改 0~500 / step 5（默认 20 以前不在 1+5k 网格上，拖一下会跳成 21 或 16），说明补「0 = 不丢」
@@ -41359,6 +41366,12 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.58（合并版 v2.0.96）：修配置批量改动的 2 个遗漏 bug + 快捷键标题不跟随——
+--   1) 游戏设置开关 lowPerf / toggleCrouch 补进 runtimeFlagSnapshot / syncRuntimeState：恢复默认 / 读取方案 / 文本导入
+--      改到这两项时会真的发 Settings Set 把游戏里的 LowPerformance / ToggleCrouch 同步成新值（以前只改本地 cfg，UI 显示关了但游戏设置没变）
+--   2) aui 穿墙·反检测 / 踏空·反检测 两个开关标题写死「快捷键 N / H」：改快捷键输入框、读取方案、恢复默认后标题跟着刷新；
+--      快捷键 toast 也用规范化后的键名（空值显示「未设置」）
+--   3) aui 激进一键全开说明里残留的「自动拳 / 球棒 / 手枪」改成「全武器自动攻击」；dui 顶部注释 v1.0.22 → v1.0.24（dcore 实际 1.0.24）
 -- v1.3.57（合并版 v2.0.95）：修「恢复默认设置」两个小 bug——
 --   1) 保留 cfg.paused（总暂停）：按钮说明写「不关暂停」，以前 resetCfg 会把 paused 改回默认 false
 --   2) aui「不值钱线（$）」滑块 Range 改 0~500 / 步长 5（默认 20 以前落在 1 + 5k 的网格外，拖一下会跳成 21 或 16）
@@ -41374,7 +41387,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.57"
+Core.VERSION = "1.3.58"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -47929,6 +47942,9 @@ Core.syncRuntimeState = function(old)
 		rageBot = function(on) if on then Core.setRageBot(true) else Core.stopRageBot("已关闭") end end,
 		bulletTrack = function(on) if on then Core.setBulletTrack(true) else Core.stopBulletTrack("已关闭") end end,
 		meleeFar = function(on) if on then Core.setMeleeFar(true) else Core.stopMeleeFar("已关闭") end end,
+		-- v1.3.58：游戏设置开关也同步（Settings:FireServer("Set", 名字, 布尔)）
+		lowPerf = function(on) Core.setLowPerf(on) end,
+		toggleCrouch = function(on) Core.setToggleCrouch(on) end,
 	}
 	for k, fn in pairs(setters) do
 		if (old[k] == true) ~= (cfg[k] == true) then
@@ -47967,7 +47983,8 @@ Core.runtimeFlagSnapshot = function()
 	local cfg = Core.cfg
 	for _, k in ipairs({ "quietWalk", "infSprint", "fly", "noClip", "stealthClip", "airWalk",
 		"autoSneak", "noPolice", "noWitness", "autoBreath", "autoCarDrop", "autoTruckCargo",
-		"autoPrompt", "autoStoneGlass", "rageBot", "bulletTrack", "meleeFar" }) do
+		"autoPrompt", "autoStoneGlass", "rageBot", "bulletTrack", "meleeFar",
+		"lowPerf", "toggleCrouch" }) do
 		t[k] = cfg[k] == true
 	end
 	return t
@@ -55484,6 +55501,7 @@ Core.onLog = nil
 --   （整轮包 1 个 pcall，出错也把快照关掉，错误照原样往上抛）
 -- v2.0.13（合并版）：UI.sync 收尾：bind 记录不再存 getter 闭包，直接存 cfg 表 + key（开关带 bool 标记），
 --   syncPass 循环里直接查表（整轮仍 1 个 pcall），syncSlow 兜底改走共享的 bindVal
+-- v2.0.96（合并版）：快捷键开关标题跟随输入框 / 方案 / 恢复默认刷新（不再写死 N / H）；激进全开说明改成全武器自动攻击
 -- v2.0.95（合并版）：不值钱线滑块改 0~500 步长 5（默认 20 对齐）+ 随 acore v1.3.57 恢复默认保留总暂停
 -- v2.0.94（合并版）：界面本身不动，随 acore v1.3.56 修 4 个输入框默认值 / 恢复默认 / 预设 / 文本导入的运行态同步；窗口销毁补发潜行 / 屏息关闭
 -- v2.0.93（合并版）：修 UI 重排后的空档 / 失效图标（换成本地 WindUI 图标库真有的名字）+ 跨页提示
@@ -55672,7 +55690,7 @@ local function buildUI(Core, WindUI)
 		return el
 	end
 
-	local function mkInput(sec, key, title, desc, placeholder, width)
+	local function mkInput(sec, key, title, desc, placeholder, width, onChange)
 		local rec
 		local el = sec:Input({
 			Title = title,
@@ -55688,6 +55706,9 @@ local function buildUI(Core, WindUI)
 				cfg[key] = tostring(v or "")
 				if rec then
 					rec[4] = cfg[key]
+				end
+				if onChange then
+					onChange(cfg[key])
 				end
 			end,
 		})
@@ -55786,6 +55807,7 @@ local function buildUI(Core, WindUI)
 		syncing = false
 	end
 	UI.sync = syncNow
+	local refreshHotkeyTitles
 
 	-- 文字没变就不刷（手机省性能）
 	local lastDesc = {}
@@ -55897,6 +55919,9 @@ local function buildUI(Core, WindUI)
 			return
 		end
 		syncNow()
+		if refreshHotkeyTitles then
+			refreshHotkeyTitles()
+		end
 		-- v2.0.8：一轮里的属性读取走同一份 GetAttributes 快照（Core.attr / rsAttr / wsAttr 快照开着时直接查表）；
 		-- 整轮包 1 个 pcall 保证出错也会把快照关掉，出错照原样往上抛（调用方的 pcall 照旧接得住）
 		Core.beginAttrSnap()
@@ -56586,7 +56611,7 @@ local function buildUI(Core, WindUI)
 			toast("已恢复默认设置", "所有选项回到默认值", "solar:refresh-bold", 3)
 		end })
 		s3:Space()
-		mkButton(s3, { title = "激进一键全开（含战斗 / 破解 / 连招）", desc = "稳妥 5 项 + 自动拳 / 球棒 / 手枪 / 破解 / 买升级 + 自动买弹 / 补工具 / 补护甲 + 连招 3 项；不碰抢劫、刷卡、背包、潜行", icon = "solar:fire-bold", color = C_RED, cb = function()
+		mkButton(s3, { title = "激进一键全开（含战斗 / 破解 / 连招）", desc = "稳妥 5 项 + 全武器自动攻击 / 破解 / 买升级 + 自动买弹 / 补工具 / 补护甲 + 连招 3 项；不碰抢劫、刷卡、背包、潜行", icon = "solar:fire-bold", color = C_RED, cb = function()
 			Core.enableAllAggressive()
 			UI.sync()
 			UI.refresh()
@@ -56694,7 +56719,11 @@ local function buildUI(Core, WindUI)
 			end
 		end)
 		s5:Space()
-		mkInput(s5, "stealthClipKey", "穿墙·反检测 快捷键", "填 KeyCode 名，默认 N；按键时输入框没聚焦才切换，改完直接生效", "N", 120)
+		mkInput(s5, "stealthClipKey", "穿墙·反检测 快捷键", "填 KeyCode 名，默认 N；按键时输入框没聚焦才切换，改完直接生效", "N", 120, function()
+			if refreshHotkeyTitles then
+				refreshHotkeyTitles(true)
+			end
+		end)
 		s5:Space()
 		UI.tgAirWalk = mkToggle(s5, "airWalk", "踏空 · 反检测（空中连跳 · 快捷键 H）", "空中连跳（踏空）：只在「新按下」跳跃键（空格或 Humanoid.Jump）且 Humanoid 在空中（FloorMaterial=Air 或 Freefall / Jumping / FallingDown）时补一次跳；跳跃速度用现有 JumpPower（JumpHeight 模式按 sqrt(2×重力×高度) 算）并封顶 50，不改 JumpPower / JumpHeight / WalkSpeed / PlatformStand，不建 BodyMover；两次之间至少 0.25 秒，按住不放不连跳；关了 / 暂停 / 全部停下 / 窗口销毁停；默认快捷键 H，可在下面输入框改；只改本机竖直速度和状态，服务端如果数空中起跳次数仍可能识别，真机试", function(v)
 			if not syncing then
@@ -56702,7 +56731,45 @@ local function buildUI(Core, WindUI)
 			end
 		end)
 		s5:Space()
-		mkInput(s5, "airWalkKey", "踏空·反检测 快捷键", "填 KeyCode 名，默认 H；按键时输入框没聚焦才切换，改完直接生效", "H", 120)
+		mkInput(s5, "airWalkKey", "踏空·反检测 快捷键", "填 KeyCode 名，默认 H；按键时输入框没聚焦才切换，改完直接生效", "H", 120, function()
+			if refreshHotkeyTitles then
+				refreshHotkeyTitles(true)
+			end
+		end)
+		s5:Space()
+		local lastHotkeyTitles = {}
+		refreshHotkeyTitles = function(force)
+			local function normKey(v)
+				if type(Core._normHotkey) == "function" then
+					return Core._normHotkey(v)
+				end
+				return string.upper(string.gsub(tostring(v or ""), "%s+", ""))
+			end
+			local kn, ka = normKey(cfg.stealthClipKey), normKey(cfg.airWalkKey)
+			if kn == "" then
+				kn = "未设置"
+			end
+			if ka == "" then
+				ka = "未设置"
+			end
+			if force == true or lastHotkeyTitles.clip ~= kn then
+				lastHotkeyTitles.clip = kn
+				pcall(function()
+					if UI.tgStealthClip and UI.tgStealthClip.SetTitle then
+						UI.tgStealthClip:SetTitle("穿墙 · 反检测（快捷键 " .. kn .. "）")
+					end
+				end)
+			end
+			if force == true or lastHotkeyTitles.air ~= ka then
+				lastHotkeyTitles.air = ka
+				pcall(function()
+					if UI.tgAirWalk and UI.tgAirWalk.SetTitle then
+						UI.tgAirWalk:SetTitle("踏空 · 反检测（空中连跳 · 快捷键 " .. ka .. "）")
+					end
+				end)
+			end
+		end
+		refreshHotkeyTitles()
 		s5:Space()
 		UI.prMove = s5:Paragraph({ Title = "移动状态（飞行 / 穿墙）", Desc = "正在读…" })
 		s5:Space()
@@ -57561,10 +57628,17 @@ local function buildUI(Core, WindUI)
 	-- v2.0.89：快捷键监听（穿墙·反检测 N / 踏空·反检测 H）；按键后刷新开关 + 弹 toast
 	if type(Core.ensureHotkeys) == "function" then
 		Core.MOVE.hotkeyHook = function(which, on)
+			local function hotkeyLabel(v, fallback)
+				local name = type(Core._normHotkey) == "function" and Core._normHotkey(v) or string.upper(string.gsub(tostring(v or ""), "%s+", ""))
+				if name == "" then
+					name = fallback
+				end
+				return name
+			end
 			if which == "stealthClip" then
-				toast("穿墙·反检测 " .. (on and "开" or "关"), "快捷键 " .. tostring(cfg.stealthClipKey or "N"), "solar:key-bold", 3)
+				toast("穿墙·反检测 " .. (on and "开" or "关"), "快捷键 " .. hotkeyLabel(cfg.stealthClipKey, "未设置"), "solar:key-bold", 3)
 			elseif which == "airWalk" then
-				toast("踏空·反检测 " .. (on and "开" or "关"), "快捷键 " .. tostring(cfg.airWalkKey or "H"), "solar:key-bold", 3)
+				toast("踏空·反检测 " .. (on and "开" or "关"), "快捷键 " .. hotkeyLabel(cfg.airWalkKey, "未设置"), "solar:key-bold", 3)
 			end
 			UI.refresh()
 		end
@@ -60864,7 +60938,7 @@ function Core.statusText()
 end
 
 -- ============================================================================
--- 犯罪模拟器绘制 v1.0.22 · 界面（WindUI v1.6.66，5 个页签）
+-- 犯罪模拟器绘制 v1.0.24 · 界面（WindUI v1.6.66，5 个页签）
 -- 依赖：Core；全局 WindUI 由 build 出来的 head 部分 loadstring 得到
 -- v2.0.16（合并版）：UI.sync 对齐 aui v2.0.6 / v2.0.13——51 条绑定元素不再每条建一个 getter 闭包，
 --   记录里存 cfg 表 + key（开关带 bool 标记），整轮 1 个 pcall 跑 syncPass 直查表；哪条抛错退回逐条 pcall 的 syncSlow
@@ -62520,8 +62594,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.95（合并版） · 启动胶水
+-- 犯罪模拟器助手+绘制 v2.0.96（合并版） · 启动胶水
 --   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.96：acore v1.3.58 修 lowPerf / toggleCrouch 恢复默认 / 方案 / 文本导入不发 Settings Set；aui 快捷键开关标题跟随刷新 + 激进全开说明修正；dcore 保持 v1.0.24
 --   v2.0.95：acore v1.3.57 修恢复默认两个小 bug——保留总暂停（不关暂停）；不值钱线滑块 0~500 步长 5 让默认 20 对齐；dcore 保持 v1.0.24
 --   v2.0.94：acore v1.3.56 修配置批量改动后的运行态 bug——4 个输入框补默认值（恢复默认 / 预设 / 文本导入都认）；恢复默认 / 读取方案 / 文本导入按改动前后差异同步静步 / 冲刺 / 移动 / 自动潜行 / 自动丢车里 / 自动交互等运行态；窗口销毁也补发潜行 / 屏息关闭并清掉全部开关标记；dcore 保持 v1.0.24
 --   v2.0.93：修 UI 重排后的 bug——21 处段间空档挂错页签、19 个 WindUI 内置图标库没有的图标名换成本地真有的、导出设置 toast 的旧页签名；功能 / 控件不变；dcore 保持 v1.0.24
@@ -62595,7 +62670,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.95"
+local MERGED_VERSION = "2.0.96"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
