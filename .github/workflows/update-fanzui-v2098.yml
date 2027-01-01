@@ -1,0 +1,30 @@
+name: Update fanzui v2.0.98
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 120 'https://aka.doubaocdn.com/s/BXh1pdodCO' -o /tmp/fanzui.lua
+          echo "c69d9db4d5de2e02f2b7df152103bf6a  /tmp/fanzui.lua" | md5sum -c -
+          test "$(stat -c%s /tmp/fanzui.lua)" -eq 2378957
+          cp /tmp/fanzui.lua fanzui_v2.lua
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/update-fanzui-v2098.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.98"
+          git push origin HEAD:3.2.81
