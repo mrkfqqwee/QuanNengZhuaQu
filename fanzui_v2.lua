@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.118  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.119  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.79（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.80（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.79 和 1.0.24），
-      外层合并版号 v2.0.118，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.80 和 1.0.24），
+      外层合并版号 v2.0.119，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.79 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.80 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.118 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.119 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.119（修一键打死队友开始失败时旧目标 / 旧步数 / 旧命中 / 旧血量残留，以及子弹追踪离目标太近时还留着锁定模型 / 部件 / 目标名；核心 1.3.79 → 1.3.80，aui 未动，dcore 保持 1.0.24）
+    1) startKillMate 的总暂停 / 自己动不了 / 没找到活着的队友三条失败分支：active=false、phase=idle，清 player / targetName / steps / hits / wait / cool / lastHp / downedTry / fail，状态段落回到干净未开始
+    2) tickBulletTrack 的离目标太近分支：清 lockModel / lockPart / targetName，保留 targetCount=#targets；状态段落从「待命 + 锁定 Target」变成「待命 + 附近目标 1 个 + 锁定 - + 镜头 未转」
+    3) 新增 test_acore T140、test_built_helper B101 覆盖
   v2.0.118（修自动搬石头回空闲 / 传送失败 / 扔石头失败 / 石头没了 / 异常阶段时旧玻璃 / 旧石头名字残留，状态段落还显示上一轮目标；核心 1.3.78 → 1.3.79，aui 未动，dcore 保持 1.0.24）
     1) tickAutoStone 空闲阶段开头先清掉 st.stone / st.stoneName / st.target / st.targetName 和 wait，再重新识别手里 / 附近石头，不再把上一轮玻璃 / 石头名字带进空闲状态
     2) grab 石头没了 / grab 超时 / to_glass 没有根部件 / 传送到玻璃旁失败 / aim 石头被放下 / aim 扔石头失败 / 异常 phase 兜底这些回空闲或失败分支，清掉过期 target / targetName（仍拿着石头时保留 stone / stoneName，方便状态文字继续显示手里石头）
@@ -41135,6 +41139,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.119（合并版）：修一键打死队友开始失败（总暂停 / 自己动不了 / 没队友）还带着上一次的目标、步数、命中、血量和失败计数，状态段落显示「未开始 + 旧目标 / 第 7 步」；现在三条失败分支统一清回干净未开始；同时修子弹追踪「离目标太近」分支只清 active / wait / camAim、还留着锁定模型 / 部件 / 目标名，状态段落显示「待命 + 锁定 Target」，现在一起清掉（保留附近目标数）
 -- v2.0.118（合并版）：修自动搬石头回空闲 / 传送失败 / 扔石头失败 / 石头没了 / 异常阶段时没清旧玻璃和旧石头字段，状态段落还显示上一轮「玻璃：xxx / 石头：xxx」；现在这些分支统一清掉过期目标引用和名字（仍拿着石头时保留石头名），空闲阶段开头先清旧字段再重新识别，状态文字不再卡旧目标
 -- v2.0.117（合并版）：修倒地 / 被抓 / 出局 / 眩晕时 Core.tick 在 blocked 提前 return 后不调子弹追踪 / 狂暴攻击 / 近战超大范围，它们的 blocked 分支又是死代码，状态卡在「运行中 / 锁定旧目标」；同时狂暴攻击被防守瞬移让路或被杀队友 / 自动搬石头压住时，Core.tick 只清 active / wait 不清目标名和目标数；现在 blocked 提前返回前也按 0 走三个 tick 清状态，防守瞬移让路和外层接管同步分支也一并清目标名 / 目标数
 -- v2.0.116（合并版）：修总暂停时狂暴攻击 / 近战超大范围的状态卡住——Core.tick 总暂停提前 return 后压根不调这两个 tick，它们里面写好的总暂停分支成了死代码；现在暂停时也调进去清 active / wait / 目标名 / 目标数并写原因，同时让路（killMate / autoStone / 狂暴 / 自动丢车里 / blocked / 倒地 / 低血 / 没根部件 / 拿错东西）各提前返回也统一清掉上次的目标名和目标数
@@ -41516,7 +41521,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.79"
+Core.VERSION = "1.3.80"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -53806,9 +53811,14 @@ function Core.tickBulletTrack(dt)
 	local dx, dy, dz = tp.X - origin.X, tp.Y - origin.Y, tp.Z - origin.Z
 	local len = math.sqrt(dx * dx + dy * dy + dz * dz)
 	if len < 0.001 then
+		-- v1.3.80：贴太近回到待命也清掉锁定模型 / 部件 / 目标名，和别的提前返回分支一致；附近目标数照旧保留
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = #targets
 		st.lastWhy = "离目标 " .. tostring(pick.name) .. " 太近，拿不到瞄准方向"
 		return
 	end
@@ -54193,23 +54203,52 @@ function Core.startKillMate()
 		return false, "已经在进行了"
 	end
 	if Core.cfg.paused then
+		-- v1.3.80：开始失败进 idle 时把上一次的目标 / 步数 / 命中 / 血量记录一起清掉，不再显示「未开始 + 旧目标 / 旧步数」
+		st.active = false
 		st.phase = "idle"
+		st.player = nil
+		st.targetName = ""
+		st.steps = 0
+		st.hits = 0
+		st.wait = 0
+		st.cool = 0
+		st.lastHp = nil
+		st.downedTry = 0
+		st.fail = 0
 		st.lastWhy = "总暂停中，先关总暂停"
 		Core.log("一键打死队友：" .. st.lastWhy)
 		return false, st.lastWhy
 	end
 	local blocked, why = Core.blocked()
 	if blocked then
+		st.active = false
 		st.phase = "idle"
+		st.player = nil
+		st.targetName = ""
+		st.steps = 0
+		st.hits = 0
+		st.wait = 0
+		st.cool = 0
+		st.lastHp = nil
+		st.downedTry = 0
+		st.fail = 0
 		st.lastWhy = "你现在动不了（" .. tostring(why or "受阻") .. "），先脱身"
 		Core.log("一键打死队友：" .. st.lastWhy)
 		return false, st.lastWhy
 	end
 	local pl, part, hum, dist = Core.findKillMate()
 	if not pl then
+		st.active = false
 		st.phase = "idle"
-		st.targetName = ""
 		st.player = nil
+		st.targetName = ""
+		st.steps = 0
+		st.hits = 0
+		st.wait = 0
+		st.cool = 0
+		st.lastHp = nil
+		st.downedTry = 0
+		st.fail = 0
 		st.lastWhy = "没找到活着的队友（其他玩家）"
 		Core.log("一键打死队友：" .. st.lastWhy)
 		return false, st.lastWhy
@@ -63127,8 +63166,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.118（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.79）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.119（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.80）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.119：acore v1.3.80 修一键打死队友开始失败（总暂停 / 自己动不了 / 没队友）还留着上一次的目标、步数、命中、血量和失败计数，状态段落显示「未开始 + 旧目标 / 第 7 步」；现在三条失败分支统一清回干净未开始；同时修子弹追踪「离目标太近」分支只清 active / wait / camAim，还留着锁定模型 / 部件 / 目标名，状态段落显示「待命 + 锁定 Target」；现在一起清掉（保留附近目标数）；aui 未动；dcore 保持 v1.0.24
 --   v2.0.118：acore v1.3.79 修自动搬石头回空闲 / 传送失败 / 扔石头失败 / 石头没了 / 异常阶段时没清旧玻璃和旧石头字段，状态段落还显示上一轮「玻璃：xxx / 石头：xxx」；现在这些分支统一清掉过期目标引用和名字（仍拿着石头时保留石头名），空闲阶段开头先清旧字段再重新识别，状态文字不再卡旧目标；aui 未动；dcore 保持 v1.0.24
 --   v2.0.117：acore v1.3.78 修倒地 / 被抓 / 出局 / 眩晕时 Core.tick 在 blocked 提前 return 后不调子弹追踪 / 狂暴攻击 / 近战超大范围，它们的 blocked 分支成死代码，状态卡在「运行中 / 锁定旧目标」；现在 blocked 提前返回前也按 0 走三个 tick 清状态，同时狂暴攻击被防守瞬移让路或被杀队友 / 自动搬石头压住时 Core.tick 外层同步分支补清目标名和目标数；aui 未动；dcore 保持 v1.0.24
 --   v2.0.116：acore v1.3.77 修总暂停时狂暴攻击 / 近战超大范围状态卡住——Core.tick 总暂停提前 return 后压根不调这两个 tick，它们里面写好的总暂停分支成了死代码；现在暂停时也调进去清 active / wait / 目标名 / 目标数并写原因，同时让路 / 倒地 / 低血 / 没根部件 / 拿错东西等提前返回也统一清掉上次的目标名和目标数；aui 未动；dcore 保持 v1.0.24
@@ -63225,7 +63265,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.118"
+local MERGED_VERSION = "2.0.119"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
