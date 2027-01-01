@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.128  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.129  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.89（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.90（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.89 和 1.0.24），
-      外层合并版号 v2.0.128，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.90 和 1.0.24），
+      外层合并版号 v2.0.129，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.89 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.90 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.128 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.129 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.129（修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；核心 1.3.89 → 1.3.90，aui 未动，dcore 保持 1.0.24）
   v2.0.128（修全亮夜视关掉还原 Lighting 属性时只 pcall 写入不读回，写不进也清掉 lightingSaved、写「原值已还原」并返回 true；现在逐个写后读回确认，任一还原不进保留快照、写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；核心 1.3.88 → 1.3.89，aui 未动，dcore 保持 1.0.24）
   v2.0.127（修低性能模式 / 下蹲切换先把 cfg 改了再发 Settings:FireServer("Set", ...)，Settings 远程发不出去也把 cfg 改了、界面看着变了但游戏设置没发出去；现在只有 Settings 真的发出去才改 cfg，发不出去保持原 cfg、写开/关失败日志并返回 false；读取配置 / 恢复默认 / 文本导入同步失败时回滚成同步前的老值并写日志；核心 1.3.87 → 1.3.88，aui 未动，dcore 保持 1.0.24）
   v2.0.126（修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已在保持）才设 cfg=true，否则回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会回滚这三个开关；核心 1.3.86 → 1.3.87，aui 未动，dcore 保持 1.0.24）
@@ -41148,6 +41149,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.129（合并版）：修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试
 -- v2.0.128（合并版）：修全亮夜视关掉还原 Lighting 属性时只 pcall 写入不读回，写不进也清掉 lightingSaved、写「原值已还原」并返回 true；现在逐个写后读回确认，任一还原不进保留快照、写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试
 -- v2.0.127（合并版）：修低性能模式 / 下蹲切换先把 cfg 设成 true/false 再发 Settings:FireServer("Set", ...)，Settings 远程发不出去也把 cfg 改了、开关看着变了但游戏设置没发出去；现在只有 Settings 真的发出去才改 cfg，发不出去保持原 cfg、写开/关失败日志并返回 false；读取配置 / 恢复默认 / 文本导入同步失败时回滚成同步前的老值并写日志
 -- v2.0.126（合并版）：修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设成 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已经在保持）才设 cfg=true，发不出去回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会把这三个开关回滚成 false
@@ -41539,7 +41541,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.89"
+Core.VERSION = "1.3.90"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -55566,17 +55568,30 @@ function Core.setQuickPrompt(on)
 		pcall(function() c:Disconnect() end)
 	end
 	local restored = 0
+	local failed = 0
 	local map = T.promptHold
+	local left = setmetatable({}, { __mode = "k" })
 	if map then
+		-- v1.3.90：还原也写后读回确认；写不进 / 读回不对的提示留在 T.promptHold 里（原值先留着），
+		-- 不再清掉整张快照、报已还原并返回 true
 		for prompt, hold in pairs(map) do
 			local okP, parent = pcall(function() return prompt.Parent end)
 			if okP and parent and hold ~= nil then
-				if pcall(function() prompt.HoldDuration = hold end) then
+				local okW = pcall(function() prompt.HoldDuration = hold end)
+				local okR, after = pcall(function() return prompt.HoldDuration end)
+				if okW and okR and tonumber(after) == tonumber(hold) then
 					restored = restored + 1
+				else
+					left[prompt] = hold
+					failed = failed + 1
 				end
 			end
 		end
-		T.promptHold = setmetatable({}, { __mode = "k" })
+		T.promptHold = left
+	end
+	if failed > 0 then
+		toolsMsg("秒开交互：关失败（还原提示按住时间写不进，" .. tostring(failed) .. " 条原值先留着）")
+		return false
 	end
 	if restored > 0 then
 		toolsMsg("秒开交互：关（已还原提示 " .. tostring(restored) .. " 条）")
@@ -55916,7 +55931,7 @@ function Core.stopTools(reason)
 		Core.setFarZoom(false)
 		n = n + 1
 	end
-	if cfg.quickPrompt or T.quickConn then
+	if cfg.quickPrompt or T.quickConn or (T.promptHold and next(T.promptHold) ~= nil) then
 		Core.setQuickPrompt(false)
 		n = n + 1
 	end
@@ -55947,7 +55962,7 @@ function Core.syncTools()
 	if (cfg.farZoom == true) ~= (T.zoomSaved ~= nil) then
 		Core.setFarZoom(cfg.farZoom == true)
 	end
-	if (cfg.quickPrompt == true) ~= (T.quickConn ~= nil) then
+	if (cfg.quickPrompt == true) ~= (T.quickConn ~= nil) or (not cfg.quickPrompt and T.promptHold and next(T.promptHold) ~= nil) then
 		Core.setQuickPrompt(cfg.quickPrompt == true)
 	end
 	if (cfg.showFps == true) ~= (T.fps.gui ~= nil) then
@@ -63375,8 +63390,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.128（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.89）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.129（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.90）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.129：acore v1.3.90 修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；aui 未动；dcore 保持 v1.0.24
 --   v2.0.128：acore v1.3.89 修全亮夜视关掉还原 Lighting 属性时只 pcall 写入不读回，写不进也清掉 lightingSaved、写「原值已还原」并返回 true；现在逐个写后读回确认，任一还原不进保留快照、写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；aui 未动；dcore 保持 v1.0.24
 --   v2.0.127：acore v1.3.88 修低性能模式 / 下蹲切换先把 cfg 改了再发 Settings:FireServer("Set", ...)，Settings 远程发不出去也把 cfg 改了、界面开关看着变了但游戏设置没发出去；现在只有 Settings 真的发出去才改 cfg，发不出去保持原 cfg、写开/关失败日志并返回 false；读取配置 / 恢复默认 / 文本导入同步失败时回滚成同步前的老值并写日志；aui 未动；dcore 保持 v1.0.24
 --   v2.0.126：acore v1.3.87 修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设成 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已经在保持）才设 cfg=true，发不出去回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会把这三个开关回滚成 false；aui 未动；dcore 保持 v1.0.24
@@ -63483,7 +63499,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.128"
+local MERGED_VERSION = "2.0.129"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
