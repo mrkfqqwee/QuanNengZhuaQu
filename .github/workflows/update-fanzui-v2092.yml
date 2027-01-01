@@ -1,0 +1,30 @@
+name: Update fanzui_v2
+
+on:
+  push:
+    paths:
+      - .github/workflows/update-fanzui-v2092.yml
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+      - name: Download and verify
+        run: |
+          curl -fsSL -o /tmp/new_fanzui.lua "https://aka.doubaocdn.com/s/N8JLrUbzg7"
+          echo "cf34855a67a2eba0519883c1c8f26109  /tmp/new_fanzui.lua" | md5sum -c -
+      - name: Commit replacement and remove workflow
+        run: |
+          cp /tmp/new_fanzui.lua fanzui_v2.lua
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/update-fanzui-v2092.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.92"
+          git push origin HEAD:3.2.81
