@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.110  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.111  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.71（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.72（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.71 和 1.0.24），
-      外层合并版号 v2.0.110，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.72 和 1.0.24），
+      外层合并版号 v2.0.111，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.71 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.72 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.110 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.111 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.111（修提醒开关关着期间不更新边沿状态，重新打开后条件再次出现不再提醒；核心 1.3.71 → 1.3.72，dcore 保持 1.0.24）
+    1) Core.tickNotices 每个提醒开关（低血 / 没子弹 / 被通缉 / 护甲碎 / 能量过期 / 背包满 / 动不了 / 高价赃物 / 抢劫就绪 / 夜晚开始 / 结算出现）关着时，每轮清掉自己对应的 noticeState 键（只清本地表、不读属性）
+    2) 关着期间条件恢复又再次出现，重新打开开关后按当前状态重新起边，该提醒就提醒，不再被旧 true 卡住
+    3) 新增 test_acore T132、test_built_helper B93 覆盖
   v2.0.110（修存档触发开关关着期间的变化在重新打开后补触发存档；核心 1.3.70 → 1.3.71，dcore 保持 1.0.24）
     1) Core.tickSaveTriggers 三个存档触发开关全关时：除了直接返回不读属性，还把旧基线 saveState 的 cash / level / night / ending 清成 nil；重新打开第一轮按当前值重建基线，不再拿关掉前的旧基线补触发 SaveNow
     2) 只关了 saveOnCash 但 saveOnLevel / saveOnNight 还开着时：sv.cash 每轮跟当前 Cash 走（saveOnLevel 同理）；单独再打开现金触发时从当前现金起算，不再拿关掉前的旧基线算差、现金变化量没到也误触发存档
@@ -41101,6 +41105,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.111（合并版）：修提醒开关关着期间不更新边沿状态（noticeState）——关着时条件恢复又再次出现，重新打开开关后边沿状态还卡在旧值不再提醒；现在每个提醒开关关着时每轮清掉自己对应的边沿状态（只清本地表、不读属性），重新打开后按当前状态重新起边，恢复再出现照常提醒
 -- v2.0.110（合并版）：修存档触发开关关着期间的变化在重新打开后补触发存档——全关时清掉旧基线（现金 / 等级 / 夜晚 / 结算），重新打开第一轮只按当前值重建基线不立刻存档；只关现金触发但开着等级 / 夜晚触发时现金基线也跟着当前值走，不再拿关掉前的旧基线算差
 -- v2.0.109（合并版）：修自动丢进车里空手 LootGrab 没有节流——发出后服务器还没给到手 / 被拒时每 tick 都重发 LootGrab 并重复累计 lootSent / carDropPick；现在发出后等 0.4 秒（和自动拾取 lootInterval 一致）再重试，等待期间东西到手照常立刻传去车里，发不出去也等 0.4 秒
 -- v2.0.108（合并版）：自动装车卖货流程进行中又收到新的 Travel 事件时不再在 load_finish / sell_wait 收尾把 st.pending 清掉（装车途中到站 Arrive / 卖货途中出发 Depart 不丢，收尾后下一 tick 接着跑）
@@ -41474,7 +41479,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.71"
+Core.VERSION = "1.3.72"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -50352,6 +50357,9 @@ function Core.tickNotices(dt)
 		if rising("lowhp", low) then
 			pushNotice("低血提醒", string.format("血量 %d / %d，快找急救包", math.floor(hp), math.floor(maxhp)))
 		end
+	else
+		-- v1.3.72：开关关着时清掉自己的边沿状态，关着期间条件恢复又出现，重新打开照常提醒
+		Core.noticeState.lowhp = nil
 	end
 
 	if cfg.warnNoAmmo then
@@ -50359,6 +50367,8 @@ function Core.tickNotices(dt)
 		if rising("noammo", ammo <= 0) then
 			pushNotice("弹药耗尽", "Ammo=0，去商店买子弹")
 		end
+	else
+		Core.noticeState.noammo = nil
 	end
 
 	if cfg.warnWanted then
@@ -50366,12 +50376,16 @@ function Core.tickNotices(dt)
 		if rising("wanted", w > 0) then
 			pushNotice("被通缉", "Wanted=" .. tostring(w) .. "，警察会来")
 		end
+	else
+		Core.noticeState.wanted = nil
 	end
 
 	if cfg.warnArmorGone then
 		if falling("armor", (tonumber(Core.attr("ArmorHits")) or 0) > 0) then
 			pushNotice("护甲耗尽", "ArmorHits 归零，护甲碎了")
 		end
+	else
+		Core.noticeState.armor = nil
 	end
 
 	if cfg.warnEnergyGone then
@@ -50379,6 +50393,8 @@ function Core.tickNotices(dt)
 		if falling("energy", (tonumber(Core.energyUntil()) or 0) > nowT) then
 			pushNotice("能量过期", "饮料效果没了")
 		end
+	else
+		Core.noticeState.energy = nil
 	end
 
 	if cfg.warnBagFull then
@@ -50387,6 +50403,8 @@ function Core.tickNotices(dt)
 		if rising("bagfull", small >= 3 or heavy >= 1) then
 			pushNotice("背包满了", string.format("小包 %d/3，大包 %d/1，去卸货", small, heavy))
 		end
+	else
+		Core.noticeState.bagfull = nil
 	end
 
 	if cfg.warnBlocked then
@@ -50394,6 +50412,8 @@ function Core.tickNotices(dt)
 		if rising("blocked", b) then
 			pushNotice("动不了了", tostring(why or "倒地/被捕") .. "，自动循环暂停")
 		end
+	else
+		Core.noticeState.blocked = nil
 	end
 
 	if cfg.warnHighValue then
@@ -50426,6 +50446,8 @@ function Core.tickNotices(dt)
 		if rising("highvalue", hit) then
 			pushNotice("高价赃物", hitTxt)
 		end
+	else
+		Core.noticeState.highvalue = nil
 	end
 
 	if cfg.warnHeistReady then
@@ -50434,6 +50456,10 @@ function Core.tickNotices(dt)
 				pushNotice("抢劫就绪", h.key .. " 碎片齐了，冷却也好了")
 			end
 		end
+	else
+		for _, h in ipairs(Core.HEISTS) do
+			Core.noticeState["heist:" .. h.key] = nil
+		end
 	end
 
 	if cfg.warnNight then
@@ -50441,12 +50467,16 @@ function Core.tickNotices(dt)
 		if rising("night", night) then
 			pushNotice("夜晚开始", "区域：" .. tostring(Core.wsAttr("NightArea") or "?"))
 		end
+	else
+		Core.noticeState.night = nil
 	end
 
 	if cfg.warnEnding then
 		if rising("ending", Core.attr("EndingScreen") == true) then
 			pushNotice("结算界面出现", "标题：" .. tostring(Core.attr("EndingTitle") or "?"))
 		end
+	else
+		Core.noticeState.ending = nil
 	end
 
 	if cfg.reportEveryMin then
@@ -62884,8 +62914,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.110（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.71）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.111（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.72）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.111：acore v1.3.72 修提醒开关关着期间不更新边沿状态（noticeState）——关着时条件恢复又再次出现，重新打开开关后边沿状态还卡在旧值不再提醒；现在每个提醒开关关着时每轮清掉自己对应的边沿状态（只清本地表、不读属性），重新打开后按当前状态重新起边；dcore 保持 v1.0.24
 --   v2.0.110：acore v1.3.71 修存档触发开关关着期间的变化在重新打开后补触发存档（全关时清掉旧基线，重新打开第一轮只按当前值重建基线不立刻存档；只关现金触发但开着等级 / 夜晚触发时现金基线也跟着当前值走，不再拿旧基线算差）；dcore 保持 v1.0.24
 --   v2.0.109：acore v1.3.70 修自动丢进车里空手发 LootGrab 没节流（服务器还没给到手 / 被拒时每 tick 重发并重复累计 lootSent / carDropPick；现在发出后等 0.4 秒再重试，等待期间到手照常立刻传去车里）；dcore 保持 v1.0.24
 --   v2.0.108：acore v1.3.69 修自动装车卖货流程进行中收到的新 Travel 事件被收尾清掉（装车还没完时到达 Arrive 先到了 / 卖货等待时出发 Depart 先到了，load_finish / sell_wait 原来会 st.pending = nil 把排队事件丢了，到了不卸货 / 不装车；现在保留 pending，收尾后下一 tick 接着跑）；dcore 保持 v1.0.24
@@ -62974,7 +63005,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.110"
+local MERGED_VERSION = "2.0.111"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
