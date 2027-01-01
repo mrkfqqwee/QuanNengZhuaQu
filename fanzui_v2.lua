@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.119  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.120  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.80（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.81（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.80 和 1.0.24），
-      外层合并版号 v2.0.119，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.81 和 1.0.24），
+      外层合并版号 v2.0.120，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.80 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.81 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.119 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.120 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.120（修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」：只在 BustedUntil > 0 且 > 当前时间才算被抓；核心 1.3.80 → 1.3.81，aui 未动，dcore 保持 1.0.24）
   v2.0.119（修一键打死队友开始失败时旧目标 / 旧步数 / 旧命中 / 旧血量残留，以及子弹追踪离目标太近时还留着锁定模型 / 部件 / 目标名；核心 1.3.79 → 1.3.80，aui 未动，dcore 保持 1.0.24）
     1) startKillMate 的总暂停 / 自己动不了 / 没找到活着的队友三条失败分支：active=false、phase=idle，清 player / targetName / steps / hits / wait / cool / lastHp / downedTry / fail，状态段落回到干净未开始
     2) tickBulletTrack 的离目标太近分支：清 lockModel / lockPart / targetName，保留 targetCount=#targets；状态段落从「待命 + 锁定 Target」变成「待命 + 附近目标 1 个 + 锁定 - + 镜头 未转」
@@ -41139,6 +41140,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.120（合并版）：修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」——以前只判 ~= nil，属性能存在但值为 0 时三个防护一直不动作、状态显示「已被抓（BustedUntil）」；现在和 blocked 一样只在 BustedUntil > 0 且 > 当前时间时才当被抓，0 / 过期照常防
 -- v2.0.119（合并版）：修一键打死队友开始失败（总暂停 / 自己动不了 / 没队友）还带着上一次的目标、步数、命中、血量和失败计数，状态段落显示「未开始 + 旧目标 / 第 7 步」；现在三条失败分支统一清回干净未开始；同时修子弹追踪「离目标太近」分支只清 active / wait / camAim、还留着锁定模型 / 部件 / 目标名，状态段落显示「待命 + 锁定 Target」，现在一起清掉（保留附近目标数）
 -- v2.0.118（合并版）：修自动搬石头回空闲 / 传送失败 / 扔石头失败 / 石头没了 / 异常阶段时没清旧玻璃和旧石头字段，状态段落还显示上一轮「玻璃：xxx / 石头：xxx」；现在这些分支统一清掉过期目标引用和名字（仍拿着石头时保留石头名），空闲阶段开头先清旧字段再重新识别，状态文字不再卡旧目标
 -- v2.0.117（合并版）：修倒地 / 被抓 / 出局 / 眩晕时 Core.tick 在 blocked 提前 return 后不调子弹追踪 / 狂暴攻击 / 近战超大范围，它们的 blocked 分支又是死代码，状态卡在「运行中 / 锁定旧目标」；同时狂暴攻击被防守瞬移让路或被杀队友 / 自动搬石头压住时，Core.tick 只清 active / wait 不清目标名和目标数；现在 blocked 提前返回前也按 0 走三个 tick 清状态，防守瞬移让路和外层接管同步分支也一并清目标名 / 目标数
@@ -41521,7 +41523,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.80"
+Core.VERSION = "1.3.81"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -46096,6 +46098,7 @@ function Core.policeNear()
 	return best, bestD, bestP
 end
 
+-- v1.3.81：BustedUntil 只在 > 0 且未过期时算被抓（0 / 空 / 过期不算，和 Core.blocked 一致）
 -- 当前有没有被抓风险；返回 危险, 原因, 最近警察距离, CuffProgress, 是否通缉, 最近警察, 警察位置
 function Core.arrestDanger()
 	local cuff = tonumber(Core.attr("CuffProgress")) or 0
@@ -46105,7 +46108,8 @@ function Core.arrestDanger()
 	if Core.attr("Arrested") == true then
 		return false, "已被抓（Arrested）", dist, cuff, wanted, pm, ppos
 	end
-	if Core.attr("BustedUntil") ~= nil then
+	local busted = tonumber(Core.attr("BustedUntil")) or 0
+	if busted > 0 and busted > Core.now() then
 		return false, "已被抓（BustedUntil）", dist, cuff, wanted, pm, ppos
 	end
 	if Core.attr("God") == true or Core.attr("GodNight") == true then
@@ -46393,7 +46397,8 @@ function Core.noPoliceDanger()
 	if Core.attr("Arrested") == true then
 		return false, "已被抓（Arrested）"
 	end
-	if Core.attr("BustedUntil") ~= nil then
+	local busted = tonumber(Core.attr("BustedUntil")) or 0
+	if busted > 0 and busted > Core.now() then
 		return false, "已被抓（BustedUntil）"
 	end
 	if Core.attr("Downed") == true then
@@ -46638,7 +46643,8 @@ function Core.noWitnessBlocked()
 	if Core.attr("Arrested") == true then
 		return true, "已被抓（Arrested）"
 	end
-	if Core.attr("BustedUntil") ~= nil then
+	local busted = tonumber(Core.attr("BustedUntil")) or 0
+	if busted > 0 and busted > Core.now() then
 		return true, "已被抓（BustedUntil）"
 	end
 	if Core.attr("Downed") == true then
@@ -63166,8 +63172,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.119（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.80）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.120（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.81）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.120：acore v1.3.81 修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」（以前只判 ~= nil，属性能存在但值为 0 时三个防护一直不动作、状态显示「已被抓（BustedUntil）」）；现在和 blocked 一样只在 BustedUntil > 0 且 > 当前时间时才当被抓，0 / 过期照常防护；aui 未动；dcore 保持 v1.0.24
 --   v2.0.119：acore v1.3.80 修一键打死队友开始失败（总暂停 / 自己动不了 / 没队友）还留着上一次的目标、步数、命中、血量和失败计数，状态段落显示「未开始 + 旧目标 / 第 7 步」；现在三条失败分支统一清回干净未开始；同时修子弹追踪「离目标太近」分支只清 active / wait / camAim，还留着锁定模型 / 部件 / 目标名，状态段落显示「待命 + 锁定 Target」；现在一起清掉（保留附近目标数）；aui 未动；dcore 保持 v1.0.24
 --   v2.0.118：acore v1.3.79 修自动搬石头回空闲 / 传送失败 / 扔石头失败 / 石头没了 / 异常阶段时没清旧玻璃和旧石头字段，状态段落还显示上一轮「玻璃：xxx / 石头：xxx」；现在这些分支统一清掉过期目标引用和名字（仍拿着石头时保留石头名），空闲阶段开头先清旧字段再重新识别，状态文字不再卡旧目标；aui 未动；dcore 保持 v1.0.24
 --   v2.0.117：acore v1.3.78 修倒地 / 被抓 / 出局 / 眩晕时 Core.tick 在 blocked 提前 return 后不调子弹追踪 / 狂暴攻击 / 近战超大范围，它们的 blocked 分支成死代码，状态卡在「运行中 / 锁定旧目标」；现在 blocked 提前返回前也按 0 走三个 tick 清状态，同时狂暴攻击被防守瞬移让路或被杀队友 / 自动搬石头压住时 Core.tick 外层同步分支补清目标名和目标数；aui 未动；dcore 保持 v1.0.24
@@ -63265,7 +63272,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.119"
+local MERGED_VERSION = "2.0.120"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
