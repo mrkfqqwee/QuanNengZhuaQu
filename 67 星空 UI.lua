@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.42
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.43
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.42"
+Config.VERSION = "1.0.43"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -192,6 +192,21 @@ local function clamp(v, lo, hi)
 	return v
 end
 Util.clamp = clamp
+
+-- v1.0.43：主按压输入判断（鼠标左键 / 触摸）。
+-- Roblox 的 GuiObject.InputBegan 在鼠标悬停进入时也会以 UserInputType.MouseMovement 触发
+-- （MouseMovement 的状态流是 Begin 鼠标移入 → Change 移动 → End 移出），键盘/手柄按键也会触发；
+-- 控件按压、滑块拖拽、长按预览与灵动岛按压只认鼠标左键/触摸，nil（旧 mock）放行。
+function Util.isPressInput(input)
+	if input == nil then
+		return true
+	end
+	local ut = input.UserInputType
+	if ut == nil then
+		return true
+	end
+	return ut == Enum.UserInputType.MouseButton1 or ut == Enum.UserInputType.Touch
+end
 
 function Util.round(v, decimals)
 	local m = 10 ^ (decimals or 0)
@@ -390,6 +405,37 @@ local function collectGui(inst, out)
 	end
 end
 
+-- v1.0.43：统一补全淡出条目的预计算增量与属性计数（captureFade 与旧格式 store 回退共用）
+local function prepareFadeEntry(e)
+	local n = 0
+	if e.stroke ~= nil then
+		e.dStroke = 1 - e.stroke
+		n = n + 1
+	else
+		e.dStroke = nil
+	end
+	if e.bg ~= nil then
+		e.dBg = 1 - e.bg
+		n = n + 1
+	else
+		e.dBg = nil
+	end
+	if e.img ~= nil then
+		e.dImg = 1 - e.img
+		n = n + 1
+	else
+		e.dImg = nil
+	end
+	if e.txt ~= nil then
+		e.dTxt = 1 - e.txt
+		n = n + 1
+	else
+		e.dTxt = nil
+	end
+	e.count = n
+	return e
+end
+
 function Util.captureFade(root, perf)
 	if perf then
 		perf.captures = perf.captures + 1
@@ -454,19 +500,7 @@ function Util.captureFade(root, perf)
 		end
 		if keptProps > 0 then
 			-- v1.0.42：采集时预计算 1-基准 的增量与属性数，热路径每帧不再重复 1-base 与 clamp
-			if entry.stroke ~= nil then
-				entry.dStroke = 1 - entry.stroke
-			end
-			if entry.bg ~= nil then
-				entry.dBg = 1 - entry.bg
-			end
-			if entry.img ~= nil then
-				entry.dImg = 1 - entry.img
-			end
-			if entry.txt ~= nil then
-				entry.dTxt = 1 - entry.txt
-			end
-			entry.count = keptProps
+			prepareFadeEntry(entry)
 			store.base[o] = entry
 			keptCount = keptCount + 1
 			kept[keptCount] = o
@@ -530,6 +564,8 @@ function Util.applyFade(store, alpha, perf)
 	local entries = store.entries
 	if not entries then
 		-- 兼容理论上的旧格式 store（无 entries 数组）：现场按 list/base 顺序重建一次
+		-- v1.0.43：旧条目没有 v1.0.42 预计算的 dXxx / count，必须先用 prepareFadeEntry 补算，
+		-- 否则 writeFadeEntry 读取 nil 增量抛错被 pcall 吞掉，整仓透明度都不会被写入
 		entries = {}
 		local list = store.list
 		local base = store.base
@@ -537,6 +573,7 @@ function Util.applyFade(store, alpha, perf)
 			local o = list[i]
 			local e = base[o]
 			if e then
+				prepareFadeEntry(e)
 				entries[#entries + 1] = { obj = o, e = e }
 			end
 		end
@@ -1539,6 +1576,10 @@ function Motion.attachLift(app, hit, visual, opts)
 		if not ctrl.enabled then
 			return
 		end
+		-- v1.0.43：只认鼠标左键/触摸按下；鼠标悬停移入产生的 MouseMovement Begin、键盘/手柄按键不触发按压
+		if not Util.isPressInput(input) then
+			return
+		end
 		-- v1.0.38：同一控件已被某根手指按住时忽略其它手指再次按下，别让第二指抢走按压态
 		if ctrl.pressed and ctrl.pressInput ~= nil and input ~= nil and ctrl.pressInput ~= input then
 			return
@@ -1546,6 +1587,10 @@ function Motion.attachLift(app, hit, visual, opts)
 		ctrl:press(input)
 	end)
 	hit.InputEnded:Connect(function(input)
+		-- v1.0.43：鼠标移出/悬停结束的 MouseMovement End 不触发松开
+		if not Util.isPressInput(input) then
+			return
+		end
 		-- v1.0.38：多指触控时只认按下的那根手指；别的手指在按钮上抬起不提前松开抬起动效
 		local pi = ctrl.pressInput
 		if ctrl.pressed and (pi == nil or input == nil or pi == input) then
@@ -2277,6 +2322,10 @@ function Widgets.newSlider(app, parent, spec)
 		if app:isBlocked() then
 			return
 		end
+		-- v1.0.43：只认鼠标左键/触摸按下；鼠标悬停移入的 MouseMovement Begin 不改滑块值、不启动拖拽
+		if not Util.isPressInput(input) then
+			return
+		end
 		-- v1.0.38：已在拖拽时忽略第二根手指再次按到同一滑轨，避免抢走拖拽并把值跳到第二指点
 		if widget.drag.active then
 			return
@@ -2317,6 +2366,9 @@ function Widgets.newSlider(app, parent, spec)
 	end
 
 	hit.InputEnded:Connect(function(inp)
+		if not Util.isPressInput(inp) then
+			return
+		end
 		-- v1.0.38：多指触控时只认启动拖拽的那根手指，别的手指抬起不结束滑块拖拽
 		local di = widget.drag.input
 		if di == nil or inp == nil or inp == di then
@@ -3160,6 +3212,21 @@ function Popup.new(app, gui)
 		cur = nil, -- v1.0.4：当前卡片矩形（动画中途也可作为下一次动画的起点）
 		dimAlpha = 0, -- v1.0.38：当前遮罩暗度（0..1），中途反向开/关时从这里连续过渡
 	}
+	-- v1.0.43：遮罩按下时记录真实触点坐标。真机点中 Active 的遮罩按钮时全局
+	-- UserInputService.InputBegan 带 gameProcessedEvent=true，旧的 app.pointer 坐标不会更新；
+	-- 纯点击（尤其触屏）没有 InputChanged，导致判断卡片内/外时用了上一次的旧坐标。
+	local tapX, tapY = nil, nil
+
+	dim.InputBegan:Connect(function(input)
+		if not Util.isPressInput(input) then
+			return
+		end
+		local pos = input and input.Position
+		if pos then
+			tapX = pos.X
+			tapY = pos.Y
+		end
+	end)
 
 	local function applyRect(r)
 		pcall(writePopupRect, card, r.cx, r.cy, r.w, r.h)
@@ -3219,6 +3286,7 @@ function Popup.new(app, gui)
 		self.isOpen = true
 		app.popupOpen = true
 		self.openCount = self.openCount + 1
+		tapX, tapY = nil, nil
 		self.layer.Visible = true
 		pcall(function()
 			big.Image = Assets.path("big67")
@@ -3263,6 +3331,11 @@ function Popup.new(app, gui)
 		self.isOpen = false
 		app.popupOpen = false
 		self.closeCount = self.closeCount + 1
+		tapX, tapY = nil, nil
+		-- v1.0.43：通知预览长按模块复位 done 标记，弹层关闭后的第一次短按不再被吞
+		if type(app._onPopupClosed) == "function" then
+			pcall(app._onPopupClosed)
+		end
 		Motion.cancel(app, "popup")
 		local from = self.cur and copyRect(self.cur) or (self.target and copyRect(self.target)) or copyRect(self.rect)
 		local to = self.rect or from
@@ -3303,12 +3376,25 @@ function Popup.new(app, gui)
 		return true
 	end
 
-	-- 点击遮罩：卡片外才关闭（用最近一次指针坐标判断）
-	dim.Activated:Connect(function()
+	-- 点击遮罩：卡片外才关闭
+	-- v1.0.43：优先用本次遮罩按下记录的坐标，其次 Activated 传入的输入坐标，最后才回退全局指针坐标
+	dim.Activated:Connect(function(input)
 		if not popup.isOpen then
 			return
 		end
-		local px, py = app.pointer and app.pointer.screenX or 0, app.pointer and app.pointer.screenY or 0
+		local px, py
+		if tapX ~= nil and tapY ~= nil then
+			px, py = tapX, tapY
+		else
+			local ipos = input and input.Position
+			if ipos then
+				px, py = ipos.X, ipos.Y
+			else
+				px = app.pointer and app.pointer.screenX or 0
+				py = app.pointer and app.pointer.screenY or 0
+			end
+		end
+		tapX, tapY = nil, nil
 		local cardRect = popup:cardRect()
 		if cardRect then
 			local inside = px >= cardRect.x and px <= cardRect.x + cardRect.w and py >= cardRect.y and py <= cardRect.y + cardRect.h
@@ -4519,6 +4605,17 @@ local function isPointerInput(input)
 		or ut == Enum.UserInputType.MouseButton1
 end
 
+-- v1.0.43：InputBegan / InputEnded 只认主按压（鼠标左键 / 触摸）。
+-- MouseMovement 的 Begin/End 表示鼠标移入/移出窗口或控件（悬停），不代表按下/松开；
+-- 旧版把它当作按下会让悬停就置 pointer.down、开始滚动跟踪/视差下压。
+local function isPressInput(input)
+	local ut = input and input.UserInputType
+	if ut == nil then
+		return true
+	end
+	return ut == Enum.UserInputType.MouseButton1 or ut == Enum.UserInputType.Touch
+end
+
 -- v1.0.26：提示条动画写入器改为模块级固定函数，每帧不再新建 pcall 闭包
 local function writeToastFrame(frame, stroke, label, x, y, bgT, stT, textT)
 	frame.Position = UDim2.fromOffset(x, y)
@@ -5240,7 +5337,8 @@ function Runtime:_bindInput()
 			return
 		end
 		-- v1.0.20：键盘 / 手柄 / 滚轮等非指针 InputBegan 不再设置按下态、不重置滚动跟踪、不更新视差
-		if not isPointerInput(input) then
+		-- v1.0.43：鼠标悬停移入的 MouseMovement Begin 也不当作按下
+		if not isPressInput(input) then
 			if perfInp then
 				perfInp.beganFiltered = perfInp.beganFiltered + 1
 			end
@@ -5392,7 +5490,8 @@ function Runtime:_bindInput()
 			perfInp.ended = perfInp.ended + 1
 		end
 		-- v1.0.20：键盘 / 手柄等非指针 InputEnded 不再结束拖拽、不再清除按下态与视差
-		if not isPointerInput(input) then
+		-- v1.0.43：鼠标移出/悬停结束的 MouseMovement End 同理
+		if not isPressInput(input) then
 			if perfInp then
 				perfInp.endedFiltered = perfInp.endedFiltered + 1
 			end
@@ -5459,13 +5558,20 @@ end
 function Runtime:_bindIsland()
 	local app = self
 	local hit = self.island.hit
-	hit.InputBegan:Connect(function()
+	hit.InputBegan:Connect(function(input)
+		-- v1.0.43：只认鼠标左键/触摸按下，悬停移入不触发岛按压态
+		if not Util.isPressInput(input) then
+			return
+		end
 		if app:isBlocked() and app.state ~= "collapsed" then
 			return
 		end
 		app.island:setPress(true)
 	end)
-	hit.InputEnded:Connect(function()
+	hit.InputEnded:Connect(function(input)
+		if not Util.isPressInput(input) then
+			return
+		end
 		app.island:setPress(false)
 	end)
 	hit.Activated:Connect(function()
@@ -7041,10 +7147,24 @@ function Runtime:_bindPreview()
 		end)
 	end
 	app._resetPreviewVisual = resetVisual
+	-- v1.0.43：弹层关闭时清掉 longpress 的 done 标记；否则长按弹出后（手指在弹层上松开，
+	-- 预览图收不到 InputEnded）第一次短按会被 Activated 当成收尾而吞掉，要按第二次才出提示
+	app._onPopupClosed = function()
+		local lp = app.lp
+		if lp and lp.done then
+			lp.done = false
+			lp.input = nil
+			resetVisual()
+		end
+	end
 
 	pv.InputBegan:Connect(function(input)
 		local lp = app.lp
 		if app:isBlocked() or lp.active then
+			return
+		end
+		-- v1.0.43：只认鼠标左键/触摸按下；鼠标悬停移入预览图不启动 0.55 秒长按计时
+		if not Util.isPressInput(input) then
 			return
 		end
 		lp.active = true
@@ -7086,6 +7206,9 @@ function Runtime:_bindPreview()
 	end)
 
 	pv.InputEnded:Connect(function(input)
+		if not Util.isPressInput(input) then
+			return
+		end
 		local lp = app.lp
 		-- v1.0.39：多指触控只认启动长按的那根手指，别的手指松开不取消长按
 		if lp.active and not lp.done then
@@ -8005,7 +8128,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.42",
+	version = "1.0.43",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
