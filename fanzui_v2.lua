@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.101  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.102  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.62（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.63（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.62 和 1.0.24），
-      外层合并版号 v2.0.101，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.63 和 1.0.24），
+      外层合并版号 v2.0.102，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.62 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.63 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,13 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.101 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.102 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.102（修关静步不减速把别的潜行保持功能的客户端潜行一起按掉；核心 1.3.62 → 1.3.63，dcore 保持 1.0.24）
+    1) Core.setQuietWalk(false)：还有自动潜行 / 不惊动警察 / 不被房客发现保持潜行时，不再按 SprintClient 的 Toggle 把客户端潜行切回不潜行；客户端碰巧不在潜行会 quietPushClient 按回去；只有最后一个潜行保持功能退出才切回不潜行并发 Sneak(false)
+    2) quietClientTxt 在还有别的保持时写「关（别的功能保持潜行）」
+    3) Core.syncRuntimeState：从静步切到别的潜行保持时客户端潜行没被按掉，去掉 switchQuietToOther 补偿，不再重复发 Sneak(true)
+    4) 新增 test_acore T123 49 条、test_built_helper B84 覆盖
   v2.0.101（修工具类开关失败状态；核心 1.3.61 → 1.3.62，dcore 保持 1.0.24）
     1) Core.setAntiAfk(true)：先收集旧 Idled 回调候选但暂不 Disable，等自己的 Idled 连接真的接上才禁旧回调；接不上把 cfg.antiAfk 拉回 false、返回 false 并写日志（以前旧的被禁了、新的没接上、界面还显示开）
     2) Core.setPlayerNotify(true)：PlayerAdded / PlayerRemoving 两条都接上才算开；后一条失败断开前一条、cfg.playerNotify 回 false、返回 false；残留半条连接重开前先清掉
@@ -41378,6 +41383,13 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.63（合并版 v2.0.102）：修「关静步不减速把别的潜行保持功能的客户端潜行一起按掉」——
+--   1) setQuietWalk(false)：以前不管还有没有别的潜行保持功能（自动潜行 / 不惊动警察 / 不被房客发现），都会按 SprintClient 的 Toggle 把客户端潜行切回不潜行；
+--      而服务端 Sneak 属性没变，tick 的 2 秒补发看属性是 true 就不会重发，导致别的潜行功能实际没潜行
+--   2) 现在 otherSneakHold("quietWalk") 为真时只断静步自己的 Stepped / 清目标速度，不按 Toggle；客户端恰好不在潜行还会 quietPushClient 按回去；
+--      只有最后一个潜行保持功能退出时才切回不潜行并发 Sneak(false)；quietClientTxt 标「关（别的功能保持潜行）」
+--   3) syncRuntimeState 去掉 switchQuietToOther 补偿：从静步切到别的潜行保持时客户端潜行没被按掉，不再重复发 Sneak(true)
+--   4) 新增 test_acore T123 与 test_built_helper B84 覆盖；dcore 保持 v1.0.24
 -- v1.3.62（合并版 v2.0.101）：修工具类开关「远程 / 连接失败但界面仍显示开」的一批状态 bug——
 --   1) setAntiAfk(true)：以前先 Disable 旧 Idled 回调再去连自己的 Idled，连接失败时旧防挂机被禁、新回调没接上、cfg 还是 true；
 --      现在先收集旧回调候选不急着禁，等自己的 Idled 连接真的接上（okC 且 conn 非空）才禁旧回调，接不上就把 cfg 拉回 false、返回 false 并写日志
@@ -41421,7 +41433,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.62"
+Core.VERSION = "1.3.63"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -47999,7 +48011,6 @@ Core.syncRuntimeState = function(old)
 	local cfg = Core.cfg
 	local order = Core.SNEAK_HOLD_ORDER or { "autoSneak", "noPolice", "noWitness", "quietWalk" }
 	local oldAnySneak = (old.autoSneak == true) or (old.noPolice == true) or (old.noWitness == true) or (old.quietWalk == true)
-	local oldNonQuiet = (old.autoSneak == true) or (old.noPolice == true) or (old.noWitness == true)
 	-- 静步不减速：开关 / 断 Stepped / 推/退客户端潜行；Sneak 包留给下面统一发
 	if (old.quietWalk == true) ~= (cfg.quietWalk == true) then
 		Core.setQuietWalk(cfg.quietWalk == true, true)
@@ -48040,10 +48051,9 @@ Core.syncRuntimeState = function(old)
 	if (old.autoBreath == true) ~= (cfg.autoBreath == true) then
 		Core.setAutoBreath(cfg.autoBreath == true)
 	end
-	-- 潜行保持：统一发一次（切到静步 / 从静步切走都不重复发）
+	-- 潜行保持：统一发一次（开→开 / 从静步切到别的保持都不重复发；v1.3.63 静步关掉时别的保持还在就不按掉客户端潜行，不用再补发 Sneak(true)）
 	local newAnySneak = (cfg.autoSneak == true) or (cfg.noPolice == true) or (cfg.noWitness == true) or (cfg.quietWalk == true)
-	local switchQuietToOther = (old.quietWalk == true) and (cfg.quietWalk ~= true) and (not oldNonQuiet) and newAnySneak
-	if newAnySneak and ((oldAnySneak ~= true) or switchQuietToOther) then
+	if newAnySneak and oldAnySneak ~= true then
 		for i = 1, #order do
 			if cfg[order[i]] == true then
 				Core.holdSneakFor(order[i])
@@ -48670,19 +48680,29 @@ function Core.setQuietWalk(on, skipSneak)
 	else
 		Core.stopQuietWalk()
 		local sc = Core.findSprintClient()
-		if sc and sc:GetAttribute("Sneak") == true then
-			local tg = sc:FindFirstChild("Toggle")
-			if tg then
-				pcall(function()
-					tg:Fire("Sneak")
-				end)
+		-- v1.3.63：别的潜行保持功能（自动潜行 / 不惊动警察 / 不被房客发现）还开着时，
+		-- 只关静步自己的 Stepped / 速度写回，不按 Toggle 把客户端潜行一起关掉；
+		-- 只有最后一个潜行保持功能退出时才切回不潜行并发 Sneak(false)
+		if Core.otherSneakHold("quietWalk") then
+			if sc and sc:GetAttribute("Sneak") ~= true then
+				Core.quietPushClient(sc)
 			end
+			Core.quietClientTxt = "关（别的功能保持潜行）"
+		else
+			if sc and sc:GetAttribute("Sneak") == true then
+				local tg = sc:FindFirstChild("Toggle")
+				if tg then
+					pcall(function()
+						tg:Fire("Sneak")
+					end)
+				end
+			end
+			-- v1.3.34：四个会保持潜行的功能共用一个释放口，别的还开着就不发 Sneak(false)
+			if skipSneak ~= true then
+				Core.releaseSneakHold()
+			end
+			Core.quietClientTxt = "关"
 		end
-		-- v1.3.34：四个会保持潜行的功能共用一个释放口，别的还开着就不发 Sneak(false)
-		if skipSneak ~= true then
-			Core.releaseSneakHold()
-		end
-		Core.quietClientTxt = "关"
 		Core.log("静步不减速：关")
 	end
 	return on
@@ -62726,8 +62746,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.101（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.62）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.102（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.63）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.102：acore v1.3.63 修关静步不减速把别的潜行保持功能（自动潜行 / 不惊动警察 / 不被房客发现）的客户端潜行一起按掉——还有别的保持时不按 SprintClient Toggle、客户端掉潜行就按回去，只有最后一个退出才切回不潜行并发 Sneak(false)，批量同步不再重复补发 Sneak(true)；dcore 保持 v1.0.24
 --   v2.0.101：acore v1.3.62 修工具类开关失败状态 bug——反挂机先连自己的 Idled 再禁旧回调（接不上回滚 cfg=false）；玩家进出提示两条连接都成功才算开（半条失败断开前一条）；自动屏息 Breathing 发不出去时 cfg 回 false；超远镜头本机玩家不在时关掉也清 zoomSaved；dcore 保持 v1.0.24
 --   v2.0.100：acore v1.3.61 修自动交互按住中的提示被新提示覆盖后旧提示不松手的 bug——firePrompt 先松开旧提示再按住新提示，tickAutoPrompt 按住中不扫描 / 不靠近 / 不触发下一个，等松开再继续；dcore 保持 v1.0.24
 --   v2.0.99：aui 修「全部停下」漏发自动屏息关闭——cfg.autoBreath 为真时改走 Core.setAutoBreath(false)，发 Breathing(false) 并清 cfg；不再只把 cfg.autoBreath 置 false；acore 保持 v1.3.60 / dcore 保持 v1.0.24
@@ -62807,7 +62828,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.101"
+local MERGED_VERSION = "2.0.102"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
