@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.130  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.131  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.91（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.92（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.91 和 1.0.24），
-      外层合并版号 v2.0.130，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.92 和 1.0.24），
+      外层合并版号 v2.0.131，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.91 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.92 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.130 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.131 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.131（修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；核心 1.3.91 → 1.3.92，aui 未动，dcore 保持 1.0.24）
   v2.0.130（修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚也逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败，原值先留着」日志，下次关 / syncTools / stopTools 还能重试还原；核心 1.3.90 → 1.3.91，aui 未动，dcore 保持 1.0.24）
   v2.0.129（修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；核心 1.3.89 → 1.3.90，aui 未动，dcore 保持 1.0.24）
   v2.0.128（修全亮夜视关掉还原 Lighting 属性时只 pcall 写入不读回，写不进也清掉 lightingSaved、写「原值已还原」并返回 true；现在逐个写后读回确认，任一还原不进保留快照、写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；核心 1.3.88 → 1.3.89，aui 未动，dcore 保持 1.0.24）
@@ -41150,6 +41151,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.131（合并版）：修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg，关失败保持原 cfg（开着就还是 true）、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发
 -- v2.0.130（合并版）：修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败」日志，下次关 / syncTools / stopTools 还能重试还原
 -- v2.0.129（合并版）：修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试
 -- v2.0.128（合并版）：修全亮夜视关掉还原 Lighting 属性时只 pcall 写入不读回，写不进也清掉 lightingSaved、写「原值已还原」并返回 true；现在逐个写后读回确认，任一还原不进保留快照、写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试
@@ -41543,7 +41545,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.91"
+Core.VERSION = "1.3.92"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -50180,15 +50182,25 @@ function Core.setNoWitness(on)
 end
 
 -- v1.3.62：开失败（没有 Breathing 远程 / FireServer 抛错）时把 cfg 拉回 false，界面开关下一轮同步回关，不再显示开着却没发出去
+-- v1.3.92：关失败时也保持原 cfg（原来先把 cfg 置 false，Breathing(false) 发不出去也显示关着，角色还憋着气却没法再关），
+-- 只有 Breathing 真的发出去才改 cfg；关失败写日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发
 function Core.setAutoBreath(on)
 	on = on == true
-	Core.cfg.autoBreath = on
+	local T = Core.TOOLS
+	local wasOn = T.breathOn == true
 	local ok = Core.fire("Breathing", on)
 	if ok then
+		T.breathOn = on
+		Core.cfg.autoBreath = on
 		Core.log("Breathing:FireServer(" .. tostring(on) .. ")")
 	elseif on then
 		Core.cfg.autoBreath = false
 		Core.log("自动屏息：开失败（Breathing 发不出去），已自动关")
+	else
+		Core.cfg.autoBreath = wasOn
+		if wasOn then
+			Core.log("自动屏息：关失败（Breathing 发不出去），开关保持开着")
+		end
 	end
 	return ok
 end
@@ -55216,6 +55228,7 @@ Core.TOOLS = {
 	idleDisabled = nil,
 	lightingSaved = nil,
 	zoomSaved = nil,
+	breathOn = false,
 	quickConn = nil,
 	promptHold = setmetatable({}, { __mode = "k" }),
 	fps = { gui = nil, label = nil, conn = nil, frames = 0, time = 0, value = 0 },
@@ -63414,8 +63427,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.130（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.91）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.131（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.92）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.131：acore v1.3.92 修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；aui 未动；dcore 保持 v1.0.24
 --   v2.0.130：acore v1.3.91 修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚也逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败，原值先留着」日志，下次关 / syncTools / stopTools 还能重试还原；aui 未动；dcore 保持 v1.0.24
 --   v2.0.129：acore v1.3.90 修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；aui 未动；dcore 保持 v1.0.24
 --   v2.0.128：acore v1.3.89 修全亮夜视关掉还原 Lighting 属性时只 pcall 写入不读回，写不进也清掉 lightingSaved、写「原值已还原」并返回 true；现在逐个写后读回确认，任一还原不进保留快照、写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；aui 未动；dcore 保持 v1.0.24
@@ -63524,7 +63538,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.130"
+local MERGED_VERSION = "2.0.131"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
