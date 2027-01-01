@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.131  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.132  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.92（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.93（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.92 和 1.0.24），
-      外层合并版号 v2.0.131，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.93 和 1.0.24），
+      外层合并版号 v2.0.132，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.92 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.93 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.131 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.132 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.132（修四个潜行保持关最后一个时 Sneak(false) 发不出去仍留下 cfg=false、界面显示关、角色还潜着却没法再关；用 T.sneakKeys 记每个功能上次真正开着的状态并兼容界面先写 cfg，关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 和客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写日志；核心 1.3.92 → 1.3.93，aui 全部停下与 boot 窗口销毁各改一小段，dcore 保持 1.0.24）
   v2.0.131（修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；核心 1.3.91 → 1.3.92，aui 未动，dcore 保持 1.0.24）
   v2.0.130（修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚也逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败，原值先留着」日志，下次关 / syncTools / stopTools 还能重试还原；核心 1.3.90 → 1.3.91，aui 未动，dcore 保持 1.0.24）
   v2.0.129（修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；核心 1.3.89 → 1.3.90，aui 未动，dcore 保持 1.0.24）
@@ -41151,6 +41152,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.132（合并版）：修四个潜行保持（自动潜行 / 不惊动警察 / 不被房客发现 / 静步不减速）关最后一个时 Sneak(false) 发不出去也留下 cfg=false、开关显示关、角色还潜着却没法再关；现在用 T.sneakKeys 记每个功能上次真正开着的状态（兼容界面先写 cfg），关失败恢复 cfg=true 并写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败接回 Stepped 与客户端潜行；全部停下改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败也恢复旧保持并写日志
 -- v2.0.131（合并版）：修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg，关失败保持原 cfg（开着就还是 true）、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发
 -- v2.0.130（合并版）：修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败」日志，下次关 / syncTools / stopTools 还能重试还原
 -- v2.0.129（合并版）：修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试
@@ -41545,7 +41547,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.92"
+Core.VERSION = "1.3.93"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -48287,6 +48289,12 @@ end
 Core.syncRuntimeState = function(old)
 	old = old or {}
 	local cfg = Core.cfg
+	local T = Core.TOOLS
+	local K = T.sneakKeys
+	if not K then
+		K = { autoSneak = false, noPolice = false, noWitness = false, quietWalk = false }
+		T.sneakKeys = K
+	end
 	local order = Core.SNEAK_HOLD_ORDER or { "autoSneak", "noPolice", "noWitness", "quietWalk" }
 	local oldAnySneak = (old.autoSneak == true) or (old.noPolice == true) or (old.noWitness == true) or (old.quietWalk == true)
 	-- 静步不减速：开关 / 断 Stepped / 推/退客户端潜行；Sneak 包留给下面统一发
@@ -48361,16 +48369,78 @@ Core.syncRuntimeState = function(old)
 					local k = order[i]
 					if k ~= "quietWalk" and cfg[k] == true then
 						cfg[k] = false
+						K[k] = false
 						rolled = rolled + 1
 					end
 				end
+				K.quietWalk = cfg.quietWalk == true
 				if rolled > 0 then
 					Core.log("读取配置：潜行保持开失败（Sneak 发不出去），已自动关 " .. tostring(rolled) .. " 项")
+				end
+			else
+				for i = 1, #order do
+					local k = order[i]
+					K[k] = cfg[k] == true
 				end
 			end
 		end
 	elseif oldAnySneak and not newAnySneak then
-		Core.releaseSneakHold()
+		-- v1.3.93：读取配置 / 恢复默认把最后一个潜行保持关掉时，Sneak(false) 发不出去也要保持开着
+		-- （旧快照里优先恢复非静步的保持，其次静步），写关失败日志，不让 cfg 全关、界面全关但角色还潜着
+		local okRel = Core.releaseSneakHold()
+		if okRel then
+			for i = 1, #order do
+				K[order[i]] = false
+			end
+		else
+			local restoreKey = nil
+			for i = 1, #order do
+				local k = order[i]
+				if old[k] == true and k ~= "quietWalk" then
+					restoreKey = k
+					break
+				end
+			end
+			if not restoreKey then
+				for i = 1, #order do
+					local k = order[i]
+					if old[k] == true then
+						restoreKey = k
+						break
+					end
+				end
+			end
+			local restored = false
+			if restoreKey then
+				if restoreKey == "quietWalk" then
+					restored = Core.setQuietWalk(true, true) == true
+				else
+					cfg[restoreKey] = true
+					K[restoreKey] = true
+					restored = true
+				end
+				for i = 1, #order do
+					local k = order[i]
+					if k ~= restoreKey and cfg[k] ~= true then
+						K[k] = false
+					end
+				end
+				if restored then
+					Core.log("读取配置：潜行保持关失败（Sneak 发不出去），开关保持开着")
+				else
+					Core.log("读取配置：潜行保持关失败（Sneak 发不出去），静步不减速也接不回来，已关")
+				end
+			end
+		end
+	elseif newAnySneak then
+		for i = 1, #order do
+			local k = order[i]
+			K[k] = cfg[k] == true
+		end
+	else
+		for i = 1, #order do
+			K[order[i]] = false
+		end
 	end
 	-- 工具 / 人物参数照旧由各自 sync 校准
 	if Core.syncTools then
@@ -48979,15 +49049,23 @@ end
 function Core.setQuietWalk(on, skipSneak)
 	on = on == true
 	local cfg = Core.cfg
+	local T = Core.TOOLS
+	local K = T.sneakKeys
+	if not K then
+		K = { autoSneak = false, noPolice = false, noWitness = false, quietWalk = false }
+		T.sneakKeys = K
+	end
 	if on then
 		-- v1.3.82：先确认 Stepped 真的接上，再接潜行 / 报开；接不上就恢复 cfg=false，不再界面显示开却没有任何写回
 		if not Core._ensureQuietConn() then
 			cfg.quietWalk = false
+			K.quietWalk = false
 			Core.quietWalkTarget = nil
 			Core.log("静步不减速：开失败（RunService.Stepped 连接失败）")
 			return false
 		end
 		cfg.quietWalk = true
+		K.quietWalk = true
 		Core.quietWalkRefresh()
 		local sc = Core.findSprintClient()
 		if sc then
@@ -49003,13 +49081,17 @@ function Core.setQuietWalk(on, skipSneak)
 		end
 		Core.log("静步不减速：开（目标走路速度 " .. tostring(Core.quietWalkTarget or "-") .. "）")
 	else
+		-- aui 会先把 cfg.quietWalk 写成 false，靠 K.quietWalk 记原来是否真开着
+		local wasOn = K.quietWalk == true or cfg.quietWalk == true
 		cfg.quietWalk = false
 		Core.stopQuietWalk()
 		local sc = Core.findSprintClient()
+		local failedKeep = false
 		-- v1.3.63：别的潜行保持功能（自动潜行 / 不惊动警察 / 不被房客发现）还开着时，
 		-- 只关静步自己的 Stepped / 速度写回，不按 Toggle 把客户端潜行一起关掉；
 		-- 只有最后一个潜行保持功能退出时才切回不潜行并发 Sneak(false)
 		if Core.otherSneakHold("quietWalk") then
+			K.quietWalk = false
 			if sc and sc:GetAttribute("Sneak") ~= true then
 				Core.quietPushClient(sc)
 			end
@@ -49024,12 +49106,32 @@ function Core.setQuietWalk(on, skipSneak)
 				end
 			end
 			-- v1.3.34：四个会保持潜行的功能共用一个释放口，别的还开着就不发 Sneak(false)
+			local relOk, relWhy = true, "released"
 			if skipSneak ~= true then
-				Core.releaseSneakHold()
+				relOk, relWhy = Core.releaseSneakHold()
 			end
-			Core.quietClientTxt = "关"
+			if relOk == false and skipSneak ~= true and wasOn and relWhy == "sneak_release_failed" then
+				-- v1.3.93：最后一个潜行保持发 Sneak(false) 失败：恢复静步开着（接回 Stepped / 客户端潜行），
+				-- 写关失败日志，界面开关回弹成开，下次关 / 全部停下还能再发
+				failedKeep = true
+				cfg.quietWalk = true
+				K.quietWalk = true
+				local connOk = Core._ensureQuietConn()
+				Core.quietWalkRefresh()
+				local sc2 = sc or Core.findSprintClient()
+				if sc2 then
+					Core.quietPushClient(sc2)
+				end
+				Core.log("静步不减速：关失败（Sneak 发不出去），开关保持开着")
+				Core.quietClientTxt = connOk and "开（关失败保持开着）" or "开（关失败保持开着，Stepped 没接上）"
+			else
+				K.quietWalk = false
+				Core.quietClientTxt = "关"
+			end
 		end
-		Core.log("静步不减速：关")
+		if not failedKeep then
+			Core.log("静步不减速：关")
+		end
 	end
 	return on
 end
@@ -50141,9 +50243,19 @@ function Core.releaseSneakHold()
 	end
 	local ok = Core.fire("Sneak", false)
 	if ok then
+		-- v1.3.93：真的发出去才清掉四个持有者的「上次成功开着」标记
+		local T = Core.TOOLS
+		local K = T and T.sneakKeys
+		if K then
+			for k, _ in pairs(K) do
+				K[k] = false
+			end
+		end
 		Core.log("Sneak:FireServer(false)（没有保持潜行的功能了）")
+		return true, "released"
 	end
-	return ok, "released"
+	-- v1.3.93：Sneak(false) 发不出去不再返回 "released" 假装放开了，调用方按失败保留开关
+	return false, "sneak_release_failed"
 end
 
 -- v1.3.87：三个潜行保持开关统一走这里——只有 Sneak(true) 真的发出去（或别的功能已经在保持）才把 cfg 设开；
@@ -50151,22 +50263,71 @@ end
 function Core._applySneakHold(key, on, label)
 	on = on == true
 	local cfg = Core.cfg
+	local T = Core.TOOLS
+	local K = T.sneakKeys
+	if not K then
+		K = { autoSneak = false, noPolice = false, noWitness = false, quietWalk = false }
+		T.sneakKeys = K
+	end
+	-- aui 的 mkToggle 会先把 cfg[key] 写成新值再回调，所以关的时候要结合 K[key] 判断原来是否开着
+	local wasOn = K[key] == true or cfg[key] == true
 	if on then
 		if Core.otherSneakHold(key) then
 			cfg[key] = true
+			K[key] = true
 			return true, "shared"
 		end
 		local ok, why = Core.holdSneakFor(key)
 		if not ok then
 			cfg[key] = false
+			K[key] = false
 			Core.log(label .. "：开失败（Sneak 发不出去），已自动关")
 			return false, "sneak_failed"
 		end
 		cfg[key] = true
+		K[key] = true
 		return true, why
 	end
 	cfg[key] = false
-	return Core.releaseSneakHold()
+	if Core.otherSneakHold(key) then
+		K[key] = false
+		return false, "still_held"
+	end
+	local ok, why = Core.releaseSneakHold()
+	if ok then
+		K[key] = false
+		return ok, why
+	end
+	-- v1.3.93：最后一个持有者关掉时 Sneak(false) 发不出去，不再留下 cfg 全关、界面显示关但角色还潜着
+	if wasOn then
+		cfg[key] = true
+		K[key] = true
+		Core.log(label .. "：关失败（Sneak 发不出去），开关保持开着")
+	else
+		K[key] = false
+	end
+	return false, why or "sneak_release_failed"
+end
+
+-- v1.3.93：全部停下 / 窗口销毁用——按「非静步先关、静步最后关」逐个走 setter 关，
+-- 最后一个真发出去 Sneak(false) 才算全关；发不出去时核心会把最后一个恢复成开着，不在这里先清 cfg
+function Core.closeAllSneakHolds()
+	local order = { "noPolice", "noWitness", "autoSneak", "quietWalk" }
+	for i = 1, #order do
+		local k = order[i]
+		if Core.cfg[k] == true then
+			if k == "quietWalk" then
+				Core.setQuietWalk(false)
+			elseif k == "noPolice" then
+				Core.setNoPolice(false)
+			elseif k == "noWitness" then
+				Core.setNoWitness(false)
+			elseif k == "autoSneak" then
+				Core.setAutoSneak(false)
+			end
+		end
+	end
+	return true
 end
 
 function Core.setAutoSneak(on)
@@ -55229,6 +55390,9 @@ Core.TOOLS = {
 	lightingSaved = nil,
 	zoomSaved = nil,
 	breathOn = false,
+	-- v1.3.93：四个潜行保持功能各自「上一次真正开着的状态」；aui 的 mkToggle 会先把 cfg 写成新值，
+	-- 关失败时靠这里知道是谁原来开着，把 cfg 恢复成 true 让界面开关回弹、下次还能重试发 Sneak(false)
+	sneakKeys = { autoSneak = false, noPolice = false, noWitness = false, quietWalk = false },
 	quickConn = nil,
 	promptHold = setmetatable({}, { __mode = "k" }),
 	fps = { gui = nil, label = nil, conn = nil, frames = 0, time = 0, value = 0 },
@@ -56774,7 +56938,6 @@ local function buildUI(Core, WindUI)
 		end })
 		sec:Space()
 		mkButton(sec, { title = "全部停下（所有自动开关拉回关）", desc = "拾取 / 入库 / 开包 / 喝饮料 / 战斗 / 破解 / 买升级 / 存档 / v1.1.0、v1.2.0 的自动开关 全部关掉，破解中的会 Cancel", icon = "solar:siren-bold", color = C_RED, cb = function()
-			local hadSneakHold = cfg.autoSneak or cfg.noPolice or cfg.noWitness or cfg.quietWalk
 			cfg.autoLoot = false
 			cfg.forceLift = false
 			-- v2.0.60：自动丢车里也停掉，还在车上会先传回原位
@@ -56785,8 +56948,6 @@ local function buildUI(Core, WindUI)
 			end
 			cfg.autoCarDrop = false
 			cfg.antiArrest = false
-			cfg.noPolice = false
-			cfg.noWitness = false
 			cfg.autoStash = false
 			cfg.autoPackage = false
 			cfg.autoDrink = false
@@ -56804,23 +56965,13 @@ local function buildUI(Core, WindUI)
 			cfg.autoSwipe = false
 			cfg.hackDrop = false
 			cfg.hackStash = false
-			cfg.autoSneak = false
 			-- v2.0.99：自动屏息是「打开发 Breathing(true)、关掉发 Breathing(false)」的一次性远程，不能只清 cfg 不发关
 			if cfg.autoBreath then
 				Core.setAutoBreath(false)
 			end
-			-- v2.0.58：静步不减速也要退出潜行、断开 Stepped 接管
-			local hadQuietWalk = cfg.quietWalk
-			if hadQuietWalk then
-				Core.setQuietWalk(false)
-			else
-				Core.stopQuietWalk()
-			end
-			cfg.quietWalk = false
-			-- v2.0.70：原来开着任意一个潜行保持功能、且静步没开（没走上面的释放口）就统一发一次 Sneak(false)
-			if hadSneakHold and not hadQuietWalk then
-				Core.releaseSneakHold()
-			end
+			-- v2.0.132：四个潜行保持（防报警 / 防房客 / 自动潜行 / 静步）走核心逐个关：
+			-- 最后一个 Sneak(false) 发不出去时核心会把最后一个恢复成开着，不在这里先清 cfg 把失败吞掉
+			Core.closeAllSneakHolds()
 			-- v2.0.59：无限冲刺条也还原 EnergyUntil
 			if cfg.infSprint then
 				Core.setInfSprint(false)
@@ -56906,7 +57057,16 @@ local function buildUI(Core, WindUI)
 			cfg.charParams = false
 			Core.resetTimers()
 			UI.sync()
-			toast("全部停下", "所有自动开关都关了", "solar:siren-bold", 3)
+			-- v2.0.132：潜行保持最后一个关失败时核心会恢复成开着，toast 不能还说「都关了」
+			local sneakLeft = 0
+			for _, key in ipairs({ "noPolice", "noWitness", "autoSneak", "quietWalk" }) do
+				if cfg[key] == true then sneakLeft = sneakLeft + 1 end
+			end
+			if sneakLeft > 0 then
+				toast("全部停下", "其余已关；有 " .. sneakLeft .. " 个潜行保持没关掉还开着（看日志）", "solar:siren-bold", 4)
+			else
+				toast("全部停下", "所有自动开关都关了", "solar:siren-bold", 3)
+			end
 		end })
 		sec:Space()
 		sec:Paragraph({
@@ -63427,8 +63587,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.131（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.92）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.132（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.93）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.132：acore v1.3.93 修四个潜行保持（自动潜行 / 不惊动警察 / 不被房客发现 / 静步不减速）关最后一个时 Sneak(false) 发不出去也留下 cfg=false、开关显示关、角色还潜着却没法再关；现在用 T.sneakKeys 记每个功能上次真正开着的状态（兼容界面先写 cfg），关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 与客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写「读取配置：潜行保持关失败…」日志；aui 全部停下、boot 窗口销毁各改一小段；dcore 保持 v1.0.24
 --   v2.0.131：acore v1.3.92 修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；aui 未动；dcore 保持 v1.0.24
 --   v2.0.130：acore v1.3.91 修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚也逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败，原值先留着」日志，下次关 / syncTools / stopTools 还能重试还原；aui 未动；dcore 保持 v1.0.24
 --   v2.0.129：acore v1.3.90 修秒开交互关掉还原 ProximityPrompt.HoldDuration 时只 pcall 写入不读回，写不进也清掉 promptHold 快照、报已还原并返回 true；现在逐个写后读回确认，失败的留在 promptHold 里写关失败日志并返回 false，下次关 / syncTools / stopTools 还能重试；aui 未动；dcore 保持 v1.0.24
@@ -63538,7 +63699,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.131"
+local MERGED_VERSION = "2.0.132"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -63736,9 +63897,7 @@ local function main()
 				pcall(ACore.stopAutoPrompt, "窗口销毁")
 			end
 			if type(ACore) == "table" and ACore.cfg then
-				-- v2.0.94：先把潜行保持 / 屏息状态记下来，清完开关标记后统一发关闭，避免关窗后角色还在潜行 / 屏息
-				local wasQuiet = ACore.cfg.quietWalk == true
-				local hadSneak = ACore.cfg.autoSneak == true or ACore.cfg.noPolice == true or ACore.cfg.noWitness == true or wasQuiet
+				-- v2.0.94：窗口销毁时把屏息也一起关掉，避免关窗后角色还在憋气
 				local hadBreath = ACore.cfg.autoBreath == true
 				-- v2.0.97：窗口销毁时若正在自动破解，立刻发 Cancel（不停手服务端会留着在途破解）
 				if type(ACore.setAutoHack) == "function" then
@@ -63758,23 +63917,17 @@ local function main()
 				ACore.cfg.showFps = false
 				ACore.cfg.playerNotify = false
 				ACore.cfg.charParams = false
-				ACore.cfg.autoSneak = false
-				ACore.cfg.noPolice = false
-				ACore.cfg.noWitness = false
-				ACore.cfg.quietWalk = false
+				-- v2.0.132：潜行保持不再先清 cfg 再发一次；交给核心 closeAllSneakHolds 逐个关，
+				-- 最后一个 Sneak(false) 发不出去时核心会保留/恢复开着并写日志，不再假关掉
+				if type(ACore.closeAllSneakHolds) == "function" then
+					pcall(ACore.closeAllSneakHolds)
+				end
 				ACore.cfg.autoBreath = false
 				ACore.cfg.autoCarDrop = false
 				ACore.cfg.autoStoneGlass = false
 				ACore.cfg.rageBot = false
 				ACore.cfg.bulletTrack = false
 				ACore.cfg.meleeFar = false
-				if hadSneak then
-					if wasQuiet and type(ACore.setQuietWalk) == "function" then
-						pcall(ACore.setQuietWalk, false)
-					elseif type(ACore.releaseSneakHold) == "function" then
-						pcall(ACore.releaseSneakHold)
-					end
-				end
 				if hadBreath and type(ACore.setAutoBreath) == "function" then
 					pcall(ACore.setAutoBreath, false)
 				end
