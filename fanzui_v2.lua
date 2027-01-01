@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.135  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.136  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.96（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.97（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.96 和 1.0.24），
-      外层合并版号 v2.0.135，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.97 和 1.0.24），
+      外层合并版号 v2.0.136，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.96 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.97 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.135 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.136 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.136（修反挂机关掉恢复旧 Idled 回调只 pcall(function() c:Enable() end) 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写「反挂机：关失败（旧 Idled 回调 Enable 写不进，N 条还禁着）」并返回 false，可重试；aui 全部停下失败 toast 说明反挂机还开着；核心 1.3.96 → 1.3.97，dcore 保持 1.0.24）
   v2.0.135（修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉原值快照、断 Stepped、写「穿墙：关」并让界面开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认，写不进的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写关失败日志并返回 false，可重试；stopMove 还原失败保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，恢复后成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着；核心 1.3.95 → 1.3.96，dcore 保持 1.0.24）
   v2.0.133（修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回：写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」，本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，界面开关回弹，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制清 cfg.infSprint、失败时 toast 说明无限冲刺条还开着；核心 1.3.93 → 1.3.94，dcore 保持 1.0.24）
   v2.0.132（修四个潜行保持关最后一个时 Sneak(false) 发不出去仍留下 cfg=false、界面显示关、角色还潜着却没法再关；用 T.sneakKeys 记每个功能上次真正开着的状态并兼容界面先写 cfg，关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 和客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写日志；核心 1.3.92 → 1.3.93，aui 全部停下与 boot 窗口销毁各改一小段，dcore 保持 1.0.24）
@@ -41155,6 +41156,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.136（合并版）：修反挂机关掉恢复旧 Idled 回调只 pcall(function() c:Enable() end) 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写「反挂机：关失败（旧 Idled 回调 Enable 写不进，N 条还禁着）」并返回 false，下次关 / 全部停下 / syncTools 还能重试；aui 全部停下失败 toast 说明反挂机还开着
 -- v2.0.135（合并版）：修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉 MV.saved 原值快照、断 Stepped、写「穿墙：关」并让界面开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认（读回已等于原值也算成功），失败的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写「穿墙：关失败（角色部件 CanCollide 还原写不进，N 个原值先留着）」并返回 false，下次关 / 全部停下 / 关窗 / 同步还能重试；stopMove 还原失败同样保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着
 -- v2.0.134（合并版）：修人物参数写属性 / 还原属性都不读回，属性写不进（属性抛错 / 静默失败 / 被夹成别的值）时还设 cfg 开、写开日志、返回 true，关掉还原写不进也清掉 Humanoid / 重力 / 视野原值快照、写「已还原」并返回 true，界面显示关但角色仍被改且没法再重试；现在开和每帧写回都写后读回确认，开失败自动还原回 cfg=false、写开失败日志并返回 false，还原逐个属性读回确认，失败保留对应快照 / cfg 保持 true / 不断 Stepped、写关失败日志并返回 false，下次关 / 全部停下 / 恢复默认 / 关窗 / 同步还能重试；aui 全部停下不再强制清 cfg.charParams，失败 toast 说明人物参数还开着
 -- v2.0.133（合并版）：修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回，写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」；此时本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也再没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、界面开关回弹成开、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制把 cfg.infSprint 清 false，失败时 toast 说明无限冲刺条还开着
@@ -41553,7 +41555,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.96"
+Core.VERSION = "1.3.97"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -55518,6 +55520,17 @@ function Core.antiAfkFire()
 	end
 end
 
+-- v1.3.97：读旧 Idled 回调连接是否启用（有的执行器连接对象带 Enabled 布尔字段，有就读回确认）
+function Core._idleConnEnabled(c)
+	local okR, en = pcall(function()
+		return c.Enabled
+	end)
+	if okR and type(en) == "boolean" then
+		return true, en
+	end
+	return false, nil
+end
+
 function Core.setAntiAfk(on)
 	local cfg = Core.cfg
 	local T = Core.TOOLS
@@ -55585,18 +55598,48 @@ function Core.setAntiAfk(on)
 		return true
 	end
 	cfg.antiAfk = false
+	if T.idleDisabled then
+		-- v1.3.97：旧 Idled 回调逐个 Enable 后读回确认（连接对象带 Enabled 字段就读它，没字段就看 Enable 是否抛错）；
+		-- 以前只 pcall(function() c:Enable() end) 不检查，Enable 抛错 / 静默没启用也清掉 idleDisabled、断自己的 Idled 连接、
+		-- 写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在恢复不了的留在 idleDisabled 里，
+		-- cfg.antiAfk 保持 true、自己的 Idled 连接不断，写关失败日志并返回 false，下次关 / 全部停下 / syncTools 还能重试
+		local saved = T.idleDisabled
+		local remaining = {}
+		local failed = 0
+		for i = 1, #saved do
+			local c = saved[i]
+			local okE = pcall(function() c:Enable() end)
+			local readable, enabled = Core._idleConnEnabled(c)
+			local good
+			if readable then
+				good = (enabled == true)
+			else
+				good = okE
+			end
+			if not good then
+				remaining[#remaining + 1] = c
+				failed = failed + 1
+			end
+		end
+		if failed > 0 then
+			T.idleDisabled = remaining
+			cfg.antiAfk = true
+			toolsMsg("反挂机：关失败（旧 Idled 回调 Enable 写不进，" .. tostring(failed) .. " 条还禁着）")
+			return false
+		end
+		T.idleDisabled = nil
+		if T.idleConn then
+			local c = T.idleConn
+			T.idleConn = nil
+			pcall(function() c:Disconnect() end)
+		end
+		toolsMsg("反挂机：关（旧 Idled 回调已恢复 " .. tostring(#saved) .. " 条）")
+		return true
+	end
 	if T.idleConn then
 		local c = T.idleConn
 		T.idleConn = nil
 		pcall(function() c:Disconnect() end)
-	end
-	if T.idleDisabled then
-		local saved = T.idleDisabled
-		T.idleDisabled = nil
-		for i = 1, #saved do
-			pcall(function() saved[i]:Enable() end)
-		end
-		toolsMsg("反挂机：关（旧 Idled 回调已恢复 " .. tostring(#saved) .. " 条）")
 	end
 	return true
 end
@@ -57301,6 +57344,9 @@ local function buildUI(Core, WindUI)
 			end
 			if cfg.noClip == true then
 				leftParts[#leftParts + 1] = "穿墙"
+			end
+			if cfg.antiAfk == true then
+				leftParts[#leftParts + 1] = "反挂机"
 			end
 			if #leftParts > 0 then
 				toast("全部停下", "其余已关；" .. table.concat(leftParts, "、") .. " 没关掉还开着（看日志）", "solar:siren-bold", 4)
@@ -63827,8 +63873,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.135（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.96）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.136（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.97）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.136：acore v1.3.97 修反挂机关掉恢复旧 Idled 回调只 pcall c:Enable() 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写关失败日志并返回 false，下次关 / 全部停下 / syncTools 还能重试；aui 全部停下失败 toast 说明反挂机还开着
 --   v2.0.135：acore v1.3.96 修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉原值快照、断 Stepped、写「穿墙：关」并让开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认（读回已等于原值也算成功），写不进的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写关失败日志并返回 false，下次关 / 全部停下 / 关窗 / 同步还能重试；stopMove 还原失败保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，恢复后重试成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着；关窗 stopMove 带「窗口销毁」原因
 --   v2.0.134：acore v1.3.95 修人物参数写属性 / 还原属性都不读回，属性写不进（抛错 / 静默失败 / 被夹成别的值）也设 cfg 开、写开日志、返回 true，关掉还原写不进也清掉 Humanoid / 重力 / 视野原值快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开和每帧写回都写后读回确认，开失败自动还原关闭、写开失败日志并返回 false；还原逐个属性读回确认，失败保留对应快照、cfg 保持 true、不断 Stepped、写关失败日志并返回 false，下次关 / 全部停下 / 恢复默认 / 关窗 / 同步还能重试；aui 全部停下不再强制清 cfg.charParams，失败 toast 说明人物参数还开着；dcore 保持 v1.0.24
 --   v2.0.133：acore v1.3.94 修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回，写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」，界面开关回弹，下次关 / 全部停下 / 关窗还能重试；aui 全部停下不再强制把 cfg.infSprint 清 false，失败时 toast 说明无限冲刺条还开着；dcore 保持 v1.0.24
@@ -63942,7 +63989,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.135"
+local MERGED_VERSION = "2.0.136"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
