@@ -1,23 +1,23 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.90  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.91  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.54（241 种功能，17 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.55（249 种功能，18 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.54 和 1.0.24），
-      外层合并版号 v2.0.90，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
+      外层合并版号 v2.0.91，只负责「一个窗口 + 两套循环一起开」。
 
-  页签顺序（22 个）：
-    1-17  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项 / 工具
-    18-22 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
+  页签顺序（23 个）：
+    1-18  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项 / 工具 / 角色
+    19-23 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.54 / v1.0.24）分别来自两套界面。
-        助手 17 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.55 / v1.0.24）分别来自两套界面。
+        助手 18 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
   运行时怎么串的（看 boot.lua）：
@@ -30,8 +30,16 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.90 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.91 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.91（acore v1.3.55 缝合 5 个第三方脚本里的本地人物参数；aui 新增第 18 个「角色」页签：2 开关 + 6 滑块 + 1 状态段落；dcore 保持 1.0.24）
+    1) cfg 新增 charParams=false / charWalkSpeed=16 / charJumpPower=50 / charGravity=196.2 / charFov=70 / charHipHeight=2 / charMaxSlope=89 / charAutoJump=true
+    2) 总开关 charParams：打开立刻套到当前 Humanoid / workspace.Gravity / Camera.FieldOfView，并接一条 RunService.Stepped 每帧写回（压过 SprintClient 的 RenderStepped）
+    3) 6 滑块：走路速度 WalkSpeed（0~500）、跳跃力 JumpPower（0~500，打开时 UseJumpPower=true）、重力 Gravity（0~500，本机 workspace）、视野 FieldOfView（40~160）、身体高度 HipHeight（0~20）、爬坡角度 MaxSlopeAngle（0~90）；自动跳跃 AutoJumpEnabled 单独开关
+    4) 原值保存：每个 Humanoid 一份按弱键表存档、每个相机 FOV 一份按弱键表存档、workspace.Gravity 单独存；角色重生 / 相机替换会补存新对象原值再套用；关掉 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁全部还原
+    5) 功能关系：和「静步不减速」同时开时，静步的 Stepped 让路，走路速度按人物参数滑块；relationText 独立被动补「人物参数」并注明；总暂停不影响已套用的人物参数（设置类），全部停下会连同关闭还原
+    6) 没搬的：血量 / 血量上限（服务端权威，还会干扰低血提醒 / 低血停手）、无敌克隆 Humanoid、隐身、改所有玩家头部 / 攻击体积、TranslateBy 快速跑步、重复的镜头缩放 / FPS
+    7) Core.CHAR / applyCharParamsNow / setCharParams / refreshCharParams / stopCharParams / syncCharParams / resetCharParams / charParamsText；stats 新增 charParamToggles / charParamRestores
   v2.0.90（acore v1.3.54 缝合 5 个第三方脚本里的通用小工具；aui 新增第 17 个「工具」页签：6 开关 + 4 按钮 + 1 状态段落；dcore 保持 1.0.24）
     1) 反挂机（antiAfk）：监听 LocalPlayer.Idled，VirtualUser 模拟点击；有 getconnections 且连接带 Disable+Enable 时先禁用旧 Idled 回调，关掉恢复
     2) 全亮夜视（nightVision）：保存并改 Lighting 的 Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows；关掉 / 恢复默认 / 全部停下 / 窗口销毁还原
@@ -40996,7 +41004,7 @@ __CSM_WINDUI_SRC = nil
 local __CSM = {}
 
 -- ============================================================================
--- 第一部分：助手核心 + 助手界面（17 个页签）
+-- 第一部分：助手核心 + 助手界面（18 个页签）
 -- ============================================================================
 do
 -- ============================================================================
@@ -41149,6 +41157,14 @@ do
 --      包裹且开了开包/连招开包 → OpenPackage；饮料且开了喝饮料/连招喝 → DrinkEnergy；能入库 → Hotbar Stash；否则 → LootRelease；0.5 秒一次
 --   3) 暂停状态一致：狂暴攻击被 killMate / autoStone 压住或低血停手、子弹追踪低血停手时，active / wait / camAim 一并归零并写原因，不再显示过期的「运行中 / 锁定中 / 已跟头」
 --   4) relationText 手部位在接管中明确标「主接管位「X」接管中，手部位功能先暂停」；独立被动补全自动买子弹 / 补工具 / 补护甲 / 买背包 / 买黑客 / 补扎带 / 刷卡 / 卖矿币 / 开抢 / 跳中城 / 抢劫商店 / 解锁中城；不新增开关 / 滑块 / 段落
+-- v1.3.55（合并版 v2.0.91）：缝合 5 个第三方脚本里的本地人物参数（新增第 18 个「角色」页签：2 开关 + 6 滑块 + 1 状态段落）——
+--   1) 人物参数总开关（cfg.charParams）+ 走路速度 / 跳跃力 / 重力 / 视野 / 身体高度 / 爬坡角度 6 个滑块 + 自动跳跃开关
+--   2) 走路速度要压过客户端 SprintClient 的 RenderStepped，用一条 RunService.Stepped 每帧写回；和「静步不减速」同时开时静步让路，速度按这里的滑块
+--   3) 跳跃力打开时把 UseJumpPower 设 true；重力改本地 workspace.Gravity；视野每帧写回 Camera.FieldOfView；HipHeight / MaxSlopeAngle / AutoJumpEnabled 按角色写
+--   4) 每个 Humanoid 的原始值按弱键表保存，Camera 的原始 FOV 按弱键表保存，workspace.Gravity 单独保存；关掉 / 恢复默认 / 全部停下 / 窗口销毁全部还原
+--   5) 角色重生存新 Humanoid 会自动补一次原值快照再套用；没角色 / 已死 / 总暂停不影响配置，等角色出现或恢复后继续
+--   6) 不搬的：血量 / 血量上限（服务端权威，改了会干扰低血提醒 / 低血停手）、无敌克隆 Humanoid、隐身、改所有玩家头部 / 攻击体积、TranslateBy 快速跑步、重复的镜头缩放 / FPS
+--   7) Core.CHAR / applyCharParamsNow / setCharParams / syncCharParams / stopCharParams / resetCharParams / charParamsText；resetCfg / presetLoad / cfgFromText 同步；relationText 独立被动补「人物参数」
 -- v1.3.54（合并版 v2.0.90）：缝合 5 个第三方脚本里的通用小工具（新增「工具」页签：6 开关 + 4 按钮 + 1 状态段落）——
 --   1) 反挂机（cfg.antiAfk）：监听 LocalPlayer.Idled，模拟 VirtualUser 点击（有 getconnections 且连接带 Disable+Enable 时先禁用旧的 Idled 回调，关掉恢复）
 --   2) 全亮夜视（cfg.nightVision）：保存并改 Lighting 的 Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows；关掉 / 恢复默认 / 全部停下 / 窗口销毁还原
@@ -41315,7 +41331,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.54"
+Core.VERSION = "1.3.55"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -41483,6 +41499,16 @@ Core.cfg = {
 	quickPrompt = false,
 	showFps = false,
 	playerNotify = false,
+
+	-- ===== v2.0.91 新增：人物参数（一个总开关 + 6 滑块 + 自动跳跃）=====
+	charParams = false,
+	charWalkSpeed = 16,
+	charJumpPower = 50,
+	charGravity = 196.2,
+	charFov = 70,
+	charHipHeight = 2,
+	charMaxSlope = 89,
+	charAutoJump = true,
 }
 
 -- 默认值快照（「恢复默认设置」按钮用）
@@ -41569,6 +41595,9 @@ Core.stats = {
 	toolRejoins = 0,
 	toolFpsCaps = 0,
 	playerJoinNotices = 0,
+	-- v1.3.55 人物参数
+	charParamToggles = 0,
+	charParamRestores = 0,
 }
 
 -- ---------------------------------------------------------------------------
@@ -46552,13 +46581,15 @@ function Core.relationText()
 	if cfg.quickPrompt then indOn[#indOn + 1] = "秒开交互" end
 	if cfg.showFps then indOn[#indOn + 1] = "FPS 显示" end
 	if cfg.playerNotify then indOn[#indOn + 1] = "玩家进出提示" end
+	if cfg.charParams then indOn[#indOn + 1] = "人物参数" end
 	local buyNote = ""
 	if cfg.autoBuy or cfg.ammoBuy or cfg.autoTools or cfg.autoArmor or cfg.autoBag or cfg.autoHacker or cfg.autoZipTies or cfg.autoConsumables then
 		buyNote = "（自动购买同一件 5 秒内只买一次，别的自动购买让路）"
 	end
+	local charNote = (cfg.charParams and cfg.quietWalk) and "（人物参数和静步同时开时，走路速度按人物参数滑块）" or ""
 	lines[#lines + 1] = "独立被动（不受接管影响）：" .. (#indOn > 0 and table.concat(indOn, "、") or "无")
 		.. ((cfg.antiArrest or cfg.noWitness or cfg.noPolice) and "（瞬移三项同一 tick 只动一次：防抓 > 防房客 > 防报警）" or "")
-		.. buyNote
+		.. buyNote .. charNote
 	return table.concat(lines, "\n")
 end
 
@@ -47821,6 +47852,9 @@ end
 
 function Core.resetCfg()
 	-- v2.0.90：新增工具开关会改 Lighting / 相机缩放 / 连接，先按关闭路径还原，再恢复默认值
+	if Core.stopCharParams then
+		Core.stopCharParams("恢复默认")
+	end
 	if Core.stopTools then
 		Core.stopTools("恢复默认")
 	end
@@ -48330,6 +48364,10 @@ function Core._quietWalkFrame()
 	if not cfg.quietWalk or cfg.paused then
 		return
 	end
+	-- v1.3.55：人物参数开着时走路速度归它管，静步只负责保持潜行，不再抢 WalkSpeed
+	if cfg.charParams then
+		return
+	end
 	local h = Core.hum()
 	if not h or (h.Health or 0) <= 0 then
 		return
@@ -48423,6 +48461,7 @@ function Core.quietWalkText()
 	local ct = Core.quietClientTxt or (on and "检查中" or "关")
 	return "静步不减速：" .. (on and "开" or "关") .. " · 目标走路速度 " .. targetTxt .. "（正常走路速度） · 当前 WalkSpeed " .. curTxt
 		.. " · 客户端潜行：" .. ct .. " · 已补潜行 " .. tostring(Core.stats.quietWalkSneak or 0) .. " 次"
+		.. ((on and Core.cfg.charParams) and " · 人物参数接管中（速度按角色页滑块）" or "")
 end
 
 -- ---------------------------------------------------------------------------
@@ -51871,6 +51910,9 @@ function Core.presetLoad(slot)
 	if Core.syncTools then
 		Core.syncTools()
 	end
+	if Core.syncCharParams then
+		Core.syncCharParams()
+	end
 	Core.log("方案 " .. tostring(slot) .. "：已读取（" .. tostring(n) .. " 项）")
 	return true, n
 end
@@ -52027,6 +52069,9 @@ function Core.cfgFromText(text)
 	end
 	if Core.syncTools then
 		Core.syncTools()
+	end
+	if Core.syncCharParams then
+		Core.syncCharParams()
 	end
 	Core.log("从文本导入设置：用了 " .. tostring(applied) .. " 项，跳过 " .. tostring(skipped) .. " 项")
 	return applied, skipped
@@ -55015,6 +55060,289 @@ function Core.resetTools()
 	return true
 end
 
+
+-- ---------------------------------------------------------------------------
+-- v1.3.55（合并版 v2.0.91）：人物参数（缝合自 5 个第三方脚本的本地玩家设置）
+--   来源：空云（速度 / 跳跃 / 血量 / 重力 / 视野）、皮（速度 / 跳跃循环、重力、视野、头部）、
+--         叶（速度 / 跳跃 / 重力 / 视野）、Xa（WalkSpeed / JumpPower / UseJumpPower / HipHeight /
+--         MaxSlopeAngle / FOV / Gravity / AutoJumpEnabled）
+--   选的：一个总开关 + 走路速度 / 跳跃力 / 重力 / 视野 / 身体高度 / 爬坡角度 6 个滑块 + 自动跳跃开关
+--   不要的：血量 / 血量上限（服务端权威，还会干扰低血提醒 / 低血停手）、无敌克隆 Humanoid、隐身、
+--           改所有玩家头部 / 攻击体积（动别人角色）、TranslateBy 快速跑步（和 WalkSpeed 重复且容易扯位置）、
+--           镜头缩放 / FPS（工具页已有）
+--   全部本地属性，可关掉并还原；不挂 tick，只在本机 RunService.Stepped 每帧写回
+-- ---------------------------------------------------------------------------
+Core.CHAR = {
+	conn = nil,
+	saved = setmetatable({}, { __mode = "k" }),
+	fovSaved = setmetatable({}, { __mode = "k" }),
+	gravitySaved = nil,
+}
+
+function Core._charMsg(msg)
+	Core.log("[角色] " .. tostring(msg))
+end
+
+function Core._charSaveHum(h)
+	local C = Core.CHAR
+	local snap = C.saved[h]
+	if snap then
+		return snap
+	end
+	snap = {
+		walkSpeed = h.WalkSpeed,
+		jumpPower = h.JumpPower,
+		useJumpPower = h.UseJumpPower,
+		hipHeight = h.HipHeight,
+		maxSlopeAngle = h.MaxSlopeAngle,
+		autoJump = h.AutoJumpEnabled,
+	}
+	C.saved[h] = snap
+	return snap
+end
+
+-- 把一个 Humanoid 调成 cfg 里的参数（只写和当前不一样的值；每帧最多各写一次）
+function Core._charApplyHum(h)
+	local cfg = Core.cfg
+	if not h or (tonumber(h.Health) or 0) <= 0 then
+		return false
+	end
+	Core._charSaveHum(h)
+	local w = tonumber(cfg.charWalkSpeed)
+	if w and h.WalkSpeed ~= w then
+		h.WalkSpeed = w
+	end
+	local jp = tonumber(cfg.charJumpPower)
+	if jp then
+		if h.UseJumpPower ~= true then
+			h.UseJumpPower = true
+		end
+		if h.JumpPower ~= jp then
+			h.JumpPower = jp
+		end
+	end
+	local hh = tonumber(cfg.charHipHeight)
+	if hh and h.HipHeight ~= hh then
+		h.HipHeight = hh
+	end
+	local ms = tonumber(cfg.charMaxSlope)
+	if ms and h.MaxSlopeAngle ~= ms then
+		h.MaxSlopeAngle = ms
+	end
+	local aj = cfg.charAutoJump == true
+	if h.AutoJumpEnabled ~= aj then
+		h.AutoJumpEnabled = aj
+	end
+	return true
+end
+
+function Core._charApplyWorld()
+	local cfg = Core.cfg
+	local C = Core.CHAR
+	local ws = workspace
+	if ws then
+		local g = tonumber(cfg.charGravity)
+		if g then
+			if C.gravitySaved == nil then
+				C.gravitySaved = tonumber(ws.Gravity) or 196.2
+			end
+			if tonumber(ws.Gravity) ~= g then
+				ws.Gravity = g
+			end
+		end
+		local cam = ws.CurrentCamera
+		local fov = tonumber(cfg.charFov)
+		if cam and fov then
+			if C.fovSaved[cam] == nil then
+				C.fovSaved[cam] = tonumber(cam.FieldOfView) or 70
+			end
+			if tonumber(cam.FieldOfView) ~= fov then
+				cam.FieldOfView = fov
+			end
+		end
+	end
+end
+
+-- 立刻套一次（开关打开 / 滑块改完 / 导入设置 / 每帧 Stepped 都走这里）
+function Core.applyCharParamsNow()
+	if not Core.cfg.charParams then
+		return false
+	end
+	Core._charApplyWorld()
+	local h = Core.hum()
+	if h then
+		pcall(Core._charApplyHum, h)
+	end
+	return true
+end
+
+-- Stepped 每帧：在客户端 SprintClient 的 RenderStepped 之后、物理之前写回 WalkSpeed 等
+function Core._charFrame()
+	if not Core.cfg.charParams then
+		return
+	end
+	Core.applyCharParamsNow()
+end
+
+-- 按当前 Humanoid / 相机 / 重力把原值还原（关掉 / 全部停下 / 恢复默认 / 窗口销毁共用）
+function Core._charRestoreAll()
+	local C = Core.CHAR
+	local ws = workspace
+	if C.conn then
+		local c = C.conn
+		C.conn = nil
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	local n = 0
+	for h, snap in pairs(C.saved) do
+		if snap then
+			local ok = pcall(function()
+				if snap.walkSpeed ~= nil then h.WalkSpeed = snap.walkSpeed end
+				if snap.jumpPower ~= nil then h.JumpPower = snap.jumpPower end
+				if snap.useJumpPower ~= nil then h.UseJumpPower = snap.useJumpPower end
+				if snap.hipHeight ~= nil then h.HipHeight = snap.hipHeight end
+				if snap.maxSlopeAngle ~= nil then h.MaxSlopeAngle = snap.maxSlopeAngle end
+				if snap.autoJump ~= nil then h.AutoJumpEnabled = snap.autoJump end
+			end)
+			if ok then
+				n = n + 1
+			end
+		end
+	end
+	C.saved = setmetatable({}, { __mode = "k" })
+	if C.gravitySaved ~= nil then
+		local g = C.gravitySaved
+		C.gravitySaved = nil
+		if ws then
+			pcall(function()
+				ws.Gravity = g
+			end)
+		end
+	end
+	for cam, fov in pairs(C.fovSaved) do
+		if cam and fov ~= nil then
+			pcall(function()
+				cam.FieldOfView = fov
+			end)
+		end
+	end
+	C.fovSaved = setmetatable({}, { __mode = "k" })
+	return n
+end
+
+-- 总开关：打开就立刻套用并接上 Stepped；关掉就断连接并还原所有改过的属性
+function Core.setCharParams(on)
+	local cfg = Core.cfg
+	local C = Core.CHAR
+	if on then
+		if cfg.charParams and C.conn then
+			return true
+		end
+		cfg.charParams = true
+		Core.stats.charParamToggles = (Core.stats.charParamToggles or 0) + 1
+		Core.applyCharParamsNow()
+		if not C.conn then
+			local ok, conn = pcall(function()
+				return RunService.Stepped:Connect(Core._charFrame)
+			end)
+			if not (ok and conn) then
+				cfg.charParams = false
+				Core._charRestoreAll()
+				Core._charMsg("人物参数：连接 RunService.Stepped 失败，已还原")
+				return false
+			end
+			C.conn = conn
+		end
+		Core._charMsg("人物参数：开（走路 " .. tostring(cfg.charWalkSpeed) .. " / 跳跃 " .. tostring(cfg.charJumpPower)
+			.. " / 重力 " .. tostring(cfg.charGravity) .. " / 视野 " .. tostring(cfg.charFov)
+			.. " / 身高 " .. tostring(cfg.charHipHeight) .. " / 爬坡 " .. tostring(cfg.charMaxSlope)
+			.. " / 自动跳 " .. (cfg.charAutoJump and "开" or "关") .. "）")
+		return true
+	end
+	cfg.charParams = false
+	local n = Core._charRestoreAll()
+	Core.stats.charParamRestores = (Core.stats.charParamRestores or 0) + 1
+	Core._charMsg("人物参数：关（已还原 " .. tostring(n) .. " 个角色的原值）")
+	return true
+end
+
+-- 滑块 / 自动跳跃改动后立刻套一次（总开关关着时只存配置，不动角色）
+function Core.refreshCharParams()
+	if Core.cfg.charParams then
+		Core.applyCharParamsNow()
+	end
+	return true
+end
+
+-- 全部停下 / 恢复默认 / 窗口销毁：关掉并还原；返回关了几项（0 / 1）
+function Core.stopCharParams(reason)
+	local cfg = Core.cfg
+	local C = Core.CHAR
+	local has = cfg.charParams or C.conn ~= nil or C.gravitySaved ~= nil or next(C.saved) ~= nil or next(C.fovSaved) ~= nil
+	if not has then
+		cfg.charParams = false
+		return 0
+	end
+	cfg.charParams = false
+	local n = Core._charRestoreAll()
+	Core.stats.charParamRestores = (Core.stats.charParamRestores or 0) + 1
+	if reason then
+		Core._charMsg(tostring(reason) .. "：人物参数已还原（" .. tostring(n) .. " 个角色）")
+	end
+	return 1
+end
+
+-- 外部改 cfg（恢复默认 / 读取方案 / 文本导入）后按 cfg 校准实际状态
+function Core.syncCharParams()
+	local cfg = Core.cfg
+	local C = Core.CHAR
+	local active = C.conn ~= nil or C.gravitySaved ~= nil or next(C.saved) ~= nil or next(C.fovSaved) ~= nil
+	if cfg.charParams == true then
+		if not active or not C.conn then
+			Core.setCharParams(true)
+		else
+			Core.applyCharParamsNow()
+		end
+	elseif active then
+		Core.stopCharParams(nil)
+	end
+	return true
+end
+
+-- 离线测试用：关掉并清掉所有快照
+function Core.resetCharParams()
+	Core.stopCharParams(nil)
+	local C = Core.CHAR
+	C.saved = setmetatable({}, { __mode = "k" })
+	C.fovSaved = setmetatable({}, { __mode = "k" })
+	C.gravitySaved = nil
+	if C.conn then
+		local c = C.conn
+		C.conn = nil
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	return true
+end
+
+function Core.charParamsText()
+	local cfg = Core.cfg
+	local h = Core.hum()
+	local cur = h and tonumber(h.WalkSpeed)
+	local curTxt = cur ~= nil and string.format("%.1f", cur) or "-"
+	return "人物参数：" .. (cfg.charParams and "开" or "关")
+		.. " · 走路 " .. tostring(cfg.charWalkSpeed) .. "（当前 " .. curTxt .. "）"
+		.. " · 跳跃力 " .. tostring(cfg.charJumpPower)
+		.. " · 重力 " .. tostring(cfg.charGravity)
+		.. " · 视野 " .. tostring(cfg.charFov)
+		.. " · 身高 " .. tostring(cfg.charHipHeight)
+		.. " · 爬坡 " .. tostring(cfg.charMaxSlope)
+		.. " · 自动跳 " .. (cfg.charAutoJump and "开" or "关")
+end
+
 -- 被 boot 注入：Core.notify = function(title, content) end
 Core.notify = nil
 Core.onLog = nil
@@ -55183,7 +55511,7 @@ local function buildUI(Core, WindUI)
 		return el
 	end
 
-	local function mkSlider(sec, key, title, desc, minV, maxV, step)
+	local function mkSlider(sec, key, title, desc, minV, maxV, step, onChange)
 		local rec
 		local el = sec:Slider({
 			Title = title,
@@ -55201,6 +55529,9 @@ local function buildUI(Core, WindUI)
 					cfg[key] = nv
 					if rec then
 						rec[4] = nv
+					end
+					if onChange then
+						onChange(nv)
 					end
 				end
 			end,
@@ -55371,6 +55702,9 @@ local function buildUI(Core, WindUI)
 		end
 		if UI.prTools then
 			refreshDesc(UI.prTools, "prTools", Core.toolsText())
+		end
+		if UI.prChar then
+			refreshDesc(UI.prChar, "prChar", Core.charParamsText())
 		end
 		-- v1.1.0：信息页的 8 个读数段落
 		if UI.infoCombat then
@@ -55570,6 +55904,9 @@ local function buildUI(Core, WindUI)
 			end
 			-- v2.0.90：工具页的 6 个被动开关也一起关掉并还原（夜视 / 远镜头 / FPS / 反挂机 / 秒开交互 / 玩家提示）
 			Core.stopTools("全部停下")
+			-- v2.0.91：角色页的人物参数也关掉并还原（走路 / 跳跃 / 重力 / 视野 / 身高 / 爬坡 / 自动跳）
+			Core.stopCharParams("全部停下")
+			cfg.charParams = false
 			Core.resetTimers()
 			UI.sync()
 			toast("全部停下", "所有自动开关都关了", "solar:siren-bold", 3)
@@ -57087,6 +57424,49 @@ local function buildUI(Core, WindUI)
 			local ok = Core.unlockFps(240)
 			toast(ok and "已设置帧率上限 240" or "没设置成", ok and "setfpscap(240)" or "当前执行器没有 setfpscap", "solar:speedometer-bold", 3)
 		end })
+	end
+
+	-- ====================================================================
+	-- v2.0.91 页签 18：角色（缝合 5 个第三方脚本的本地人物参数）
+	-- ====================================================================
+	do
+		local tab = Window:Tab({ Title = "角色", Icon = "solar:user-radius-bold", IconColor = C_TEAL, IconShape = "Square", Border = true })
+		local sec = tab:Section({ Title = "人物参数（源头：空云 / 皮 / 叶 / Xa 的本地玩家设置）", Desc = "一个总开关管这页：打开后下面 6 个滑块 + 自动跳跃才生效，关掉 / 全部停下 / 恢复默认 / 窗口销毁会把改过的 Humanoid、重力和相机视野还原；只改本机，不碰服务端" })
+		UI.prChar = sec:Paragraph({ Title = "人物参数状态", Desc = "正在读…" })
+		sec:Space()
+		UI.tgCharParams = mkToggle(sec, "charParams", "人物参数修改（总开关）", "打开后下面滑块立刻生效，并每帧压过客户端 SprintClient 写回走路速度；关掉还原原值。血量 / 无敌 / 隐身 / 改别人头部这些没搬：服务端不认，还会干扰低血提醒 / 低血停手", function(v)
+			Core.setCharParams(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		UI.slCharWalk = mkSlider(sec, "charWalkSpeed", "走路速度（WalkSpeed）", "0 ~ 500，默认 16；每帧在 SprintClient 之后写回；和「静步不减速」同开时静步让路、速度按这里的滑块", 0, 500, 1, function()
+			Core.refreshCharParams()
+		end)
+		sec:Space()
+		UI.slCharJump = mkSlider(sec, "charJumpPower", "跳跃力（JumpPower）", "0 ~ 500，默认 50；打开总开关时把 UseJumpPower 设成 true，关掉还原", 0, 500, 1, function()
+			Core.refreshCharParams()
+		end)
+		sec:Space()
+		UI.slCharGravity = mkSlider(sec, "charGravity", "重力（Gravity）", "0 ~ 500，默认 196.2；改本机 workspace.Gravity，只影响本机物理（落地 / 抛物线都会变），关掉还原", 0, 500, 0.1, function()
+			Core.refreshCharParams()
+		end)
+		sec:Space()
+		UI.slCharFov = mkSlider(sec, "charFov", "视野（FieldOfView）", "40 ~ 160 度，默认 70；每帧写回相机视野，关掉还原", 40, 160, 1, function()
+			Core.refreshCharParams()
+		end)
+		sec:Space()
+		UI.slCharHip = mkSlider(sec, "charHipHeight", "身体高度（HipHeight）", "0 ~ 20，默认 2；抬高 / 压低角色，可能浮空或卡进地板，关掉还原", 0, 20, 0.1, function()
+			Core.refreshCharParams()
+		end)
+		sec:Space()
+		UI.slCharSlope = mkSlider(sec, "charMaxSlope", "爬坡角度（MaxSlopeAngle）", "0 ~ 90 度，默认 89；调高能走更陡的坡 / 台阶，关掉还原", 0, 90, 1, function()
+			Core.refreshCharParams()
+		end)
+		sec:Space()
+		UI.tgCharAutoJump = mkToggle(sec, "charAutoJump", "自动跳跃（AutoJumpEnabled）", "打开总开关后把 Humanoid.AutoJumpEnabled 设成这个值（默认开），关掉总开关还原", function()
+			Core.refreshCharParams()
+			UI.refresh()
+		end)
 	end
 
 	-- v2.0.89：快捷键监听（穿墙·反检测 N / 踏空·反检测 H）；按键后刷新开关 + 弹 toast
@@ -62051,8 +62431,11 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.90（合并版） · 启动胶水
---   一个 WindUI 窗口装 22 个页签：助手 17 个（核心 v1.3.54）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.91（合并版） · 启动胶水
+--   一个 WindUI 窗口装 23 个页签：助手 18 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.91：acore v1.3.55 缝合 5 个第三方脚本里的本地人物参数——新增第 18 个「角色」页签（2 开关 + 6 滑块 + 1 状态段落）：
+--     总开关 + 走路速度 / 跳跃力 / 重力 / 视野 / 身体高度 / 爬坡角度 6 个滑块 + 自动跳跃开关；走路速度用 RunService.Stepped 每帧写回，和「静步不减速」同开时静步让路；
+--     每个 Humanoid 原值按弱键表保存、相机 FOV 原值按弱键表保存、重力单独保存；关掉 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁全部还原；dcore 保持 v1.0.24
 --   v2.0.90：acore v1.3.54 缝合 5 个第三方脚本里的通用小工具——新增第 17 个「工具」页签（6 开关 + 4 按钮 + 1 状态段落）：
 --     反挂机（Idled 模拟点击 + 可选禁用旧回调）/ 全亮夜视（Lighting 全亮+去雾+无阴影，可还原）/ 超远镜头（2000）/ 秒开交互（Prompt HoldDuration 归 0，可还原）/
 --     FPS 显示（CoreGui 小字）/ 玩家进出提示（日志+toast）/ 记录当前位置 / 传回记录点 / 重新加入当前服务器 / 解锁帧率（setfpscap 240）；
@@ -62119,7 +62502,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.90"
+local MERGED_VERSION = "2.0.91"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -62306,6 +62689,10 @@ local function main()
 			if type(ACore) == "table" and type(ACore.stopTools) == "function" then
 				pcall(ACore.stopTools, "窗口销毁")
 			end
+			-- v2.0.91：角色页人物参数也一起还原（Humanoid / 重力 / 视野）
+			if type(ACore) == "table" and type(ACore.stopCharParams) == "function" then
+				pcall(ACore.stopCharParams, "窗口销毁")
+			end
 			if type(ACore) == "table" and type(ACore.stopTruckCargo) == "function" then
 				pcall(ACore.stopTruckCargo, "窗口销毁")
 			end
@@ -62325,6 +62712,7 @@ local function main()
 				ACore.cfg.quickPrompt = false
 				ACore.cfg.showFps = false
 				ACore.cfg.playerNotify = false
+				ACore.cfg.charParams = false
 			end
 			if type(AUI) == "table" then
 				AUI.destroyed = true
@@ -62338,7 +62726,7 @@ local function main()
 	pcall(ACore.log, "犯罪模拟器助手+绘制 v" .. MERGED_VERSION .. " 已加载（助手 v" .. ACore.VERSION .. " + 绘制 v" .. DCore.VERSION .. "）")
 	notify(
 		"犯罪模拟器助手+绘制 v" .. MERGED_VERSION,
-		"已加载 · 22 个页签：助手 17 个 + 绘制 5 个（绘制在最后 5 个页签）",
+		"已加载 · 23 个页签：助手 18 个 + 绘制 5 个（绘制在最后 5 个页签）",
 		"solar:layers-minimalistic-bold",
 		4
 	)
