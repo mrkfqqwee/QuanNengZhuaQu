@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.93  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.94  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.93，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.94，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,15 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.93 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.94 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.94（修配置批量改动后的运行态 bug + 4 个输入框补默认值；核心 1.3.55 → 1.3.56，绘制核心仍 1.0.24）
+    1) 4 个输入框 paintSkin / titleId / giftKey / giftName 补进 Core.cfg 默认值（空串）：以前不在默认表里，恢复默认清不掉、预设保存后读不回来、文本导出后再导入会被当未知 key 跳过
+    2) 新增 Core.runtimeFlagSnapshot / syncRuntimeState：恢复默认 / 读取方案 / 文本导入改完 cfg 后按前后差异同步运行态——静步不减速 / 无限冲刺条 / 飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 自动潜行 / 不惊动警察 / 不被房客发现 / 自动屏息 / 自动丢车里 / 自动装车卖货 / 自动交互 / 自动搬石头 / 狂暴 / 子弹追踪 / 近战超大范围；关掉时还原连接 / 属性 / 潜行 / 能量 / 物品，修掉「恢复默认后无限冲刺 EnergyUntil 还留着 / 静步 / 自动丢车里 / 移动类残留」的问题
+    3) resetCfg 先拍运行期开关快照，恢复默认后统一停掉并还原；presetLoad / cfgFromText 改完调 syncRuntimeState（不再只同步工具 / 人物参数）
+    4) setQuietWalk 加可选第二参 skipSneak（批量同步时由 syncRuntimeState 统一发一次 Sneak，不重复发）
+    5) boot 窗口销毁补发潜行 / 屏息关闭并清掉 autoSneak / noPolice / noWitness / quietWalk / autoBreath / autoCarDrop / autoStoneGlass / rageBot / bulletTrack / meleeFar 的开关标记
+    6) mock_windui / 测试版本断言改 2.0.94 / 1.3.56；test_acore 新增 T117（默认值 / 恢复默认 / 预设 / 文本导入的运行态同步 + 输入框默认值）；test_built_helper 新增 B76（界面恢复默认按钮停掉无限冲刺 / 静步 / 自动潜行 / 自动丢车里，清空 4 个输入框，读取预设后飞行 / 无限冲刺生效）
   v2.0.93（修 bug：UI 重排后的错位空档 / 失效图标 / 跨页提示；功能 / 控件 / 绑定不动，核心仍 1.3.55 / 1.0.24）
     1) 修复 21 处 tab:Space() 挂错页签：重排后分区分散到多个页签，原代码仍把段间空档加到 tab 主目标上，导致「商店与升级」中间堆出一串空档、「拾取与搬运」「挂机与循环」「任务与玩法」等页首 / 页尾多出空白；改成前一个分区自己的 :Space()
     2) 修复 19 个 WindUI 本地图标库没有的图标名（aui 18 + dui 1）：user-radius-bold / sword-bold / car-bold / axe-bold / brush-bold / gift-card-bold / gun-bold / hand-palm-bold / helicopter-bold / pins-bold / replay-bold / shield-bolt-bold / sleigh-bold / speedometer-bold / terminal-square-bold / arrow-up-bold-double / door-bold / fast-forward-bold；全部换成离线内置图标库真有的名字（user-rounded-bold / target-bold / bus-bold / sledgehammer-bold / palette-bold / gift-bold / stop-bold / rocket-bold / map-point-bold / restart-bold / snowflake-bold / playback-speed-bold / code-square-bold / double-alt-arrow-up-bold / logout-bold）
@@ -41348,10 +41355,19 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.56（合并版 v2.0.94）：修配置批量改动后的运行态 / 默认值 bug——
+--   1) 4 个界面输入框 paintSkin / titleId / giftKey / giftName 补进 Core.cfg 默认值（空串）：以前不在默认表里，
+--      「恢复默认设置」清不掉、预设保存了但读不回来、文本导出后再导入会被当未知 key 跳过
+--   2) 新增 Core.syncRuntimeState(old)：恢复默认 / 读取方案 / 文本导入这类「直接改 cfg」的路径，按改动前后差异
+--      同步运行态：静步不减速 / 无限冲刺条 / 飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 自动潜行 / 不惊动警察 /
+--      不被房客发现 / 自动屏息 / 自动丢车里 / 自动装车卖货 / 自动交互 / 自动搬石头 / 狂暴 / 子弹追踪 / 近战超大范围；
+--      关掉时把连接、属性、潜行、能量、物品、自动驾驶等一并还原，不再出现「开关显示关了但效果还在」
+--   3) resetCfg 先停掉正在跑的 state 再恢复默认值；presetLoad / cfgFromText 改完调 syncRuntimeState
+--   4) setQuietWalk 加可选第二参 skipSneak（批量同步时由 syncRuntimeState 统一发一次 Sneak）
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.55"
+Core.VERSION = "1.3.56"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -41511,6 +41527,8 @@ Core.cfg = {
 
 	-- ===== v1.2.0 新增：杂项 / 导入 =====
 	elfKey = "", furnitureId = "", prImport = "",
+	-- v2.0.94 补默认：界面里 4 个输入框以前不在默认表里（恢复默认不清、预设不读回、文本导入被跳过）
+	paintSkin = "", titleId = "", giftKey = "", giftName = "",
 
 	-- ===== v2.0.90 新增：工具（纯本地 / 事件驱动，不进 tick）=====
 	antiAfk = false,
@@ -47870,17 +47888,101 @@ function Core.dumpCfg()
 	return #keys
 end
 
+-- v2.0.94：批量改 cfg 后同步运行态（恢复默认 / 读取方案 / 文本导入共用）
+--   old 是改动前的开关快照（只放下面这些会碰运行期的 key）；按「变了才动」避免无谓发包 / 开关连接
+Core.syncRuntimeState = function(old)
+	old = old or {}
+	local cfg = Core.cfg
+	local order = Core.SNEAK_HOLD_ORDER or { "autoSneak", "noPolice", "noWitness", "quietWalk" }
+	local oldAnySneak = (old.autoSneak == true) or (old.noPolice == true) or (old.noWitness == true) or (old.quietWalk == true)
+	local oldNonQuiet = (old.autoSneak == true) or (old.noPolice == true) or (old.noWitness == true)
+	-- 静步不减速：开关 / 断 Stepped / 推/退客户端潜行；Sneak 包留给下面统一发
+	if (old.quietWalk == true) ~= (cfg.quietWalk == true) then
+		Core.setQuietWalk(cfg.quietWalk == true, true)
+	end
+	-- 其余会挂连接 / 改属性 / 改状态的功能：变了才调对应 set / stop
+	local setters = {
+		infSprint = function(on) Core.setInfSprint(on) end,
+		fly = function(on) Core.setFly(on) end,
+		noClip = function(on) Core.setNoClip(on) end,
+		stealthClip = function(on) Core.setStealthClip(on) end,
+		airWalk = function(on) Core.setAirWalk(on) end,
+		autoCarDrop = function(on) if on then Core.setAutoCarDrop(true) else Core.stopCarDrop() end end,
+		autoTruckCargo = function(on) if on then Core.setAutoTruckCargo(true) else Core.stopTruckCargo("关") end end,
+		autoPrompt = function(on)
+			if on then
+				Core.cfg.autoPrompt = true
+				Core._autoPrompt.lastWhy = "等下一轮扫描"
+				Core.log("自动交互：开")
+			else
+				Core.stopAutoPrompt("关")
+			end
+		end,
+		autoStoneGlass = function(on) if on then Core.setAutoStone(true) else Core.stopAutoStone("已关闭") end end,
+		rageBot = function(on) if on then Core.setRageBot(true) else Core.stopRageBot("已关闭") end end,
+		bulletTrack = function(on) if on then Core.setBulletTrack(true) else Core.stopBulletTrack("已关闭") end end,
+		meleeFar = function(on) if on then Core.setMeleeFar(true) else Core.stopMeleeFar("已关闭") end end,
+	}
+	for k, fn in pairs(setters) do
+		if (old[k] == true) ~= (cfg[k] == true) then
+			fn(cfg[k] == true)
+		end
+	end
+	if (old.autoBreath == true) ~= (cfg.autoBreath == true) then
+		Core.setAutoBreath(cfg.autoBreath == true)
+	end
+	-- 潜行保持：统一发一次（切到静步 / 从静步切走都不重复发）
+	local newAnySneak = (cfg.autoSneak == true) or (cfg.noPolice == true) or (cfg.noWitness == true) or (cfg.quietWalk == true)
+	local switchQuietToOther = (old.quietWalk == true) and (cfg.quietWalk ~= true) and (not oldNonQuiet) and newAnySneak
+	if newAnySneak and ((oldAnySneak ~= true) or switchQuietToOther) then
+		for i = 1, #order do
+			if cfg[order[i]] == true then
+				Core.holdSneakFor(order[i])
+				break
+			end
+		end
+	elseif oldAnySneak and not newAnySneak then
+		Core.releaseSneakHold()
+	end
+	-- 工具 / 人物参数照旧由各自 sync 校准
+	if Core.syncTools then
+		Core.syncTools()
+	end
+	if Core.syncCharParams then
+		Core.syncCharParams()
+	end
+	return true
+end
+
+-- 给调用方拍一份运行期开关快照（只拍会碰连接 / 属性 / 状态的那几个 key）
+Core.runtimeFlagSnapshot = function()
+	local t = {}
+	local cfg = Core.cfg
+	for _, k in ipairs({ "quietWalk", "infSprint", "fly", "noClip", "stealthClip", "airWalk",
+		"autoSneak", "noPolice", "noWitness", "autoBreath", "autoCarDrop", "autoTruckCargo",
+		"autoPrompt", "autoStoneGlass", "rageBot", "bulletTrack", "meleeFar" }) do
+		t[k] = cfg[k] == true
+	end
+	return t
+end
+
 function Core.resetCfg()
 	-- v2.0.90：新增工具开关会改 Lighting / 相机缩放 / 连接，先按关闭路径还原，再恢复默认值
+	-- v2.0.94：先拍运行期开关快照，恢复默认后再统一停掉 / 还原（静步 / 冲刺 / 移动 / 自动丢车里等）
+	local old = Core.runtimeFlagSnapshot()
 	if Core.stopCharParams then
 		Core.stopCharParams("恢复默认")
 	end
 	if Core.stopTools then
 		Core.stopTools("恢复默认")
 	end
+	if Core._killMate and Core._killMate.active then
+		Core.stopKillMate("恢复默认")
+	end
 	for k, v in pairs(Core.DEFAULT_CFG) do
 		Core.cfg[k] = v
 	end
+	Core.syncRuntimeState(old)
 	Core.log("设置已恢复默认")
 	return true
 end
@@ -48431,7 +48533,8 @@ function Core.stopQuietWalk()
 end
 
 -- 开关：打开时接上 Stepped、立刻算目标速度、让客户端进入潜行；关掉时断连接、退出潜行（没有别的自动潜行时发 Sneak(false)）
-function Core.setQuietWalk(on)
+-- v2.0.94：skipSneak=true 时批量同步用，不在这里发 Sneak(true/false)，由 Core.syncRuntimeState 统一发一次
+function Core.setQuietWalk(on, skipSneak)
 	on = on == true
 	local cfg = Core.cfg
 	cfg.quietWalk = on
@@ -48444,7 +48547,7 @@ function Core.setQuietWalk(on)
 		else
 			Core.quietClientTxt = "没找到"
 			-- v1.3.34：别的潜行保持功能已经开着时不重复发 Sneak(true)（已有别的持有者发过 / tick 会补）
-			if not Core.otherSneakHold("quietWalk") and Core.attr("Sneak") ~= true and Core.attr("Sneaking") ~= true then
+			if skipSneak ~= true and not Core.otherSneakHold("quietWalk") and Core.attr("Sneak") ~= true and Core.attr("Sneaking") ~= true then
 				if Core.fire("Sneak", true) then
 					Core.stats.quietWalkSneak = (Core.stats.quietWalkSneak or 0) + 1
 				end
@@ -48463,7 +48566,9 @@ function Core.setQuietWalk(on)
 			end
 		end
 		-- v1.3.34：四个会保持潜行的功能共用一个释放口，别的还开着就不发 Sneak(false)
-		Core.releaseSneakHold()
+		if skipSneak ~= true then
+			Core.releaseSneakHold()
+		end
 		Core.quietClientTxt = "关"
 		Core.log("静步不减速：关")
 	end
@@ -51920,6 +52025,7 @@ function Core.presetLoad(slot)
 		Core.log("方案 " .. tostring(slot) .. "：还没保存过")
 		return false
 	end
+	local old = Core.runtimeFlagSnapshot()
 	local n = 0
 	for k, v in pairs(p) do
 		if Core.DEFAULT_CFG[k] ~= nil then
@@ -51927,12 +52033,7 @@ function Core.presetLoad(slot)
 			n = n + 1
 		end
 	end
-	if Core.syncTools then
-		Core.syncTools()
-	end
-	if Core.syncCharParams then
-		Core.syncCharParams()
-	end
+	Core.syncRuntimeState(old)
 	Core.log("方案 " .. tostring(slot) .. "：已读取（" .. tostring(n) .. " 项）")
 	return true, n
 end
@@ -52057,6 +52158,7 @@ end
 
 function Core.cfgFromText(text)
 	text = tostring(text or "")
+	local old = Core.runtimeFlagSnapshot()
 	local applied, skipped = 0, 0
 	for line in (text .. "\n"):gmatch("([^;\r\n]*)[;\r\n]+") do
 		if line:match("%S") then
@@ -52087,12 +52189,7 @@ function Core.cfgFromText(text)
 			end
 		end
 	end
-	if Core.syncTools then
-		Core.syncTools()
-	end
-	if Core.syncCharParams then
-		Core.syncCharParams()
-	end
+	Core.syncRuntimeState(old)
 	Core.log("从文本导入设置：用了 " .. tostring(applied) .. " 项，跳过 " .. tostring(skipped) .. " 项")
 	return applied, skipped
 end
@@ -55377,6 +55474,7 @@ Core.onLog = nil
 --   （整轮包 1 个 pcall，出错也把快照关掉，错误照原样往上抛）
 -- v2.0.13（合并版）：UI.sync 收尾：bind 记录不再存 getter 闭包，直接存 cfg 表 + key（开关带 bool 标记），
 --   syncPass 循环里直接查表（整轮仍 1 个 pcall），syncSlow 兜底改走共享的 bindVal
+-- v2.0.94（合并版）：界面本身不动，随 acore v1.3.56 修 4 个输入框默认值 / 恢复默认 / 预设 / 文本导入的运行态同步；窗口销毁补发潜行 / 屏息关闭
 -- v2.0.93（合并版）：修 UI 重排后的空档 / 失效图标（换成本地 WindUI 图标库真有的名字）+ 跨页提示
 -- v2.0.92（合并版）：界面重排——原 18 个助手页签按用途收拢成 12 个，控件 / 功能 / 默认值一个没少，只换挂载页签；常用页加「功能地图」段落
 -- v2.0.47（合并版）：UI.sync 绑定记录再瘦身：开关 / 其它各放一个数组，记录改 [1]=元素 / [2]=配置表 / [3]=key / [4]=上次值，
@@ -62411,8 +62509,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.93（合并版） · 启动胶水
+-- 犯罪模拟器助手+绘制 v2.0.94（合并版） · 启动胶水
 --   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.94：acore v1.3.56 修配置批量改动后的运行态 bug——4 个输入框补默认值（恢复默认 / 预设 / 文本导入都认）；恢复默认 / 读取方案 / 文本导入按改动前后差异同步静步 / 冲刺 / 移动 / 自动潜行 / 自动丢车里 / 自动交互等运行态；窗口销毁也补发潜行 / 屏息关闭并清掉全部开关标记；dcore 保持 v1.0.24
 --   v2.0.93：修 UI 重排后的 bug——21 处段间空档挂错页签、19 个 WindUI 内置图标库没有的图标名换成本地真有的、导出设置 toast 的旧页签名；功能 / 控件不变；dcore 保持 v1.0.24
 --   v2.0.92：界面重排——原 18 个助手页签按用途收拢成 12 个（常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置），控件一个没少，只换挂载分类；常用页新增「功能地图」段落，把每个页签放什么一眼写清；dcore 保持 v1.0.24
 --   v2.0.91：acore v1.3.55 缝合 5 个第三方脚本里的本地人物参数——新增第 18 个「角色」页签（2 开关 + 6 滑块 + 1 状态段落）：
@@ -62484,7 +62583,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.93"
+local MERGED_VERSION = "2.0.94"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -62682,6 +62781,10 @@ local function main()
 				pcall(ACore.stopAutoPrompt, "窗口销毁")
 			end
 			if type(ACore) == "table" and ACore.cfg then
+				-- v2.0.94：先把潜行保持 / 屏息状态记下来，清完开关标记后统一发关闭，避免关窗后角色还在潜行 / 屏息
+				local wasQuiet = ACore.cfg.quietWalk == true
+				local hadSneak = ACore.cfg.autoSneak == true or ACore.cfg.noPolice == true or ACore.cfg.noWitness == true or wasQuiet
+				local hadBreath = ACore.cfg.autoBreath == true
 				ACore.cfg.fly = false
 				ACore.cfg.noClip = false
 				ACore.cfg.stealthClip = false
@@ -62695,6 +62798,26 @@ local function main()
 				ACore.cfg.showFps = false
 				ACore.cfg.playerNotify = false
 				ACore.cfg.charParams = false
+				ACore.cfg.autoSneak = false
+				ACore.cfg.noPolice = false
+				ACore.cfg.noWitness = false
+				ACore.cfg.quietWalk = false
+				ACore.cfg.autoBreath = false
+				ACore.cfg.autoCarDrop = false
+				ACore.cfg.autoStoneGlass = false
+				ACore.cfg.rageBot = false
+				ACore.cfg.bulletTrack = false
+				ACore.cfg.meleeFar = false
+				if hadSneak then
+					if wasQuiet and type(ACore.setQuietWalk) == "function" then
+						pcall(ACore.setQuietWalk, false)
+					elseif type(ACore.releaseSneakHold) == "function" then
+						pcall(ACore.releaseSneakHold)
+					end
+				end
+				if hadBreath and type(ACore.setAutoBreath) == "function" then
+					pcall(ACore.setAutoBreath, false)
+				end
 			end
 			if type(AUI) == "table" then
 				AUI.destroyed = true
