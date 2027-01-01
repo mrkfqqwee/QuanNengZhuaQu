@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.125  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.126  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.86（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.87（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.86 和 1.0.24），
-      外层合并版号 v2.0.125，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.87 和 1.0.24），
+      外层合并版号 v2.0.126，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.86 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.87 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.125 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.126 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.126（修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已在保持）才设 cfg=true，否则回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会回滚这三个开关；核心 1.3.86 → 1.3.87，aui 未动，dcore 保持 1.0.24）
   v2.0.125（修超远镜头写 CameraMaxZoomDistance 后不读回：静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true，关掉还原写不进也写已还原并丢快照；现在开关都写后读回，开失败回 cfg=false 并尽量还原原值、确认回到原值才清 zoomSaved，关还原失败保留 zoomSaved 等下次重试；核心 1.3.85 → 1.3.86，aui 未动，dcore 保持 1.0.24）
   v2.0.124（修秒开交互 / FPS 显示 Connect 静默返回 nil 时仍设 cfg 开 / 写开日志 / 返回 true：ok 且 conn 才算接上，接不上回 cfg=false、FPS 销毁界面清字段、写连接失败日志并返回 false；核心 1.3.84 → 1.3.85，aui 未动，dcore 保持 1.0.24）
   v2.0.123（修全亮夜视五个 Lighting 属性写不进时仍设 cfg 开 / 写开日志 / 返回 true：逐个写后读回确认，任一失败就还原原值、清快照、cfg=false、写「开失败」日志并返回 false；核心 1.3.83 → 1.3.84，aui 未动，dcore 保持 1.0.24）
@@ -41145,6 +41146,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.126（合并版）：修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设成 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已经在保持）才设 cfg=true，发不出去回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会把这三个开关回滚成 false
 -- v2.0.125（合并版）：修超远镜头写本机 CameraMaxZoomDistance 后不读回、关掉还原也不读回，属性静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true 或仍写已还原；现在开和关都写入后读回确认，开失败回 cfg=false 并尽量还原原值（确认回到原值才清 zoomSaved）、写开失败日志返回 false，关还原失败保留 zoomSaved 等下次重试、写关失败日志返回 false
 -- v2.0.124（合并版）：修秒开交互 / FPS 显示连接事件时只判 pcall 是否报错、不判 Connect 有没有真的返回连接对象，Connect 静默返回 nil 也设 cfg 开、写开日志、返回 true（FPS 还会留下建好的界面但没有每帧回调）；现在 ok 且 conn 才算接上，接不上回 cfg=false / 清界面 / 写连接失败日志并返回 false
 -- v2.0.123（合并版）：修全亮夜视五个 Lighting 属性写入用 pcall 但完全不看结果，写不进也设 cfg.nightVision=true、日志写「开（全亮 + 去雾 + 无阴影）」并返回 true；现在逐个写后读回确认，任一失败就还原原值、清快照、cfg=false、写「开失败（Lighting 属性写不进）」并返回 false
@@ -41533,7 +41535,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.86"
+Core.VERSION = "1.3.87"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -48309,10 +48311,28 @@ Core.syncRuntimeState = function(old)
 	-- 潜行保持：统一发一次（开→开 / 从静步切到别的保持都不重复发；v1.3.63 静步关掉时别的保持还在就不按掉客户端潜行，不用再补发 Sneak(true)）
 	local newAnySneak = (cfg.autoSneak == true) or (cfg.noPolice == true) or (cfg.noWitness == true) or (cfg.quietWalk == true)
 	if newAnySneak and oldAnySneak ~= true then
+		local guardKey = nil
 		for i = 1, #order do
 			if cfg[order[i]] == true then
-				Core.holdSneakFor(order[i])
+				guardKey = order[i]
 				break
+			end
+		end
+		if guardKey then
+			local okHold = Core.holdSneakFor(guardKey)
+			-- v1.3.87：读取配置 / 文本导入把依赖 Sneak 远程的三个开关带开时，Sneak(true) 发不出去就全部回滚成 false
+			if not okHold and guardKey ~= "quietWalk" then
+				local rolled = 0
+				for i = 1, #order do
+					local k = order[i]
+					if k ~= "quietWalk" and cfg[k] == true then
+						cfg[k] = false
+						rolled = rolled + 1
+					end
+				end
+				if rolled > 0 then
+					Core.log("读取配置：潜行保持开失败（Sneak 发不出去），已自动关 " .. tostring(rolled) .. " 项")
+				end
 			end
 		end
 	elseif oldAnySneak and not newAnySneak then
@@ -50092,40 +50112,39 @@ function Core.releaseSneakHold()
 	return ok, "released"
 end
 
-function Core.setAutoSneak(on)
+-- v1.3.87：三个潜行保持开关统一走这里——只有 Sneak(true) 真的发出去（或别的功能已经在保持）才把 cfg 设开；
+-- 发不出去就保持 cfg=false、写开失败日志并返回 false, "sneak_failed"，不再界面显示开但潜行没发出去
+function Core._applySneakHold(key, on, label)
 	on = on == true
-	Core.cfg.autoSneak = on
+	local cfg = Core.cfg
 	if on then
-		if Core.otherSneakHold("autoSneak") then
+		if Core.otherSneakHold(key) then
+			cfg[key] = true
 			return true, "shared"
 		end
-		return Core.holdSneakFor("autoSneak")
+		local ok, why = Core.holdSneakFor(key)
+		if not ok then
+			cfg[key] = false
+			Core.log(label .. "：开失败（Sneak 发不出去），已自动关")
+			return false, "sneak_failed"
+		end
+		cfg[key] = true
+		return true, why
 	end
+	cfg[key] = false
 	return Core.releaseSneakHold()
+end
+
+function Core.setAutoSneak(on)
+	return Core._applySneakHold("autoSneak", on, "自动潜行")
 end
 
 function Core.setNoPolice(on)
-	on = on == true
-	Core.cfg.noPolice = on
-	if on then
-		if Core.otherSneakHold("noPolice") then
-			return true, "shared"
-		end
-		return Core.holdSneakFor("noPolice")
-	end
-	return Core.releaseSneakHold()
+	return Core._applySneakHold("noPolice", on, "不惊动警察")
 end
 
 function Core.setNoWitness(on)
-	on = on == true
-	Core.cfg.noWitness = on
-	if on then
-		if Core.otherSneakHold("noWitness") then
-			return true, "shared"
-		end
-		return Core.holdSneakFor("noWitness")
-	end
-	return Core.releaseSneakHold()
+	return Core._applySneakHold("noWitness", on, "不被房客发现")
 end
 
 -- v1.3.62：开失败（没有 Breathing 远程 / FireServer 抛错）时把 cfg 拉回 false，界面开关下一轮同步回关，不再显示开着却没发出去
@@ -63307,8 +63326,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.125（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.86）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.126（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.87）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.126：acore v1.3.87 修自动潜行 / 不惊动警察 / 不被房客发现打开时先把 cfg 设成 true 再发 Sneak(true)，远程发不出去也留下 cfg=true、界面显示开；现在只有 Sneak(true) 真的发出去（或别的功能已经在保持）才设 cfg=true，发不出去回 cfg=false、写开失败日志并返回 false, "sneak_failed"；读取配置 / 文本导入时 Sneak(true) 发不出去也会把这三个开关回滚成 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.125：acore v1.3.86 修超远镜头写 CameraMaxZoomDistance 后不读回，属性静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true，关掉还原写不进也仍写已还原并丢快照；现在开和关都写后读回，开失败回 cfg=false 并尽量还原原值（确认回到原值才清 zoomSaved）、写开失败日志返回 false，关还原失败保留 zoomSaved 等下次重试、写关失败日志返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.124：acore v1.3.85 修秒开交互 / FPS 显示连接事件时只判 pcall 是否报错、不判 Connect 有没有真的返回连接对象，Connect 静默返回 nil 也设 cfg 开、写开日志、返回 true（FPS 还会留下建好的界面但没有每帧回调）；现在 ok 且 conn 才算接上，接不上回 cfg=false、FPS 销毁界面清字段、写连接失败日志并返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.123：acore v1.3.84 修全亮夜视五个 Lighting 属性（Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows）写入全用 pcall 吞掉错误、不看有没有生效，写不进也设 cfg.nightVision=true、写「开（全亮 + 去雾 + 无阴影）」日志并返回 true；现在逐个写后读回确认，任一写失败 / 读回不对就还原原值、清 T.lightingSaved、cfg.nightVision=false、写「开失败（Lighting 属性写不进）」并返回 false；aui 未动；dcore 保持 v1.0.24
@@ -63412,7 +63432,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.125"
+local MERGED_VERSION = "2.0.126"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
