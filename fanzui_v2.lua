@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.133  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.134  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.94（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.95（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.94 和 1.0.24），
-      外层合并版号 v2.0.133，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.95 和 1.0.24），
+      外层合并版号 v2.0.134，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.94 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.95 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.133 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.134 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
   v2.0.133（修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回：写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」，本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，界面开关回弹，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制清 cfg.infSprint、失败时 toast 说明无限冲刺条还开着；核心 1.3.93 → 1.3.94，dcore 保持 1.0.24）
   v2.0.132（修四个潜行保持关最后一个时 Sneak(false) 发不出去仍留下 cfg=false、界面显示关、角色还潜着却没法再关；用 T.sneakKeys 记每个功能上次真正开着的状态并兼容界面先写 cfg，关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 和客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写日志；核心 1.3.92 → 1.3.93，aui 全部停下与 boot 窗口销毁各改一小段，dcore 保持 1.0.24）
   v2.0.131（修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；核心 1.3.91 → 1.3.92，aui 未动，dcore 保持 1.0.24）
@@ -41153,6 +41154,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.134（合并版）：修人物参数写属性 / 还原属性都不读回，属性写不进（属性抛错 / 静默失败 / 被夹成别的值）时还设 cfg 开、写开日志、返回 true，关掉还原写不进也清掉 Humanoid / 重力 / 视野原值快照、写「已还原」并返回 true，界面显示关但角色仍被改且没法再重试；现在开和每帧写回都写后读回确认，开失败自动还原回 cfg=false、写开失败日志并返回 false，还原逐个属性读回确认，失败保留对应快照 / cfg 保持 true / 不断 Stepped、写关失败日志并返回 false，下次关 / 全部停下 / 恢复默认 / 关窗 / 同步还能重试；aui 全部停下不再强制清 cfg.charParams，失败 toast 说明人物参数还开着
 -- v2.0.133（合并版）：修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回，写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」；此时本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也再没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、界面开关回弹成开、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制把 cfg.infSprint 清 false，失败时 toast 说明无限冲刺条还开着
 -- v2.0.132（合并版）：修四个潜行保持（自动潜行 / 不惊动警察 / 不被房客发现 / 静步不减速）关最后一个时 Sneak(false) 发不出去也留下 cfg=false、开关显示关、角色还潜着却没法再关；现在用 T.sneakKeys 记每个功能上次真正开着的状态（兼容界面先写 cfg），关失败恢复 cfg=true 并写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败接回 Stepped 与客户端潜行；全部停下改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败也恢复旧保持并写日志
 -- v2.0.131（合并版）：修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg，关失败保持原 cfg（开着就还是 true）、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发
@@ -41549,7 +41551,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.94"
+Core.VERSION = "1.3.95"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -56272,37 +56274,101 @@ function Core._charSaveHum(h)
 	return snap
 end
 
--- 把一个 Humanoid 调成 cfg 里的参数（只写和当前不一样的值；每帧最多各写一次）
-function Core._charApplyHum(h)
-	local cfg = Core.cfg
-	if not h or (tonumber(h.Health) or 0) <= 0 then
+-- v1.3.95：人物参数写属性改成写后读回确认；开失败自动还原关闭，关还原不进保留原值快照、cfg 保持开着可重试
+function Core._charValEq(actual, expected)
+	if expected == nil then
+		return actual == nil
+	end
+	if type(expected) == "number" then
+		local n = tonumber(actual)
+		return n ~= nil and n == expected
+	end
+	return actual == expected
+end
+
+function Core._charGet(obj, key)
+	if not obj then
+		return nil, false
+	end
+	local ok, v = pcall(function() return obj[key] end)
+	if not ok then
+		return nil, false
+	end
+	return v, true
+end
+
+-- 写一个属性并读回确认：写入抛错但读回已等于目标也算成功，静默写不进 / 被夹成别的值算失败
+function Core._charApplyField(obj, key, val)
+	local cur, ok = Core._charGet(obj, key)
+	if not ok then
 		return false
 	end
-	Core._charSaveHum(h)
+	if Core._charValEq(cur, val) then
+		return true
+	end
+	pcall(function() obj[key] = val end)
+	local after, ok2 = Core._charGet(obj, key)
+	return ok2 and Core._charValEq(after, val)
+end
+
+-- 还原一个属性并读回确认；属性本来就已经是原值（哪怕写调用失败）也算还原成功
+function Core._charWriteVerify(obj, key, val)
+	if not obj then
+		return false
+	end
+	pcall(function() obj[key] = val end)
+	local ok, cur = pcall(function() return obj[key] end)
+	if not ok then
+		return false
+	end
+	return Core._charValEq(cur, val)
+end
+
+-- 把一个 Humanoid 调成 cfg 里的参数（只写和当前不一样的值；写后读回；返回 ok, 失败说明）
+function Core._charApplyHum(h)
+	local cfg = Core.cfg
+	if not h then
+		return true
+	end
+	local hp, okHp = Core._charGet(h, "Health")
+	if not okHp then
+		return false, "角色属性读取失败"
+	end
+	if (tonumber(hp) or 0) <= 0 then
+		return true
+	end
+	local okSave = pcall(Core._charSaveHum, h)
+	if not okSave then
+		return false, "角色原值保存失败"
+	end
+	local fails = {}
 	local w = tonumber(cfg.charWalkSpeed)
-	if w and h.WalkSpeed ~= w then
-		h.WalkSpeed = w
+	if w and not Core._charApplyField(h, "WalkSpeed", w) then
+		fails[#fails + 1] = "走路速度"
 	end
 	local jp = tonumber(cfg.charJumpPower)
 	if jp then
-		if h.UseJumpPower ~= true then
-			h.UseJumpPower = true
+		if not Core._charApplyField(h, "UseJumpPower", true) then
+			fails[#fails + 1] = "起跳模式"
 		end
-		if h.JumpPower ~= jp then
-			h.JumpPower = jp
+		if not Core._charApplyField(h, "JumpPower", jp) then
+			fails[#fails + 1] = "跳跃力"
 		end
 	end
 	local hh = tonumber(cfg.charHipHeight)
-	if hh and h.HipHeight ~= hh then
-		h.HipHeight = hh
+	if hh and not Core._charApplyField(h, "HipHeight", hh) then
+		fails[#fails + 1] = "身体高度"
 	end
 	local ms = tonumber(cfg.charMaxSlope)
-	if ms and h.MaxSlopeAngle ~= ms then
-		h.MaxSlopeAngle = ms
+	if ms and not Core._charApplyField(h, "MaxSlopeAngle", ms) then
+		fails[#fails + 1] = "爬坡角度"
 	end
 	local aj = cfg.charAutoJump == true
-	if h.AutoJumpEnabled ~= aj then
-		h.AutoJumpEnabled = aj
+	if not Core._charApplyField(h, "AutoJumpEnabled", aj) then
+		fails[#fails + 1] = "自动跳跃"
+	end
+	if #fails > 0 then
+		return false, "角色 " .. table.concat(fails, "/")
 	end
 	return true
 end
@@ -56311,38 +56377,70 @@ function Core._charApplyWorld()
 	local cfg = Core.cfg
 	local C = Core.CHAR
 	local ws = workspace
+	local fails = {}
 	if ws then
 		local g = tonumber(cfg.charGravity)
 		if g then
-			if C.gravitySaved == nil then
-				C.gravitySaved = tonumber(ws.Gravity) or 196.2
-			end
-			if tonumber(ws.Gravity) ~= g then
-				ws.Gravity = g
+			local curG, okG = Core._charGet(ws, "Gravity")
+			if not okG then
+				fails[#fails + 1] = "重力读取失败"
+			else
+				if C.gravitySaved == nil then
+					C.gravitySaved = tonumber(curG) or 196.2
+				end
+				if not Core._charApplyField(ws, "Gravity", g) then
+					fails[#fails + 1] = "重力"
+				end
 			end
 		end
 		local cam = ws.CurrentCamera
 		local fov = tonumber(cfg.charFov)
 		if cam and fov then
-			if C.fovSaved[cam] == nil then
-				C.fovSaved[cam] = tonumber(cam.FieldOfView) or 70
-			end
-			if tonumber(cam.FieldOfView) ~= fov then
-				cam.FieldOfView = fov
+			local curF, okF = Core._charGet(cam, "FieldOfView")
+			if not okF then
+				fails[#fails + 1] = "视野读取失败"
+			else
+				if C.fovSaved[cam] == nil then
+					C.fovSaved[cam] = tonumber(curF) or 70
+				end
+				if not Core._charApplyField(cam, "FieldOfView", fov) then
+					fails[#fails + 1] = "视野"
+				end
 			end
 		end
 	end
+	if #fails > 0 then
+		return false, table.concat(fails, "/")
+	end
+	return true
 end
 
 -- 立刻套一次（开关打开 / 滑块改完 / 导入设置 / 每帧 Stepped 都走这里）
+-- 返回 ok, 失败说明；没角色 / 角色已死不当作失败（等重生再套）
 function Core.applyCharParamsNow()
 	if not Core.cfg.charParams then
 		return false
 	end
-	Core._charApplyWorld()
-	local h = Core.hum()
-	if h then
-		pcall(Core._charApplyHum, h)
+	local fails = {}
+	local okW, worldOk, worldFail = pcall(Core._charApplyWorld)
+	if not okW then
+		fails[#fails + 1] = "重力/视野写入异常"
+	elseif worldOk == false then
+		fails[#fails + 1] = tostring(worldFail or "重力/视野")
+	end
+	local okHum, h = pcall(Core.hum)
+	if not okHum then
+		fails[#fails + 1] = "角色读取失败"
+	elseif h then
+		local okCall, humOk, humFail = pcall(Core._charApplyHum, h)
+		if not okCall then
+			fails[#fails + 1] = "角色属性写入异常"
+		elseif humOk == false then
+			fails[#fails + 1] = tostring(humFail or "角色属性")
+		end
+	end
+	if #fails > 0 then
+		return false, table.concat(fails, "；")
 	end
 	return true
 end
@@ -56355,10 +56453,8 @@ function Core._charFrame()
 	Core.applyCharParamsNow()
 end
 
--- 按当前 Humanoid / 相机 / 重力把原值还原（关掉 / 全部停下 / 恢复默认 / 窗口销毁共用）
-function Core._charRestoreAll()
+function Core._charDisconnect()
 	local C = Core.CHAR
-	local ws = workspace
 	if C.conn then
 		local c = C.conn
 		C.conn = nil
@@ -56366,41 +56462,63 @@ function Core._charRestoreAll()
 			c:Disconnect()
 		end)
 	end
+end
+
+-- 按当前 Humanoid / 相机 / 重力把原值还原（关掉 / 全部停下 / 恢复默认 / 窗口销毁共用）
+-- 每个属性写后读回确认；还原失败的保留对应快照等下次重试，不提前断 Stepped
+-- 返回 已完整还原的角色数, 是否全部还原, 失败说明
+function Core._charRestoreAll()
+	local C = Core.CHAR
+	local ws = workspace
 	local n = 0
+	local failHum = 0
 	for h, snap in pairs(C.saved) do
 		if snap then
-			local ok = pcall(function()
-				if snap.walkSpeed ~= nil then h.WalkSpeed = snap.walkSpeed end
-				if snap.jumpPower ~= nil then h.JumpPower = snap.jumpPower end
-				if snap.useJumpPower ~= nil then h.UseJumpPower = snap.useJumpPower end
-				if snap.hipHeight ~= nil then h.HipHeight = snap.hipHeight end
-				if snap.maxSlopeAngle ~= nil then h.MaxSlopeAngle = snap.maxSlopeAngle end
-				if snap.autoJump ~= nil then h.AutoJumpEnabled = snap.autoJump end
-			end)
-			if ok then
+			local all = true
+			if snap.walkSpeed ~= nil and not Core._charWriteVerify(h, "WalkSpeed", snap.walkSpeed) then all = false end
+			if snap.jumpPower ~= nil and not Core._charWriteVerify(h, "JumpPower", snap.jumpPower) then all = false end
+			if snap.useJumpPower ~= nil and not Core._charWriteVerify(h, "UseJumpPower", snap.useJumpPower) then all = false end
+			if snap.hipHeight ~= nil and not Core._charWriteVerify(h, "HipHeight", snap.hipHeight) then all = false end
+			if snap.maxSlopeAngle ~= nil and not Core._charWriteVerify(h, "MaxSlopeAngle", snap.maxSlopeAngle) then all = false end
+			if snap.autoJump ~= nil and not Core._charWriteVerify(h, "AutoJumpEnabled", snap.autoJump) then all = false end
+			if all then
 				n = n + 1
+				C.saved[h] = nil
+			else
+				failHum = failHum + 1
 			end
 		end
 	end
-	C.saved = setmetatable({}, { __mode = "k" })
+	local failGrav = false
 	if C.gravitySaved ~= nil then
 		local g = C.gravitySaved
-		C.gravitySaved = nil
-		if ws then
-			pcall(function()
-				ws.Gravity = g
-			end)
+		if ws and Core._charWriteVerify(ws, "Gravity", g) then
+			C.gravitySaved = nil
+		else
+			failGrav = true
 		end
 	end
-	for cam, fov in pairs(C.fovSaved) do
-		if cam and fov ~= nil then
-			pcall(function()
-				cam.FieldOfView = fov
-			end)
+	local failFov = 0
+	if next(C.fovSaved) ~= nil then
+		local keep = setmetatable({}, { __mode = "k" })
+		for cam, fov in pairs(C.fovSaved) do
+			if cam and fov ~= nil then
+				if Core._charWriteVerify(cam, "FieldOfView", fov) then
+					-- 还原成功，丢掉快照
+				else
+					failFov = failFov + 1
+					keep[cam] = fov
+				end
+			end
 		end
+		C.fovSaved = keep
 	end
-	C.fovSaved = setmetatable({}, { __mode = "k" })
-	return n
+	local parts = {}
+	if failHum > 0 then parts[#parts + 1] = "角色属性 " .. tostring(failHum) .. " 个" end
+	if failGrav then parts[#parts + 1] = "重力" end
+	if failFov > 0 then parts[#parts + 1] = "视野 " .. tostring(failFov) .. " 个" end
+	local ok = #parts == 0
+	return n, ok, table.concat(parts, "、")
 end
 
 -- 总开关：打开就立刻套用并接上 Stepped；关掉就断连接并还原所有改过的属性
@@ -56412,20 +56530,38 @@ function Core.setCharParams(on)
 			return true
 		end
 		cfg.charParams = true
-		Core.stats.charParamToggles = (Core.stats.charParamToggles or 0) + 1
-		Core.applyCharParamsNow()
+		local applied, failText = Core.applyCharParamsNow()
+		if not applied then
+			local _, okBack, failBack = Core._charRestoreAll()
+			if okBack then
+				cfg.charParams = false
+				Core._charMsg("人物参数：开失败（" .. tostring(failText) .. " 写不进），已还原关闭")
+			else
+				cfg.charParams = true
+				Core._charMsg("人物参数：开失败（" .. tostring(failText) .. " 写不进），自动还原也失败（"
+					.. tostring(failBack) .. " 还原写不进，原值先留着）")
+			end
+			return false
+		end
 		if not C.conn then
 			local ok, conn = pcall(function()
 				return RunService.Stepped:Connect(Core._charFrame)
 			end)
 			if not (ok and conn) then
-				cfg.charParams = false
-				Core._charRestoreAll()
-				Core._charMsg("人物参数：连接 RunService.Stepped 失败，已还原")
+				local _, okBack, failBack = Core._charRestoreAll()
+				if okBack then
+					cfg.charParams = false
+					Core._charMsg("人物参数：连接 RunService.Stepped 失败，已还原")
+				else
+					cfg.charParams = true
+					Core._charMsg("人物参数：连接 RunService.Stepped 失败，自动还原也失败（"
+						.. tostring(failBack) .. " 还原写不进，原值先留着）")
+				end
 				return false
 			end
 			C.conn = conn
 		end
+		Core.stats.charParamToggles = (Core.stats.charParamToggles or 0) + 1
 		Core._charMsg("人物参数：开（走路 " .. tostring(cfg.charWalkSpeed) .. " / 跳跃 " .. tostring(cfg.charJumpPower)
 			.. " / 重力 " .. tostring(cfg.charGravity) .. " / 视野 " .. tostring(cfg.charFov)
 			.. " / 身高 " .. tostring(cfg.charHipHeight) .. " / 爬坡 " .. tostring(cfg.charMaxSlope)
@@ -56433,7 +56569,13 @@ function Core.setCharParams(on)
 		return true
 	end
 	cfg.charParams = false
-	local n = Core._charRestoreAll()
+	local n, ok, failText = Core._charRestoreAll()
+	if not ok then
+		cfg.charParams = true
+		Core._charMsg("人物参数：关失败（" .. tostring(failText) .. " 还原写不进，原值先留着）")
+		return false
+	end
+	Core._charDisconnect()
 	Core.stats.charParamRestores = (Core.stats.charParamRestores or 0) + 1
 	Core._charMsg("人物参数：关（已还原 " .. tostring(n) .. " 个角色的原值）")
 	return true
@@ -56442,7 +56584,7 @@ end
 -- 滑块 / 自动跳跃改动后立刻套一次（总开关关着时只存配置，不动角色）
 function Core.refreshCharParams()
 	if Core.cfg.charParams then
-		Core.applyCharParamsNow()
+		return Core.applyCharParamsNow()
 	end
 	return true
 end
@@ -56457,7 +56599,14 @@ function Core.stopCharParams(reason)
 		return 0
 	end
 	cfg.charParams = false
-	local n = Core._charRestoreAll()
+	local n, ok, failText = Core._charRestoreAll()
+	if not ok then
+		cfg.charParams = true
+		local prefix = reason and (tostring(reason) .. "：") or ""
+		Core._charMsg(prefix .. "人物参数关失败（" .. tostring(failText) .. " 还原写不进，原值先留着）")
+		return 0
+	end
+	Core._charDisconnect()
 	Core.stats.charParamRestores = (Core.stats.charParamRestores or 0) + 1
 	if reason then
 		Core._charMsg(tostring(reason) .. "：人物参数已还原（" .. tostring(n) .. " 个角色）")
@@ -56489,13 +56638,7 @@ function Core.resetCharParams()
 	C.saved = setmetatable({}, { __mode = "k" })
 	C.fovSaved = setmetatable({}, { __mode = "k" })
 	C.gravitySaved = nil
-	if C.conn then
-		local c = C.conn
-		C.conn = nil
-		pcall(function()
-			c:Disconnect()
-		end)
-	end
+	Core._charDisconnect()
 	return true
 end
 
@@ -57092,8 +57235,8 @@ local function buildUI(Core, WindUI)
 			-- v2.0.90：工具页的 6 个被动开关也一起关掉并还原（夜视 / 远镜头 / FPS / 反挂机 / 秒开交互 / 玩家提示）
 			Core.stopTools("全部停下")
 			-- v2.0.91：角色页的人物参数也关掉并还原（走路 / 跳跃 / 重力 / 视野 / 身高 / 爬坡 / 自动跳）
+			-- v2.0.134：不再强制把 cfg.charParams 清 false；还原写不进时核心保持开着，留给下次 / 全部停下重试
 			Core.stopCharParams("全部停下")
-			cfg.charParams = false
 			Core.resetTimers()
 			UI.sync()
 			-- v2.0.132：潜行保持最后一个关失败时核心会恢复成开着，toast 不能还说「都关了」
@@ -57107,6 +57250,9 @@ local function buildUI(Core, WindUI)
 			end
 			if cfg.infSprint == true then
 				leftParts[#leftParts + 1] = "无限冲刺条"
+			end
+			if cfg.charParams == true then
+				leftParts[#leftParts + 1] = "人物参数"
 			end
 			if #leftParts > 0 then
 				toast("全部停下", "其余已关；" .. table.concat(leftParts, "、") .. " 没关掉还开着（看日志）", "solar:siren-bold", 4)
@@ -63633,8 +63779,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.133（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.94）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.134（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.95）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.134：acore v1.3.95 修人物参数写属性 / 还原属性都不读回，属性写不进（抛错 / 静默失败 / 被夹成别的值）也设 cfg 开、写开日志、返回 true，关掉还原写不进也清掉 Humanoid / 重力 / 视野原值快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开和每帧写回都写后读回确认，开失败自动还原关闭、写开失败日志并返回 false；还原逐个属性读回确认，失败保留对应快照、cfg 保持 true、不断 Stepped、写关失败日志并返回 false，下次关 / 全部停下 / 恢复默认 / 关窗 / 同步还能重试；aui 全部停下不再强制清 cfg.charParams，失败 toast 说明人物参数还开着；dcore 保持 v1.0.24
 --   v2.0.133：acore v1.3.94 修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回，写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」，界面开关回弹，下次关 / 全部停下 / 关窗还能重试；aui 全部停下不再强制把 cfg.infSprint 清 false，失败时 toast 说明无限冲刺条还开着；dcore 保持 v1.0.24
 --   v2.0.132：acore v1.3.93 修四个潜行保持（自动潜行 / 不惊动警察 / 不被房客发现 / 静步不减速）关最后一个时 Sneak(false) 发不出去也留下 cfg=false、开关显示关、角色还潜着却没法再关；现在用 T.sneakKeys 记每个功能上次真正开着的状态（兼容界面先写 cfg），关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 与客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写「读取配置：潜行保持关失败…」日志；aui 全部停下、boot 窗口销毁各改一小段；dcore 保持 v1.0.24
 --   v2.0.131：acore v1.3.92 修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；aui 未动；dcore 保持 v1.0.24
@@ -63746,7 +63893,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.133"
+local MERGED_VERSION = "2.0.134"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
