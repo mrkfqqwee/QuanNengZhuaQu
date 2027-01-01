@@ -1,4 +1,5 @@
 name: update-fanzui-v2123
+# retry 2
 
 on:
   push:
