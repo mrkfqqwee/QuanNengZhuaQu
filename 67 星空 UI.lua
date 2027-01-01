@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.41
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.42
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.41"
+Config.VERSION = "1.0.42"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -396,10 +396,11 @@ function Util.captureFade(root, perf)
 	end
 	-- v1.0.36：基准透明度已经是 1 的属性（恒定全透明）无论 alpha 怎么变都还是 1，
 	-- 不再放进 store.base → applyFade 每帧不再给这些属性写 pcall/赋值；整个对象所有属性都是 1 时连对象一起剔除
-	local store = { list = {}, base = {} }
+	local store = { list = {}, base = {}, entries = {} }
 	local collected = {}
 	collectGui(root, collected)
 	local kept = {}
+	local keptEntries = {}
 	local keptCount = 0
 	local staticSkips = 0
 	local constProps = 0
@@ -452,14 +453,31 @@ function Util.captureFade(root, perf)
 			end
 		end
 		if keptProps > 0 then
+			-- v1.0.42：采集时预计算 1-基准 的增量与属性数，热路径每帧不再重复 1-base 与 clamp
+			if entry.stroke ~= nil then
+				entry.dStroke = 1 - entry.stroke
+			end
+			if entry.bg ~= nil then
+				entry.dBg = 1 - entry.bg
+			end
+			if entry.img ~= nil then
+				entry.dImg = 1 - entry.img
+			end
+			if entry.txt ~= nil then
+				entry.dTxt = 1 - entry.txt
+			end
+			entry.count = keptProps
 			store.base[o] = entry
 			keptCount = keptCount + 1
 			kept[keptCount] = o
+			-- v1.0.42：扁平的「对象+条目」数组，applyFade 顺序遍历，不再每对象做一次哈希查表
+			keptEntries[keptCount] = { obj = o, e = entry }
 		else
 			staticSkips = staticSkips + 1
 		end
 	end
 	store.list = kept
+	store.entries = keptEntries
 	if perf then
 		perf.captured = perf.captured + keptCount
 		perf.staticSkips = (perf.staticSkips or 0) + staticSkips
@@ -468,21 +486,26 @@ function Util.captureFade(root, perf)
 	return store
 end
 
--- v1.0.30：applyFade 属性写入改用模块级固定函数，每帧不再为每个属性新建 pcall 闭包
-local function writeStrokeAlpha(obj, v)
-	obj.Transparency = v
-end
-
-local function writeBgAlpha(obj, v)
-	obj.BackgroundTransparency = v
-end
-
-local function writeImgAlpha(obj, v)
-	obj.ImageTransparency = v
-end
-
-local function writeTxtAlpha(obj, v)
-	obj.TextTransparency = v
+-- v1.0.42：applyFade 热路径批量化 —— 每个对象只进一次 pcall，在一个固定函数里写完它的 1~3 个属性。
+-- 旧版每个对象每个属性各调一次 pcall，并在每帧重复 clamp / (1-base)；现在基准增量已在 captureFade 预计算，
+-- 且 base∈[0,1)、alpha∈[0,1] 时 base + (1-base)*alpha 必然落在 [0,1]，无需每属性 clamp。
+local function writeFadeEntry(o, e, alpha)
+	local s = e.stroke
+	if s ~= nil then
+		o.Transparency = s + e.dStroke * alpha
+	end
+	local b = e.bg
+	if b ~= nil then
+		o.BackgroundTransparency = b + e.dBg * alpha
+	end
+	local im = e.img
+	if im ~= nil then
+		o.ImageTransparency = im + e.dImg * alpha
+	end
+	local tx = e.txt
+	if tx ~= nil then
+		o.TextTransparency = tx + e.dTxt * alpha
+	end
 end
 
 function Util.applyFade(store, alpha, perf)
@@ -504,32 +527,36 @@ function Util.applyFade(store, alpha, perf)
 	end
 	store._lastAlpha = alpha
 	local writes = 0
-	local list = store.list
-	local base = store.base
-	for i = 1, #list do
-		local o = list[i]
-		local e = base[o]
-		if e then
-			if e.stroke ~= nil then
-				pcall(writeStrokeAlpha, o, clamp(e.stroke + (1 - e.stroke) * alpha, 0, 1))
-				writes = writes + 1
-			end
-			if e.bg ~= nil then
-				pcall(writeBgAlpha, o, clamp(e.bg + (1 - e.bg) * alpha, 0, 1))
-				writes = writes + 1
-			end
-			if e.img ~= nil then
-				pcall(writeImgAlpha, o, clamp(e.img + (1 - e.img) * alpha, 0, 1))
-				writes = writes + 1
-			end
-			if e.txt ~= nil then
-				pcall(writeTxtAlpha, o, clamp(e.txt + (1 - e.txt) * alpha, 0, 1))
-				writes = writes + 1
+	local entries = store.entries
+	if not entries then
+		-- 兼容理论上的旧格式 store（无 entries 数组）：现场按 list/base 顺序重建一次
+		entries = {}
+		local list = store.list
+		local base = store.base
+		for i = 1, #list do
+			local o = list[i]
+			local e = base[o]
+			if e then
+				entries[#entries + 1] = { obj = o, e = e }
 			end
 		end
+		store.entries = entries
+	end
+	local pcalls = 0
+	local props = 0
+	for i = 1, #entries do
+		local rec = entries[i]
+		local e = rec.e
+		pcall(writeFadeEntry, rec.obj, e, alpha)
+		local n = e.count or 1
+		pcalls = pcalls + 1
+		props = props + n
+		writes = writes + n
 	end
 	if perf then
 		perf.writes = perf.writes + writes
+		perf.pcalls = (perf.pcalls or 0) + pcalls
+		perf.batchedProps = (perf.batchedProps or 0) + props
 	end
 	return writes
 end
@@ -4678,7 +4705,8 @@ function Runtime.new(opts)
 		-- v1.0.31：captures=captureFade 调用次数，captured=累计采集的可淡出对象数
 		-- v1.0.34：skips=同一透明度仓 alpha 与上次相同而整仓跳过的次数
 		-- v1.0.36：staticSkips=基准全为 1 而整个对象不纳入淡出仓的数量，constProps=基准恒为 1 而不纳入写入的属性槽数
-		fade = { calls = 0, writes = 0, captures = 0, captured = 0, skips = 0, staticSkips = 0, constProps = 0 },
+		-- v1.0.42：pcalls=applyFade 批量 pcall 次数（每对象 1 次），batchedProps=这些批量 pcall 内写出的属性总数（应与 writes 增量一致）
+		fade = { calls = 0, writes = 0, captures = 0, captured = 0, skips = 0, staticSkips = 0, constProps = 0, pcalls = 0, batchedProps = 0 },
 		-- v1.0.32：关键帧插值计数（calls=采样总次数，reuseCalls=原地写入次数，allocs=兼容包装新建表次数）
 		sample = { calls = 0, reuseCalls = 0, allocs = 0 },
 	}
@@ -7977,7 +8005,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.41",
+	version = "1.0.42",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
