@@ -1,23 +1,23 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.89  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.90  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.53（231 种功能，16 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.54（241 种功能，17 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.53 和 1.0.24），
-      外层合并版号 v2.0.89，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.54 和 1.0.24），
+      外层合并版号 v2.0.90，只负责「一个窗口 + 两套循环一起开」。
 
-  页签顺序（21 个）：
-    1-16  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项
-    17-21 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
+  页签顺序（22 个）：
+    1-17  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项 / 工具
+    18-22 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.53 / v1.0.24）分别来自两套界面。
-        助手 16 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.54 / v1.0.24）分别来自两套界面。
+        助手 17 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
   运行时怎么串的（看 boot.lua）：
@@ -30,8 +30,18 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.89 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.90 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.90（acore v1.3.54 缝合 5 个第三方脚本里的通用小工具；aui 新增第 17 个「工具」页签：6 开关 + 4 按钮 + 1 状态段落；dcore 保持 1.0.24）
+    1) 反挂机（antiAfk）：监听 LocalPlayer.Idled，VirtualUser 模拟点击；有 getconnections 且连接带 Disable+Enable 时先禁用旧 Idled 回调，关掉恢复
+    2) 全亮夜视（nightVision）：保存并改 Lighting 的 Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows；关掉 / 恢复默认 / 全部停下 / 窗口销毁还原
+    3) 超远镜头（farZoom）：保存并改 CameraMaxZoomDistance=2000；关掉还原
+    4) 秒开交互（quickPrompt）：ProximityPromptService.PromptButtonHoldBegan 把当前提示 HoldDuration 临时归 0，关掉按弱键表还原
+    5) FPS 显示（showFps）：CoreGui 小字 TextLabel + RenderStepped 每 0.5 秒算帧率；关掉销毁
+    6) 玩家进出提示（playerNotify）：Players.PlayerAdded / PlayerRemoving 写日志 + toast
+    7) 手动按钮：记录当前位置 / 传回记录点 / 重新加入当前服务器（TeleportService）/ 解锁帧率（setfpscap 240）
+    8) 全部事件驱动不挂 tick；Core.stopTools / syncTools / resetTools；resetCfg / presetLoad / cfgFromText 会同步工具状态；relationText 独立被动补 6 项
+    9) 说明：5 个第三方脚本大多是跨游戏 hub / 外链 loadstring，专属本游戏的远程逻辑为空；只搬通用、可还原、低干扰的小工具，穿墙 / 无限跳 / 子弹追踪 / 范围 / ESP 等已有更强实现不重复搬
   v2.0.89（acore v1.3.53 新增「穿墙·反检测」「踏空·反检测（空中连跳）」两个开关 + 快捷键；aui 加 2 个开关 + 2 个快捷键输入框；dcore 保持 1.0.24）
     1) acore.lua v1.3.53：cfg 新增 stealthClip / stealthClipKey="N" / airWalk / airWalkKey="H"；Core.MOVE 新增快捷键与两套运行期状态
     2) 穿墙·反检测：不写 CanCollide / WalkSpeed / PlatformStand / 不建 BodyMover；沿水平 MoveDirection 1.8 格射线碰到墙后，从前方 4.2 格反向射线算墙远面；墙远面 + 0.4 格缓冲 ≤ 3.6 格才把 HumanoidRootPart 挪过去，CD 按距离 / 28 格每秒（接近跑步速度）；墙太厚 / 没射线 / 没移动不动；和原版穿墙同开时原版接管
@@ -40986,7 +40996,7 @@ __CSM_WINDUI_SRC = nil
 local __CSM = {}
 
 -- ============================================================================
--- 第一部分：助手核心 + 助手界面（16 个页签）
+-- 第一部分：助手核心 + 助手界面（17 个页签）
 -- ============================================================================
 do
 -- ============================================================================
@@ -41139,6 +41149,17 @@ do
 --      包裹且开了开包/连招开包 → OpenPackage；饮料且开了喝饮料/连招喝 → DrinkEnergy；能入库 → Hotbar Stash；否则 → LootRelease；0.5 秒一次
 --   3) 暂停状态一致：狂暴攻击被 killMate / autoStone 压住或低血停手、子弹追踪低血停手时，active / wait / camAim 一并归零并写原因，不再显示过期的「运行中 / 锁定中 / 已跟头」
 --   4) relationText 手部位在接管中明确标「主接管位「X」接管中，手部位功能先暂停」；独立被动补全自动买子弹 / 补工具 / 补护甲 / 买背包 / 买黑客 / 补扎带 / 刷卡 / 卖矿币 / 开抢 / 跳中城 / 抢劫商店 / 解锁中城；不新增开关 / 滑块 / 段落
+-- v1.3.54（合并版 v2.0.90）：缝合 5 个第三方脚本里的通用小工具（新增「工具」页签：6 开关 + 4 按钮 + 1 状态段落）——
+--   1) 反挂机（cfg.antiAfk）：监听 LocalPlayer.Idled，模拟 VirtualUser 点击（有 getconnections 且连接带 Disable+Enable 时先禁用旧的 Idled 回调，关掉恢复）
+--   2) 全亮夜视（cfg.nightVision）：保存并改 Lighting 的 Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows；关掉 / 恢复默认 / 全部停下 / 窗口销毁还原
+--   3) 超远镜头（cfg.farZoom）：保存并改 CameraMaxZoomDistance=2000；关掉还原
+--   4) 秒开交互（cfg.quickPrompt）：ProximityPromptService.PromptButtonHoldBegan 时把当前提示 HoldDuration 临时归 0，关掉按弱键表还原
+--   5) FPS 显示（cfg.showFps）：CoreGui 小字 TextLabel + RenderStepped 每 0.5 秒算一次帧率；关掉销毁
+--   6) 玩家进出提示（cfg.playerNotify）：Players.PlayerAdded / PlayerRemoving 写日志 + toast
+--   7) 手动按钮：记录当前位置 / 传回记录点（Core.TOOLS.savedPos）/ 重新加入当前服务器（TeleportService）/ 解锁帧率（setfpscap 240）
+--   8) 全部本地 / 事件驱动，不挂 tick；Core.stopTools / Core.syncTools / Core.resetTools；resetCfg / presetLoad / cfgFromText 会同步工具状态
+--   说明：这 5 个第三方脚本大多是跨游戏 hub / 外链 loadstring，专属本游戏的远程逻辑为空；只搬了通用、可还原、低干扰的小工具，
+--   穿墙 / 无限跳 / 子弹追踪 / 范围攻击 / 自动攻击 / 自动互动 / ESP 等已有更强实现，不重复搬
 -- v1.3.53（合并版 v2.0.89）：新增「穿墙 · 反检测」和「踏空 · 反检测（空中连跳）」，两个都带快捷键（默认 N / H，可在界面改）——
 --   1) 穿墙·反检测（cfg.stealthClip）：不写 CanCollide / WalkSpeed / PlatformStand / 不建 BodyMover；只在沿 Humanoid.MoveDirection 移动且 1.8 格内射到墙时，
 --      用 workspace:Raycast 近面 + 从前方 6 格反打远面算墙厚，把 HumanoidRootPart 按小步挪到墙背面 0.4 格处（每步 ≤3.6 格、按 28 格/秒算冷却，接近游戏跑步速度）；
@@ -41294,7 +41315,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.53"
+Core.VERSION = "1.3.54"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -41454,6 +41475,14 @@ Core.cfg = {
 
 	-- ===== v1.2.0 新增：杂项 / 导入 =====
 	elfKey = "", furnitureId = "", prImport = "",
+
+	-- ===== v2.0.90 新增：工具（纯本地 / 事件驱动，不进 tick）=====
+	antiAfk = false,
+	nightVision = false,
+	farZoom = false,
+	quickPrompt = false,
+	showFps = false,
+	playerNotify = false,
 }
 
 -- 默认值快照（「恢复默认设置」按钮用）
@@ -41532,6 +41561,14 @@ Core.stats = {
 	bulletShots = 0,
 	-- v1.3.29
 	meleeFarHits = 0,
+	-- v1.3.54 工具
+	antiAfkHits = 0,
+	quickPromptHits = 0,
+	toolRecords = 0,
+	toolReturns = 0,
+	toolRejoins = 0,
+	toolFpsCaps = 0,
+	playerJoinNotices = 0,
 }
 
 -- ---------------------------------------------------------------------------
@@ -46509,6 +46546,12 @@ function Core.relationText()
 	if cfg.autoSkipMidtown then indOn[#indOn + 1] = "自动跳中城冷却" end
 	if cfg.autoHeistShop then indOn[#indOn + 1] = "抢劫商店自动买" end
 	if cfg.autoUnlockMidtown then indOn[#indOn + 1] = "自动解锁中城" end
+	if cfg.antiAfk then indOn[#indOn + 1] = "反挂机" end
+	if cfg.nightVision then indOn[#indOn + 1] = "全亮夜视" end
+	if cfg.farZoom then indOn[#indOn + 1] = "超远镜头" end
+	if cfg.quickPrompt then indOn[#indOn + 1] = "秒开交互" end
+	if cfg.showFps then indOn[#indOn + 1] = "FPS 显示" end
+	if cfg.playerNotify then indOn[#indOn + 1] = "玩家进出提示" end
 	local buyNote = ""
 	if cfg.autoBuy or cfg.ammoBuy or cfg.autoTools or cfg.autoArmor or cfg.autoBag or cfg.autoHacker or cfg.autoZipTies or cfg.autoConsumables then
 		buyNote = "（自动购买同一件 5 秒内只买一次，别的自动购买让路）"
@@ -47777,6 +47820,10 @@ function Core.dumpCfg()
 end
 
 function Core.resetCfg()
+	-- v2.0.90：新增工具开关会改 Lighting / 相机缩放 / 连接，先按关闭路径还原，再恢复默认值
+	if Core.stopTools then
+		Core.stopTools("恢复默认")
+	end
 	for k, v in pairs(Core.DEFAULT_CFG) do
 		Core.cfg[k] = v
 	end
@@ -51821,6 +51868,9 @@ function Core.presetLoad(slot)
 			n = n + 1
 		end
 	end
+	if Core.syncTools then
+		Core.syncTools()
+	end
 	Core.log("方案 " .. tostring(slot) .. "：已读取（" .. tostring(n) .. " 项）")
 	return true, n
 end
@@ -51974,6 +52024,9 @@ function Core.cfgFromText(text)
 				skipped = skipped + 1
 			end
 		end
+	end
+	if Core.syncTools then
+		Core.syncTools()
 	end
 	Core.log("从文本导入设置：用了 " .. tostring(applied) .. " 项，跳过 " .. tostring(skipped) .. " 项")
 	return applied, skipped
@@ -54304,6 +54357,664 @@ function Core.envCheckLog()
 	return true
 end
 
+-- ---------------------------------------------------------------------------
+-- v1.3.54（合并版 v2.0.90）：工具（缝合自第三方脚本的通用小工具）
+--   来源：Xa全源（反挂机 / 全亮去雾无阴影 / 远镜头 / 记录 CFrame / 重进 / FPS / setfpscap / 玩家提示）、
+--         空云 / 皮 / 叶（反挂机、秒开交互思路、记录点、重进、全亮）
+--   全部事件驱动 / 手动触发，不挂 tick；任何改动都可关闭并还原
+-- ---------------------------------------------------------------------------
+local LIGHT_PROPS = { "Ambient", "OutdoorAmbient", "Brightness", "FogEnd", "GlobalShadows" }
+
+Core.TOOLS = {
+	savedPos = nil,
+	savedName = nil,
+	idleConn = nil,
+	idleDisabled = nil,
+	lightingSaved = nil,
+	zoomSaved = nil,
+	quickConn = nil,
+	promptHold = setmetatable({}, { __mode = "k" }),
+	fps = { gui = nil, label = nil, conn = nil, frames = 0, time = 0, value = 0 },
+	joinConn = nil,
+	leaveConn = nil,
+}
+
+local function toolsMsg(msg)
+	Core.log("[工具] " .. tostring(msg))
+end
+
+-- 反挂机：LocalPlayer.Idled 触发时模拟一次 VirtualUser 点击（空云 / 叶 的做法）
+function Core.antiAfkFire()
+	Core.stats.antiAfkHits = (Core.stats.antiAfkHits or 0) + 1
+	local okVu, vu = pcall(function() return game:GetService("VirtualUser") end)
+	local ctl = nil
+	if okVu and vu then
+		local okCap, cap = pcall(function() return vu:CaptureController() end)
+		if okCap and cap then
+			ctl = cap
+		else
+			ctl = vu
+		end
+	end
+	local cam = workspace.CurrentCamera
+	local cf = cam and cam.CFrame or nil
+	local v2 = Vector2.new(0, 0)
+	local downOk = false
+	if ctl then
+		downOk = pcall(function() ctl.Button2Down(ctl, v2, cf) end)
+	end
+	if downOk then
+		task.delay(1, function()
+			pcall(function() ctl.Button2Up(ctl, v2, cf) end)
+		end)
+	else
+		Core.warnOnce("antiafk:vu", "反挂机：Idled 触发，但执行器没有可用的 VirtualUser，模拟点击失败")
+	end
+end
+
+function Core.setAntiAfk(on)
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	if on then
+		if T.idleConn and cfg.antiAfk then
+			return true
+		end
+		cfg.antiAfk = true
+		local lp = Players.LocalPlayer
+		if not T.idleConn then
+			-- 先停掉旧 Idled 回调（只停带 Disable + Enable 的，关掉可恢复），再接自己的，避免把自己禁掉
+			local gcFn = rawget(_G, "getconnections")
+			if type(gcFn) == "function" and lp then
+				local okIdle, sig = pcall(function() return lp.Idled end)
+				if okIdle and sig then
+					local okL, list = pcall(gcFn, sig)
+					if okL and type(list) == "table" then
+						local saved = {}
+						for i = 1, #list do
+							local c = list[i]
+							local canDis, canEn = false, false
+							pcall(function()
+								if c.Disable then canDis = true end
+								if c.Enable then canEn = true end
+							end)
+							if canDis and canEn then
+								if pcall(function() c:Disable() end) then
+									saved[#saved + 1] = c
+								end
+							end
+						end
+						if #saved > 0 then
+							T.idleDisabled = saved
+						end
+					end
+				end
+			end
+			if lp then
+				local okIdle2, sig2 = pcall(function() return lp.Idled end)
+				if okIdle2 and sig2 then
+					local okC, conn = pcall(function()
+						return sig2:Connect(function() Core.antiAfkFire() end)
+					end)
+					if okC then
+						T.idleConn = conn
+					end
+				end
+			end
+		end
+		local n = T.idleDisabled and #T.idleDisabled or 0
+		toolsMsg("反挂机：开" .. (n > 0 and ("（已禁用旧 Idled 回调 " .. tostring(n) .. " 条）") or ""))
+		return true
+	end
+	cfg.antiAfk = false
+	if T.idleConn then
+		local c = T.idleConn
+		T.idleConn = nil
+		pcall(function() c:Disconnect() end)
+	end
+	if T.idleDisabled then
+		local saved = T.idleDisabled
+		T.idleDisabled = nil
+		for i = 1, #saved do
+			pcall(function() saved[i]:Enable() end)
+		end
+		toolsMsg("反挂机：关（旧 Idled 回调已恢复 " .. tostring(#saved) .. " 条）")
+	end
+	return true
+end
+
+-- 全亮夜视：保存 Lighting 原值，改全亮 + 去雾 + 无阴影；关掉还原
+function Core.setNightVision(on)
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	local okL, lighting = pcall(function() return game:GetService("Lighting") end)
+	if not (okL and lighting) then
+		cfg.nightVision = false
+		toolsMsg("全亮夜视：没有 Lighting 服务")
+		return false
+	end
+	if on then
+		if not T.lightingSaved then
+			local saved = {}
+			for i = 1, #LIGHT_PROPS do
+				local k = LIGHT_PROPS[i]
+				local ok, v = pcall(function() return lighting[k] end)
+				if ok then
+					saved[k] = v
+				end
+			end
+			T.lightingSaved = saved
+		end
+		cfg.nightVision = true
+		pcall(function() lighting.Ambient = Color3.fromRGB(178, 178, 178) end)
+		pcall(function() lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178) end)
+		pcall(function() lighting.Brightness = 2 end)
+		pcall(function() lighting.FogEnd = 100000 end)
+		pcall(function() lighting.GlobalShadows = false end)
+		toolsMsg("全亮夜视：开（全亮 + 去雾 + 无阴影）")
+		return true
+	end
+	cfg.nightVision = false
+	if T.lightingSaved then
+		local saved = T.lightingSaved
+		T.lightingSaved = nil
+		for i = 1, #LIGHT_PROPS do
+			local k = LIGHT_PROPS[i]
+			local v = saved[k]
+			if v ~= nil then
+				pcall(function() lighting[k] = v end)
+			end
+		end
+		toolsMsg("全亮夜视：关（原值已还原）")
+	end
+	return true
+end
+
+-- 超远镜头：只改本机 CameraMaxZoomDistance
+function Core.setFarZoom(on)
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	local lp = Players.LocalPlayer
+	if not lp then
+		cfg.farZoom = false
+		return false
+	end
+	if on then
+		if T.zoomSaved == nil then
+			local ok, v = pcall(function() return lp.CameraMaxZoomDistance end)
+			T.zoomSaved = (ok and tonumber(v)) or 128
+		end
+		cfg.farZoom = true
+		local ok = pcall(function() lp.CameraMaxZoomDistance = 2000 end)
+		if not ok then
+			cfg.farZoom = false
+			T.zoomSaved = nil
+			toolsMsg("超远镜头：写 CameraMaxZoomDistance 失败")
+			return false
+		end
+		toolsMsg("超远镜头：开（最大缩放 2000）")
+		return true
+	end
+	cfg.farZoom = false
+	if T.zoomSaved ~= nil then
+		local v = T.zoomSaved
+		T.zoomSaved = nil
+		pcall(function() lp.CameraMaxZoomDistance = v end)
+		toolsMsg("超远镜头：关（已还原 " .. tostring(v) .. "）")
+	end
+	return true
+end
+
+-- 秒开交互：ProximityPrompt 开始按住时把 HoldDuration 临时归 0，关掉还原
+function Core.quickPromptFire(prompt)
+	if not prompt then
+		return
+	end
+	local T = Core.TOOLS
+	Core.stats.quickPromptHits = (Core.stats.quickPromptHits or 0) + 1
+	local map = T.promptHold
+	if not map then
+		return
+	end
+	local okH, hold = pcall(function() return prompt.HoldDuration end)
+	if not okH then
+		return
+	end
+	if map[prompt] == nil then
+		map[prompt] = hold
+	end
+	if hold ~= 0 then
+		pcall(function() prompt.HoldDuration = 0 end)
+	end
+end
+
+function Core.setQuickPrompt(on)
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	if on then
+		if T.quickConn then
+			cfg.quickPrompt = true
+			return true
+		end
+		local okS, svc = pcall(function() return game:GetService("ProximityPromptService") end)
+		if not (okS and svc and svc.PromptButtonHoldBegan) then
+			cfg.quickPrompt = false
+			toolsMsg("秒开交互：没有 ProximityPromptService / PromptButtonHoldBegan，跳过")
+			return false
+		end
+		local okC, conn = pcall(function()
+			return svc.PromptButtonHoldBegan:Connect(function(prompt)
+				Core.quickPromptFire(prompt)
+			end)
+		end)
+		if not okC then
+			cfg.quickPrompt = false
+			toolsMsg("秒开交互：连接失败")
+			return false
+		end
+		T.quickConn = conn
+		cfg.quickPrompt = true
+		toolsMsg("秒开交互：开（提示按住时间临时归 0）")
+		return true
+	end
+	cfg.quickPrompt = false
+	if T.quickConn then
+		local c = T.quickConn
+		T.quickConn = nil
+		pcall(function() c:Disconnect() end)
+	end
+	local restored = 0
+	local map = T.promptHold
+	if map then
+		for prompt, hold in pairs(map) do
+			local okP, parent = pcall(function() return prompt.Parent end)
+			if okP and parent and hold ~= nil then
+				if pcall(function() prompt.HoldDuration = hold end) then
+					restored = restored + 1
+				end
+			end
+		end
+		T.promptHold = setmetatable({}, { __mode = "k" })
+	end
+	if restored > 0 then
+		toolsMsg("秒开交互：关（已还原提示 " .. tostring(restored) .. " 条）")
+	end
+	return true
+end
+
+-- FPS 显示：CoreGui 小字 + RenderStepped 每 0.5 秒算一次
+function Core._fpsFrame(dt)
+	local F = Core.TOOLS.fps
+	if not F or not F.label then
+		return
+	end
+	dt = tonumber(dt) or 0
+	if dt <= 0 then
+		return
+	end
+	if dt > 1 then
+		dt = 1
+	end
+	F.frames = (F.frames or 0) + 1
+	F.time = (F.time or 0) + dt
+	if F.time >= 0.5 - 1e-9 then
+		local fps = F.frames / F.time
+		F.value = math.floor(fps + 0.5)
+		F.frames = 0
+		F.time = 0
+		pcall(function() F.label.Text = "FPS " .. tostring(F.value) end)
+	end
+end
+
+function Core.setShowFps(on)
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	local F = T.fps
+	if on then
+		if F.gui and F.label then
+			cfg.showFps = true
+			return true
+		end
+		local parent = nil
+		local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
+		if okCg and cg then
+			parent = cg
+		end
+		if not parent then
+			local lp = Players.LocalPlayer
+			if lp then
+				parent = lp:FindFirstChild("PlayerGui")
+			end
+		end
+		if not parent then
+			cfg.showFps = false
+			toolsMsg("FPS 显示：找不到 CoreGui / PlayerGui，跳过")
+			return false
+		end
+		local okG, gui = pcall(function() return Instance.new("ScreenGui") end)
+		local okL, label = pcall(function() return Instance.new("TextLabel") end)
+		if not (okG and gui and okL and label) then
+			cfg.showFps = false
+			toolsMsg("FPS 显示：创建界面失败")
+			return false
+		end
+		pcall(function()
+			gui.Name = "CSMFpsGui"
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = 9999
+			label.Name = "FpsText"
+			label.Size = UDim2.fromOffset(120, 24)
+			label.Position = UDim2.fromOffset(8, 8)
+			label.BackgroundTransparency = 1
+			label.TextColor3 = Color3.fromRGB(120, 255, 160)
+			label.TextStrokeTransparency = 0.4
+			label.TextSize = 14
+			label.Font = Enum.Font.Code
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			label.Text = "FPS --"
+			label.Parent = gui
+			gui.Parent = parent
+		end)
+		F.gui = gui
+		F.label = label
+		F.frames = 0
+		F.time = 0
+		F.value = 0
+		local okConn, conn = pcall(function()
+			return RunService.RenderStepped:Connect(function(dt)
+				Core._fpsFrame(dt)
+			end)
+		end)
+		if not okConn then
+			pcall(function() gui:Destroy() end)
+			F.gui = nil
+			F.label = nil
+			cfg.showFps = false
+			toolsMsg("FPS 显示：连接 RenderStepped 失败")
+			return false
+		end
+		F.conn = conn
+		cfg.showFps = true
+		toolsMsg("FPS 显示：开")
+		return true
+	end
+	cfg.showFps = false
+	if F.conn then
+		local c = F.conn
+		F.conn = nil
+		pcall(function() c:Disconnect() end)
+	end
+	if F.label then
+		local lb = F.label
+		F.label = nil
+		pcall(function() lb:Destroy() end)
+	end
+	if F.gui then
+		local g = F.gui
+		F.gui = nil
+		pcall(function() g:Destroy() end)
+	end
+	F.label = nil
+	F.frames = 0
+	F.time = 0
+	F.value = 0
+	return true
+end
+
+-- 玩家进出提示：写日志 + toast
+function Core.playerNotice(kind, pl)
+	local name = tostring((pl and pl.Name) or "?")
+	Core.stats.playerJoinNotices = (Core.stats.playerJoinNotices or 0) + 1
+	Core.log("[玩家] " .. tostring(kind) .. "：" .. name)
+	if type(Core.notify) == "function" then
+		pcall(Core.notify, "玩家" .. tostring(kind), name)
+	end
+end
+
+function Core.setPlayerNotify(on)
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	if on then
+		if T.joinConn then
+			cfg.playerNotify = true
+			return true
+		end
+		local okJ, c1 = pcall(function()
+			return Players.PlayerAdded:Connect(function(pl)
+				Core.playerNotice("进入", pl)
+			end)
+		end)
+		if not okJ then
+			cfg.playerNotify = false
+			toolsMsg("玩家进出提示：连接失败")
+			return false
+		end
+		local okR, c2 = pcall(function()
+			return Players.PlayerRemoving:Connect(function(pl)
+				Core.playerNotice("离开", pl)
+			end)
+		end)
+		T.joinConn = c1
+		if okR then
+			T.leaveConn = c2
+		end
+		cfg.playerNotify = true
+		toolsMsg("玩家进出提示：开")
+		return true
+	end
+	cfg.playerNotify = false
+	if T.joinConn then
+		local c = T.joinConn
+		T.joinConn = nil
+		pcall(function() c:Disconnect() end)
+	end
+	if T.leaveConn then
+		local c = T.leaveConn
+		T.leaveConn = nil
+		pcall(function() c:Disconnect() end)
+	end
+	return true
+end
+
+-- 记录当前位置 / 传回记录点（存 CFrame，不存档 / 不进配置）
+function Core.savePosition()
+	local hrp = Core.hrp()
+	if not hrp then
+		Core.log("[工具] 记录位置：没有角色根部件")
+		return false
+	end
+	local cf = hrp.CFrame
+	local pos = nil
+	if cf and cf.Position then
+		pos = cf.Position
+	elseif hrp.Position then
+		pos = hrp.Position
+		cf = { Position = pos }
+	end
+	if not pos then
+		Core.log("[工具] 记录位置：读不到当前位置")
+		return false
+	end
+	local T = Core.TOOLS
+	T.savedPos = cf
+	local ch = Core.char()
+	T.savedName = ch and ch.Name or "?"
+	Core.stats.toolRecords = (Core.stats.toolRecords or 0) + 1
+	Core.log(string.format("[工具] 记录点：已记录 (%.1f, %.1f, %.1f)", pos.X or 0, pos.Y or 0, pos.Z or 0))
+	return true, cf
+end
+
+function Core.gotoPosition()
+	local T = Core.TOOLS
+	local saved = T.savedPos
+	if not saved then
+		Core.log("[工具] 传回记录点：还没记录过位置，先点「记录当前位置」")
+		return false
+	end
+	local hrp = Core.hrp()
+	if not hrp then
+		Core.log("[工具] 传回记录点：没有角色根部件")
+		return false
+	end
+	local ok = pcall(function() hrp.CFrame = saved end)
+	local pos = saved.Position
+	if pos then
+		pcall(function() hrp.Position = pos end)
+	end
+	pcall(function() hrp.AssemblyLinearVelocity = makeVec(0, 0, 0) end)
+	if not ok and not pos then
+		Core.log("[工具] 传回记录点：传送失败")
+		return false
+	end
+	local where = "原记录点"
+	if pos then
+		where = string.format("(%.1f, %.1f, %.1f)", pos.X or 0, pos.Y or 0, pos.Z or 0)
+	end
+	Core.stats.toolReturns = (Core.stats.toolReturns or 0) + 1
+	Core.log("[工具] 传回记录点：" .. where)
+	return true
+end
+
+-- 重新加入当前服务器 / 解锁帧率
+function Core.rejoinServer()
+	local okS, ts = pcall(function() return game:GetService("TeleportService") end)
+	local placeId = game.PlaceId
+	local jobId = game.JobId
+	if not (okS and ts) or type(placeId) ~= "number" or placeId <= 0 then
+		Core.log("[工具] 重新加入：拿不到 TeleportService / PlaceId，跳过")
+		return false
+	end
+	local lp = Players.LocalPlayer
+	local ok, err
+	if type(jobId) == "string" and jobId ~= "" and type(ts.TeleportToPlaceInstance) == "function" then
+		ok, err = pcall(function() ts:TeleportToPlaceInstance(placeId, jobId, lp) end)
+	elseif type(ts.Teleport) == "function" then
+		ok, err = pcall(function() ts:Teleport(placeId, lp) end)
+	else
+		ok, err = false, "没有可用的传送方法"
+	end
+	if ok then
+		Core.stats.toolRejoins = (Core.stats.toolRejoins or 0) + 1
+		Core.log("[工具] 重新加入当前服务器：PlaceId " .. tostring(placeId) .. " / JobId " .. tostring(jobId))
+		return true
+	end
+	Core.log("[工具] 重新加入失败：" .. tostring(err))
+	return false, err
+end
+
+function Core.unlockFps(cap)
+	cap = tonumber(cap) or 240
+	local fn = rawget(_G, "setfpscap")
+	if type(fn) ~= "function" then
+		Core.log("[工具] 解锁帧率：当前执行器没有 setfpscap，跳过")
+		return false
+	end
+	local ok, err = pcall(fn, cap)
+	if ok then
+		Core.stats.toolFpsCaps = (Core.stats.toolFpsCaps or 0) + 1
+		Core.log("[工具] 解锁帧率：setfpscap(" .. tostring(cap) .. ")")
+		return true
+	end
+	Core.log("[工具] 解锁帧率失败：" .. tostring(err))
+	return false, err
+end
+
+function Core.toolsText()
+	local T = Core.TOOLS
+	local cfg = Core.cfg
+	local posText = "未记录"
+	if T.savedPos and T.savedPos.Position then
+		local p = T.savedPos.Position
+		posText = string.format("已记录 (%.1f, %.1f, %.1f)", p.X or 0, p.Y or 0, p.Z or 0)
+	end
+	local function onoff(v)
+		return v and "开" or "关"
+	end
+	return "记录点：" .. posText
+		.. " · 反挂机 " .. onoff(cfg.antiAfk)
+		.. " · 全亮夜视 " .. onoff(cfg.nightVision)
+		.. " · 超远镜头 " .. onoff(cfg.farZoom)
+		.. " · 秒开交互 " .. onoff(cfg.quickPrompt)
+		.. " · FPS显示 " .. onoff(cfg.showFps)
+		.. " · 玩家提示 " .. onoff(cfg.playerNotify)
+end
+
+-- 全部停下 / 恢复默认 / 窗口销毁：关掉所有工具并还原；返回关了几项
+function Core.stopTools(reason)
+	local n = 0
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	if cfg.antiAfk or T.idleConn or T.idleDisabled then
+		Core.setAntiAfk(false)
+		n = n + 1
+	end
+	if cfg.nightVision or T.lightingSaved then
+		Core.setNightVision(false)
+		n = n + 1
+	end
+	if cfg.farZoom or T.zoomSaved ~= nil then
+		Core.setFarZoom(false)
+		n = n + 1
+	end
+	if cfg.quickPrompt or T.quickConn then
+		Core.setQuickPrompt(false)
+		n = n + 1
+	end
+	if cfg.showFps or T.fps.gui or T.fps.conn then
+		Core.setShowFps(false)
+		n = n + 1
+	end
+	if cfg.playerNotify or T.joinConn or T.leaveConn then
+		Core.setPlayerNotify(false)
+		n = n + 1
+	end
+	if n > 0 and reason then
+		toolsMsg(tostring(reason) .. "：已关闭 / 还原 " .. tostring(n) .. " 项")
+	end
+	return n
+end
+
+-- 外部改 cfg（读取方案 / 文本导入 / 恢复默认）后按 cfg 校准工具实际状态
+function Core.syncTools()
+	local cfg = Core.cfg
+	local T = Core.TOOLS
+	if (cfg.antiAfk == true) ~= (T.idleConn ~= nil) then
+		Core.setAntiAfk(cfg.antiAfk == true)
+	end
+	if (cfg.nightVision == true) ~= (T.lightingSaved ~= nil) then
+		Core.setNightVision(cfg.nightVision == true)
+	end
+	if (cfg.farZoom == true) ~= (T.zoomSaved ~= nil) then
+		Core.setFarZoom(cfg.farZoom == true)
+	end
+	if (cfg.quickPrompt == true) ~= (T.quickConn ~= nil) then
+		Core.setQuickPrompt(cfg.quickPrompt == true)
+	end
+	if (cfg.showFps == true) ~= (T.fps.gui ~= nil) then
+		Core.setShowFps(cfg.showFps == true)
+	end
+	if (cfg.playerNotify == true) ~= (T.joinConn ~= nil) then
+		Core.setPlayerNotify(cfg.playerNotify == true)
+	end
+	return true
+end
+
+-- 离线测试用：关掉全部工具并清掉记录点
+function Core.resetTools()
+	Core.stopTools(nil)
+	local T = Core.TOOLS
+	T.savedPos = nil
+	T.savedName = nil
+	if T.fps then
+		T.fps.gui = nil
+		T.fps.label = nil
+		T.fps.conn = nil
+		T.fps.frames = 0
+		T.fps.time = 0
+		T.fps.value = 0
+	end
+	return true
+end
+
 -- 被 boot 注入：Core.notify = function(title, content) end
 Core.notify = nil
 Core.onLog = nil
@@ -54658,6 +55369,9 @@ local function buildUI(Core, WindUI)
 		if UI.prAutoPrompt then
 			refreshDesc(UI.prAutoPrompt, "prAutoPrompt", Core.autoPromptText())
 		end
+		if UI.prTools then
+			refreshDesc(UI.prTools, "prTools", Core.toolsText())
+		end
 		-- v1.1.0：信息页的 8 个读数段落
 		if UI.infoCombat then
 			refreshDesc(UI.infoCombat, "infoCombat", Core.infoCombatText())
@@ -54854,6 +55568,8 @@ local function buildUI(Core, WindUI)
 				Core.invoke("HackPhone", "Cancel")
 				Core.resetHack()
 			end
+			-- v2.0.90：工具页的 6 个被动开关也一起关掉并还原（夜视 / 远镜头 / FPS / 反挂机 / 秒开交互 / 玩家提示）
+			Core.stopTools("全部停下")
 			Core.resetTimers()
 			UI.sync()
 			toast("全部停下", "所有自动开关都关了", "solar:siren-bold", 3)
@@ -56308,6 +57024,68 @@ local function buildUI(Core, WindUI)
 		mkButton(s8, { title = "家具：放在身前 4 格", desc = "Furniture:InvokeServer(“Place”, 家具 id, 角色身前 4 格 CFrame)；放不下服务器会回原因", icon = "solar:sofa-bold", color = C_GREEN, cb = function()
 			local ok = Core.furniturePlace(cfg.furnitureId)
 			toast(ok and "已按摆放发出去" or "没成", tostring(cfg.furnitureId or ""), "solar:sofa-bold", 3)
+		end })
+	end
+
+	-- ====================================================================
+	-- v2.0.90 页签 17：工具（缝合第三方脚本的通用小工具）
+	-- ====================================================================
+	do
+		local tab = Window:Tab({ Title = "工具", Icon = "solar:tuning-2-bold", IconColor = C_TEAL, IconShape = "Square", Border = true })
+		local sec = tab:Section({ Title = "实用工具（缝合第三方脚本）", Desc = "只搬通用、可还原、低干扰的小工具；穿墙 / 无限跳 / 子弹追踪 / 范围 / ESP 等已有更强实现" })
+		UI.prTools = sec:Paragraph({ Title = "工具状态", Desc = "正在读…" })
+		sec:Space()
+		UI.tgAntiAfk = mkToggle(sec, "antiAfk", "反挂机（防闲置踢出）", "监听 Idled 时模拟一次点击；有 getconnections 就先禁用旧的 Idled 回调，关掉恢复", function(v)
+			Core.setAntiAfk(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		UI.tgNightVision = mkToggle(sec, "nightVision", "全亮夜视（全亮 + 去雾 + 无阴影）", "改 Lighting 环境光 / 亮度 / 雾距 / 阴影；关掉还原原值", function(v)
+			Core.setNightVision(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		UI.tgFarZoom = mkToggle(sec, "farZoom", "超远镜头（最大缩放 2000 格）", "只改本机 CameraMaxZoomDistance，关掉还原", function(v)
+			Core.setFarZoom(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		UI.tgQuickPrompt = mkToggle(sec, "quickPrompt", "秒开交互（按住提示变 0 秒）", "ProximityPrompt 一按住就把 HoldDuration 归 0，关掉还原", function(v)
+			Core.setQuickPrompt(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		UI.tgShowFps = mkToggle(sec, "showFps", "FPS 显示（屏幕左上角小字）", "本机 RunService 帧率读数；关掉销毁小字", function(v)
+			Core.setShowFps(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		UI.tgPlayerNotify = mkToggle(sec, "playerNotify", "玩家进出提示（日志 + 弹窗）", "有人进服 / 退服提示名字；只在本机提示", function(v)
+			Core.setPlayerNotify(v)
+			UI.refresh()
+		end)
+		sec:Space()
+		mkButton(sec, { title = "记录当前位置", desc = "把当前角色位置记成本地记录点（不存档 / 不进配置）", icon = "solar:map-point-bold", color = C_BLUE, cb = function()
+			local ok, cf = Core.savePosition()
+			local p = cf and cf.Position
+			toast(ok and "已记录当前位置" or "没记成", ok and string.format("(%.1f, %.1f, %.1f)", p and p.X or 0, p and p.Y or 0, p and p.Z or 0) or "没有角色", "solar:map-point-bold", 3)
+			UI.refresh()
+		end })
+		sec:Space()
+		mkButton(sec, { title = "传回记录点", desc = "把角色传送回上次记录的位置；没记录会提示先记录", icon = "solar:undo-left-round-bold", color = C_ORANGE, cb = function()
+			local ok = Core.gotoPosition()
+			toast(ok and "已传回记录点" or "没传成", ok and "角色已回到记录位置" or "先点「记录当前位置」", "solar:undo-left-round-bold", 3)
+			UI.refresh()
+		end })
+		sec:Space()
+		mkButton(sec, { title = "重新加入当前服务器", desc = "TeleportService 重进当前 PlaceId + JobId（不换服）", icon = "solar:restart-bold", color = C_GOLD, cb = function()
+			local ok = Core.rejoinServer()
+			toast(ok and "已请求重进当前服务器" or "没重进成", ok and "马上会重新加载" or "看日志", "solar:restart-bold", 3)
+		end })
+		sec:Space()
+		mkButton(sec, { title = "解锁帧率（setfpscap 240）", desc = "执行器支持 setfpscap 时把帧率上限拉到 240；没有这个函数就只写日志", icon = "solar:speedometer-bold", color = C_VIOLET, cb = function()
+			local ok = Core.unlockFps(240)
+			toast(ok and "已设置帧率上限 240" or "没设置成", ok and "setfpscap(240)" or "当前执行器没有 setfpscap", "solar:speedometer-bold", 3)
 		end })
 	end
 
@@ -61273,8 +62051,12 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.89（合并版） · 启动胶水
---   一个 WindUI 窗口装 21 个页签：助手 16 个（核心 v1.3.53）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.90（合并版） · 启动胶水
+--   一个 WindUI 窗口装 22 个页签：助手 17 个（核心 v1.3.54）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.90：acore v1.3.54 缝合 5 个第三方脚本里的通用小工具——新增第 17 个「工具」页签（6 开关 + 4 按钮 + 1 状态段落）：
+--     反挂机（Idled 模拟点击 + 可选禁用旧回调）/ 全亮夜视（Lighting 全亮+去雾+无阴影，可还原）/ 超远镜头（2000）/ 秒开交互（Prompt HoldDuration 归 0，可还原）/
+--     FPS 显示（CoreGui 小字）/ 玩家进出提示（日志+toast）/ 记录当前位置 / 传回记录点 / 重新加入当前服务器 / 解锁帧率（setfpscap 240）；
+--     全部事件驱动不挂 tick；Core.stopTools / syncTools / resetTools，全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁都会同步还原；dcore 保持 v1.0.24
 --   v2.0.89：acore v1.3.53 新增「穿墙·反检测」「踏空·反检测（空中连跳）」两个开关 + 两个快捷键输入框（默认 N / H），UserInputService.InputBegan 监听，不碰 CanCollide / WalkSpeed / PlatformStand / BodyMover；移动 Stepped 仍共用一条连接；全部停下 / 窗口销毁一并清理并断快捷键监听；aui 自动+ 页加开关 + 快捷键输入框；dcore 保持 v1.0.24
 --   v2.0.88：acore v1.3.52 Core.tickSession 没开「记录时间线」时不再每 tick 读 NightActive / EndingScreen / RunLostAt——Level 照旧每 tick 读（升级次数统计用），后三个只在 cfg.trackEvents 开着时读；关着时清掉 ev.night / ev.ending / ev.runlost，下次打开先把当前值当基线、不补记关着期间事件；不加控件，dcore 保持 v1.0.24
 --   v2.0.87：acore v1.3.51 Core.tick 手部位共用单 tick 手持缓存——Core._tickHeld / Core._tickHeldLoot()：自动拾取前置判断 / 自动入库 / heldKind（自动开包 / 自动喝饮料）/ 连招 / 自动丢弃不值钱 / 开包前腾手同一 tick 只调 1 次 Core.heldLoot()（快照关着时不再每个功能各扫一遍 workspace.Loot）；tick 在 blocked 检查后清空、末尾清空，不跨 tick、不影响 tick 外调用；不加控件，dcore 保持 v1.0.24
@@ -61337,7 +62119,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.89"
+local MERGED_VERSION = "2.0.90"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -61520,6 +62302,10 @@ local function main()
 			if type(ACore) == "table" and type(ACore.disableHotkeys) == "function" then
 				pcall(ACore.disableHotkeys)
 			end
+			-- v2.0.90：工具页的 6 个被动开关也一起关掉并还原（夜视 / 远镜头 / FPS / 反挂机 / 秒开交互 / 玩家提示）
+			if type(ACore) == "table" and type(ACore.stopTools) == "function" then
+				pcall(ACore.stopTools, "窗口销毁")
+			end
 			if type(ACore) == "table" and type(ACore.stopTruckCargo) == "function" then
 				pcall(ACore.stopTruckCargo, "窗口销毁")
 			end
@@ -61533,6 +62319,12 @@ local function main()
 				ACore.cfg.airWalk = false
 				ACore.cfg.autoTruckCargo = false
 				ACore.cfg.autoPrompt = false
+				ACore.cfg.antiAfk = false
+				ACore.cfg.nightVision = false
+				ACore.cfg.farZoom = false
+				ACore.cfg.quickPrompt = false
+				ACore.cfg.showFps = false
+				ACore.cfg.playerNotify = false
 			end
 			if type(AUI) == "table" then
 				AUI.destroyed = true
@@ -61546,7 +62338,7 @@ local function main()
 	pcall(ACore.log, "犯罪模拟器助手+绘制 v" .. MERGED_VERSION .. " 已加载（助手 v" .. ACore.VERSION .. " + 绘制 v" .. DCore.VERSION .. "）")
 	notify(
 		"犯罪模拟器助手+绘制 v" .. MERGED_VERSION,
-		"已加载 · 21 个页签：助手 16 个 + 绘制 5 个（绘制在最后 5 个页签）",
+		"已加载 · 22 个页签：助手 17 个 + 绘制 5 个（绘制在最后 5 个页签）",
 		"solar:layers-minimalistic-bold",
 		4
 	)
