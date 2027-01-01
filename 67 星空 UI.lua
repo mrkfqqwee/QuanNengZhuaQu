@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.37
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.38
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.37"
+Config.VERSION = "1.0.38"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1393,6 +1393,17 @@ function Motion.attachLift(app, hit, visual, opts)
 		return UDim2.fromScale(baseSize.X.Scale * s, baseSize.Y.Scale * s), UDim2.fromScale(basePos.X.Scale, basePos.Y.Scale - (rise * k) / H)
 	end
 
+	-- v1.0.38：控件被外部挪动（功能页后加条目时「应用」按钮下移）后同步抬起基准位置，
+	-- 否则旧基准会让按下瞬间跳回原位、松手也留在原位
+	function ctrl:setBasePosition(pos)
+		if not pos then
+			return
+		end
+		basePos = pos
+		basePX = pos.X.Scale or basePX
+		basePY = pos.Y.Scale or basePY
+	end
+
 	local function applyVis(lvl)
 		local s = 1 + lift * lvl
 		pcall(writeLift, visual, baseW * s, baseH * s, basePX, basePY - (rise * lvl) / H)
@@ -1472,7 +1483,8 @@ function Motion.attachLift(app, hit, visual, opts)
 		end
 	end
 
-	function ctrl:press()
+	function ctrl:press(input)
+		self.pressInput = input
 		self.pressed = true
 		refresh(0.11)
 		if opts.onPress then
@@ -1482,6 +1494,7 @@ function Motion.attachLift(app, hit, visual, opts)
 
 	function ctrl:release(dur)
 		self.pressed = false
+		self.pressInput = nil
 		refresh(dur or 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		if opts.onRelease then
 			pcall(opts.onRelease, self)
@@ -1490,6 +1503,7 @@ function Motion.attachLift(app, hit, visual, opts)
 
 	function ctrl:reset(instant)
 		self.pressed = false
+		self.pressInput = nil
 		self.hovered = false
 		setLevel(0, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, instant)
 	end
@@ -1498,10 +1512,16 @@ function Motion.attachLift(app, hit, visual, opts)
 		if not ctrl.enabled then
 			return
 		end
-		ctrl:press()
+		-- v1.0.38：同一控件已被某根手指按住时忽略其它手指再次按下，别让第二指抢走按压态
+		if ctrl.pressed and ctrl.pressInput ~= nil and input ~= nil and ctrl.pressInput ~= input then
+			return
+		end
+		ctrl:press(input)
 	end)
-	hit.InputEnded:Connect(function()
-		if ctrl.pressed then
+	hit.InputEnded:Connect(function(input)
+		-- v1.0.38：多指触控时只认按下的那根手指；别的手指在按钮上抬起不提前松开抬起动效
+		local pi = ctrl.pressInput
+		if ctrl.pressed and (pi == nil or input == nil or pi == input) then
 			ctrl:release()
 		end
 	end)
@@ -1727,8 +1747,13 @@ function Widgets.newToggle(app, parent, spec)
 		local targetX = v and onX or offX
 		local targetPos = UDim2.fromScale(targetX, 0.5)
 		local targetImg = Assets.path(v and "tog_knob_on" or "tog_knob_off")
-		pcall(writeKnobImage, knob, targetImg)
+		-- v1.0.38：先记录滑钮当前贴图再决定是否写字；旧版在记录 startImg 之前就写目标图，
+		-- 动画分支里 startImg 恒等于 targetImg，p>=0.4 才换图的过渡永不生效，图标开头瞬切
+		local startImg = knob.Image
 		local doAnim = animate and self.inited and app.settings and app.settings.anim ~= false
+		if not doAnim then
+			pcall(writeKnobImage, knob, targetImg)
+		end
 		if doAnim then
 			-- v1.0.4：滑钮 + 光晕统一 ticker 驱动；从当前位置连续出发（连点不跳），
 			-- 到位用 backOutSoft 轻回弹，滑钮同步做一次轻微呼吸放大。
@@ -1737,7 +1762,6 @@ function Widgets.newToggle(app, parent, spec)
 			local t = 0
 			local dur = 0.28
 			local swapped = false
-			local startImg = knob.Image
 			app.ticker:del(popKey)
 			app.ticker:set(slideKey, function(dt)
 				t = t + math.min(dt, 1 / 24)
@@ -2215,6 +2239,10 @@ function Widgets.newSlider(app, parent, spec)
 		if app:isBlocked() then
 			return
 		end
+		-- v1.0.38：已在拖拽时忽略第二根手指再次按到同一滑轨，避免抢走拖拽并把值跳到第二指点
+		if widget.drag.active then
+			return
+		end
 		local sx = 0
 		pcall(function()
 			sx = input.Position.X
@@ -2226,12 +2254,11 @@ function Widgets.newSlider(app, parent, spec)
 			widget:setPct(pct, true, false)
 		end
 		widget.drag.active = true
+		widget.drag.input = input
 		widget.drag.startX = sx
 		widget.drag.startPct = widget.pct
 		app.drag = widget
-		if widget.lift then
-			widget.lift:press()
-		end
+		-- v1.0.38：抬起已由 Motion.attachLift 在 hit.InputBegan 上触发，这里不再重复 press（旧版每次按下抬起动效启动两次）
 	end)
 
 	function widget:endDrag()
@@ -2239,6 +2266,7 @@ function Widgets.newSlider(app, parent, spec)
 			return
 		end
 		self.drag.active = false
+		self.drag.input = nil
 		if app.drag == self then
 			app.drag = nil
 		end
@@ -2250,8 +2278,12 @@ function Widgets.newSlider(app, parent, spec)
 		end
 	end
 
-	hit.InputEnded:Connect(function()
-		widget:endDrag()
+	hit.InputEnded:Connect(function(inp)
+		-- v1.0.38：多指触控时只认启动拖拽的那根手指，别的手指抬起不结束滑块拖拽
+		local di = widget.drag.input
+		if di == nil or inp == nil or inp == di then
+			widget:endDrag()
+		end
 	end)
 
 	function widget:destroy()
@@ -2426,13 +2458,32 @@ function Widgets.newButton(app, parent, spec)
 		end
 	end
 
-	local widget = { kind = "button", id = spec.id, app = app, root = root, hit = hit, visual = visual, label = spec.label, txt = txtRef }
+	local widget = { kind = "button", id = spec.id, app = app, root = root, hit = hit, visual = visual, label = spec.label, txt = txtRef, cx = cx, cy = cy }
 	widget.lift = Motion.attachLift(app, hit, root, {
 		W = W,
 		H = H,
 		lift = spec.lift or 0.055,
 		rise = spec.rise or 3,
 	})
+
+	-- v1.0.38：供功能页后加条目时把「应用」按钮整体挪位（位置 + 抬起基准 + 星芒爆裂坐标一起更新）
+	function widget:setCenter(ncx, ncy)
+		if ncx ~= nil then
+			cx = ncx
+			self.cx = ncx
+		end
+		if ncy ~= nil then
+			cy = ncy
+			self.cy = ncy
+		end
+		if not root then
+			return
+		end
+		Util.placeFrac(root, cx, cy, w, h, W, H)
+		if self.lift and self.lift.setBasePosition then
+			self.lift:setBasePosition(root.Position)
+		end
+	end
 
 	-- 危险按钮二次确认：第一次点 → 进入确认态（文案变、2.6s 内再点才执行），超时自动还原
 	local confirmSec = tonumber(spec.confirmSec) or 2.6
@@ -3065,6 +3116,7 @@ function Popup.new(app, gui)
 		openCount = 0,
 		closeCount = 0,
 		cur = nil, -- v1.0.4：当前卡片矩形（动画中途也可作为下一次动画的起点）
+		dimAlpha = 0, -- v1.0.38：当前遮罩暗度（0..1），中途反向开/关时从这里连续过渡
 	}
 
 	local function applyRect(r)
@@ -3073,7 +3125,9 @@ function Popup.new(app, gui)
 
 	local function setDim(alpha)
 		-- alpha: 0 完全透明 → 1 最暗（0.42）
-		pcall(writePopupDim, dim, Util.clamp(alpha, 0, 1))
+		alpha = Util.clamp(alpha, 0, 1)
+		popup.dimAlpha = alpha
+		pcall(writePopupDim, dim, alpha)
 	end
 
 	local function viewportSize()
@@ -3099,7 +3153,16 @@ function Popup.new(app, gui)
 		end
 		local vw, vh = viewportSize()
 		local startRect = nil
-		if type(app.previewScreenRect) == "function" then
+		local fromDim = 0
+		local keepRect = nil
+		-- v1.0.38：上一段关闭动画还没收完就重新打开时，从当前真实矩形和当前暗度连续放大，
+		-- 不再跳回预览图原位再重放（旧版只修了打开中途关闭，没修关闭中途打开）
+		if self.layer.Visible and self.cur then
+			startRect = copyRect(self.cur)
+			fromDim = self.dimAlpha or 0
+			keepRect = self.rect
+		end
+		if not startRect and type(app.previewScreenRect) == "function" then
 			startRect = app:previewScreenRect()
 		end
 		if not startRect then
@@ -3107,7 +3170,8 @@ function Popup.new(app, gui)
 		end
 		local side = math.min(vw, vh) * 0.80
 		local target = { cx = vw * 0.5, cy = vh * 0.5, w = side, h = side }
-		self.rect = copyRect(startRect)
+		-- 关闭目标仍是预览图原位：中途重开时沿用上一段记录的原位矩形，不能被起点覆盖
+		self.rect = copyRect(keepRect or startRect)
 		self.target = target
 		self.cur = copyRect(startRect)
 		self.isOpen = true
@@ -3118,7 +3182,7 @@ function Popup.new(app, gui)
 			big.Image = Assets.path("big67")
 		end)
 		applyRect(self.cur)
-		setDim(0)
+		setDim(fromDim)
 		caption.Visible = false
 		closeHit.Visible = false
 		Motion.cancel(app, "popup")
@@ -3135,7 +3199,7 @@ function Popup.new(app, gui)
 			cur.w = s.w + (target.w - s.w) * e
 			cur.h = s.h + (target.h - s.h) * e
 			applyRect(cur)
-			setDim(math.min(1, p * 2.0))
+			setDim(fromDim + (1 - fromDim) * math.min(1, p * 2.0))
 			if p >= 0.42 and not caption.Visible then
 				caption.Visible = true
 				closeHit.Visible = true
@@ -3160,6 +3224,8 @@ function Popup.new(app, gui)
 		Motion.cancel(app, "popup")
 		local from = self.cur and copyRect(self.cur) or (self.target and copyRect(self.target)) or copyRect(self.rect)
 		local to = self.rect or from
+		-- v1.0.38：从当前遮罩暗度开始淡出，打开到一半就关闭时不再先猛地压暗一帧
+		local fromDim = self.dimAlpha or 1
 		if instant or (app.settings and app.settings.anim == false) then
 			self.cur = copyRect(to)
 			applyRect(to)
@@ -3183,7 +3249,7 @@ function Popup.new(app, gui)
 			cur.w = from.w + (to.w - from.w) * e
 			cur.h = from.h + (to.h - from.h) * e
 			applyRect(cur)
-			setDim(1 - math.min(1, p * 1.5))
+			setDim(fromDim * (1 - math.min(1, p * 1.5)))
 		end, function()
 			self.cur = copyRect(to)
 			applyRect(to)
@@ -5117,6 +5183,7 @@ function Runtime:_bindInput()
 		local sd = app.scrollDrag
 		sd.tracking = false
 		sd.active = false
+		sd.input = nil
 		if app.state == "expanded" and not app.popupOpen then
 			local tab = app.tabId and app.tabById[app.tabId]
 			if tab and app:_pointInPage(x, y) then
@@ -5124,6 +5191,7 @@ function Runtime:_bindInput()
 				if tab.maxScroll > 1 then
 					app.ticker:del("scrollinertia")
 					sd.tracking = true
+					sd.input = input
 					sd.startX = x
 					sd.startY = y
 					sd.startScroll = tab.scrollY or 0
@@ -5164,10 +5232,15 @@ function Runtime:_bindInput()
 		app.pointer.screenX = x
 		app.pointer.screenY = y
 		if app.drag then
-			app.drag:updateDrag(x)
+			-- v1.0.38：只让启动拖拽的那根手指驱动滑块，别的手指移动不改值
+			local dragInput = app.drag.drag and app.drag.drag.input
+			if dragInput == nil or dragInput == input then
+				app.drag:updateDrag(x)
+			end
 		end
 		local sd = app.scrollDrag
-		if sd.tracking and not sliderBusy() then
+		local scrollSameInput = sd.input == nil or sd.input == input
+		if sd.tracking and scrollSameInput and not sliderBusy() then
 			local tab = sd.tab
 			if tab and tab.id == app.tabId and tab.page then
 				local dy = y - sd.startY
@@ -5242,9 +5315,17 @@ function Runtime:_bindInput()
 			perfInp.endedAccepted = perfInp.endedAccepted + 1
 		end
 		if app.drag then
-			app.drag:endDrag()
+			-- v1.0.38：只结束启动拖拽的那根手指，别的手指抬起不打断滑块拖拽
+			local dragInput = app.drag.drag and app.drag.drag.input
+			if dragInput == nil or dragInput == input then
+				app.drag:endDrag()
+			end
 		end
 		local sd = app.scrollDrag
+		if sd.input ~= nil and sd.input ~= input then
+			-- v1.0.38：别的手指抬起，不结束当前滚动拖拽、也不清主指针按下态
+			return
+		end
 		if sd.active then
 			sd.active = false
 			sd.tracking = false
@@ -5255,6 +5336,7 @@ function Runtime:_bindInput()
 			end
 		end
 		sd.tracking = false
+		sd.input = nil
 		app.pointer.down = false
 		app.parallax.ptd = 0
 		app.parallax.tx = 0
@@ -5640,7 +5722,17 @@ function Runtime:_ensureTab(tab)
 	if tab.layoutStyle == "feature" then
 		Pages.buildFeature(self, tab)
 	elseif tab.builder then
-		tab.builder(self, tab)
+		-- v1.0.38：自定义 builder 抛错时不再让 SetTab 整个中断、页签半成品；
+		-- 捕获后记到 tab.buildError 并继续把已有条目排完，页签仍能正常打开
+		local okB, errB = pcall(tab.builder, self, tab)
+		if not okB then
+			tab.buildError = tostring(errB)
+			pcall(function()
+				if type(warn) == "function" then
+					warn("[XingKongLib] tab '" .. tostring(tab.id) .. "' builder error: " .. tostring(errB))
+				end
+			end)
+		end
 		-- 剩余的未定位条目按顺序从 cursorY 往下排
 		if #tab.items > 0 then
 			Pages.buildList(self, tab, true)
@@ -5819,6 +5911,10 @@ function Runtime:SetTab(id, opts)
 	-- v1.0.37：切页时取消未完成的长按，修复按住预览图用第二指点导航切页后仍在目标页弹出 67 原画
 	if oldId and oldId ~= id then
 		self:_cancelLongPress()
+	end
+	-- v1.0.38：切页时结束仍在进行的滑块拖拽，避免 app.drag 指向隐藏页滑块继续吃后续 InputChanged
+	if self.drag then
+		self.drag:endDrag()
 	end
 	local instant = opts.instant or (self.settings.anim == false)
 	self.ticker:del("scrollinertia")
@@ -6278,15 +6374,24 @@ function Runtime:_placeLateItem(tab, item)
 			local applyTop = applyCy - FL.apply.h / 2
 			if itemBottom + gap > applyTop then
 				local newCy = itemBottom + gap + FL.apply.h / 2
-				ap.cy = newCy
-				Util.placeFrac(ap.root, FL.apply.cx, newCy, FL.apply.w, FL.apply.h, Config.CONTENT.W, Config.CONTENT.H)
+				-- v1.0.38：走按钮 setCenter，位置/抬起基准/爆裂坐标一起更新；旧版只挪 root，
+				-- 按下抬起会把「应用」按钮拉回旧位置，点击星芒也还炸在旧坐标
+				if ap.setCenter then
+					ap:setCenter(FL.apply.cx, newCy)
+				else
+					ap.cy = newCy
+					Util.placeFrac(ap.root, FL.apply.cx, newCy, FL.apply.w, FL.apply.h, Config.CONTENT.W, Config.CONTENT.H)
+				end
 			end
 		end
 	end
 	self:_buildItem(tab, item, cy)
 	self:_refreshAllDots()
 	self:_updateScrollBounds(tab)
-	self:applyScroll(tab)
+	-- v1.0.38：只有正在看的页签才刷新滚动位置/共享滚动条；给后台未显示页加控件不污染当前页
+	if self.tabId == tab.id then
+		self:applyScroll(tab)
+	end
 end
 
 function Runtime:_buildItem(tab, item, cy)
@@ -6667,6 +6772,10 @@ function Runtime:Notify(msg)
 	local W = self.vw or 1280
 	local H = self.vh or 720
 	local yBase = H - 86
+	-- v1.0.38：每次提示递增序号；关闭补间动效时的 task.delay 只允许隐藏自己那一条，
+	-- 旧版连续两条提示时前一条的延时会把后一条提前隐藏
+	self._toastSeq = (self._toastSeq or 0) + 1
+	local toastSeq = self._toastSeq
 	t.label.Text = msg
 	t.frame.Visible = true
 	Motion.cancel(self, "toast")
@@ -6677,7 +6786,7 @@ function Runtime:Notify(msg)
 		t.label.TextTransparency = 0
 		local ref = t
 		task.delay(1.8, function()
-			if self.toast == ref and not self.isDestroyed then
+			if self.toast == ref and self._toastSeq == toastSeq and not self.isDestroyed then
 				pcall(function()
 					ref.frame.Visible = false
 				end)
@@ -6875,7 +6984,9 @@ function Runtime:previewScreenRect()
 		return nil
 	end
 	local PV = Config.FEATURE_LAYOUT.preview
-	local x, y = self:pageToScreen("features", PV.cx - PV.w / 2, PV.cy - PV.h / 2)
+	-- v1.0.38：功能页被滚动后预览图实际位置随页面上移，计算原画弹层起止矩形要扣掉滚动偏移
+	local scroll = tab.scrollY or 0
+	local x, y = self:pageToScreen("features", PV.cx - PV.w / 2, PV.cy - PV.h / 2 - scroll)
 	local s = self.s or 1
 	local w = PV.w * s
 	local h = PV.h * s
@@ -7116,8 +7227,13 @@ function Runtime:Collapse()
 	end
 	-- 若正在长按预览图，先取消长按：避免收回过程中/收回后突然弹出 67 原画
 	self:_cancelLongPress()
+	-- v1.0.38：收回时同样结束滑块拖拽，别让隐藏后的滑块继续吃拖拽
+	if self.drag then
+		self.drag:endDrag()
+	end
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
+	self.scrollDrag.input = nil
 	self.ticker:del("scrollinertia")
 	self:_runPanelAnim(true)
 	return true
@@ -7146,6 +7262,9 @@ end
 function Runtime:PlayIntro()
 	self.counters.intro = self.counters.intro + 1
 	self.ticker:del("intro")
+	-- v1.0.38：重播开场前先取消仍在跑的收回/展开动画，否则旧 panelCollapse 的收尾会和开场定时器抢状态
+	Motion.cancel(self, "panelCollapse")
+	self._fading = nil
 	-- v1.0.37：重播前若还留着上一轮淡出仓（收回态或半途），先把面板透明度还原到基准再采集，
 	-- 否则会把已经变成 1 的透明度当成基准，采集到空仓导致重播/关闭动效后界面永久透明
 	local prevStores = self._fadeStores
@@ -7665,7 +7784,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.37",
+	version = "1.0.38",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
