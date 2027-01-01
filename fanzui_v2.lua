@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.98  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.99  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.60（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.98，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.60 和 1.0.24），
+      外层合并版号 v2.0.99，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.55 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.60 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.98 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.99 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.99（修「全部停下」漏发自动屏息关闭；acore 保持 1.3.60，dcore 保持 1.0.24）
+    1) aui：「全部停下」以前只把 cfg.autoBreath 置 false，不发 Breathing(false)；自动屏息是打开发 Breathing(true)、关掉发 Breathing(false) 的一次性远程，现在开着时改走 Core.setAutoBreath(false)，远程和后端一起收；已关时再点全部停下不重复发
   v2.0.98（修自动交互按住的提示停用后不松手；核心 1.3.59 → 1.3.60，dcore 保持 1.0.24）
   v2.0.97（修自动破解关掉后还在后台跑完的 bug；核心 1.3.58 → 1.3.59，dcore 保持 1.0.24）
   v2.0.96（修配置同步遗漏 + 快捷键标题不跟随 + 两处文案；核心 1.3.57 → 1.3.58，dcore 保持 1.0.24）
@@ -56036,7 +56038,10 @@ local function buildUI(Core, WindUI)
 			cfg.hackDrop = false
 			cfg.hackStash = false
 			cfg.autoSneak = false
-			cfg.autoBreath = false
+			-- v2.0.99：自动屏息是「打开发 Breathing(true)、关掉发 Breathing(false)」的一次性远程，不能只清 cfg 不发关
+			if cfg.autoBreath then
+				Core.setAutoBreath(false)
+			end
 			-- v2.0.58：静步不减速也要退出潜行、断开 Stepped 接管
 			local hadQuietWalk = cfg.quietWalk
 			if hadQuietWalk then
@@ -62652,8 +62657,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.98（合并版） · 启动胶水
+-- 犯罪模拟器助手+绘制 v2.0.99（合并版） · 启动胶水
 --   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.60）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.99：aui 修「全部停下」漏发自动屏息关闭——cfg.autoBreath 为真时改走 Core.setAutoBreath(false)，发 Breathing(false) 并清 cfg；不再只把 cfg.autoBreath 置 false；acore 保持 v1.3.60 / dcore 保持 v1.0.24
 --   v2.0.98：acore v1.3.60 修自动交互按住的提示在关开关 / 全部停下 / 恢复默认 / 读方案 / 文本导入 / 窗口销毁后不松手的问题——新增 Core.releasePromptHold，stopAutoPrompt 先立刻发 InputHoldEnd；dcore 保持 v1.0.24
 --   v2.0.97：acore v1.3.59 修自动破解关掉后还在后台跑完的 bug——新增 Core.setAutoHack（关掉立刻发 HackPhone Cancel）；tickHack busy 分支补 cfg.autoHack 检查；autoHack 进运行态快照 / 同步，读取方案 / 文本导入 / 恢复默认都会取消在途破解；窗口销毁也会立刻取正在进行的破解；boot 头部核心版本注释对齐；dcore 保持 v1.0.24
 --   v2.0.96：acore v1.3.58 修 lowPerf / toggleCrouch 恢复默认 / 方案 / 文本导入不发 Settings Set；aui 快捷键开关标题跟随刷新 + 激进全开说明修正；dcore 保持 v1.0.24
@@ -62730,7 +62736,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.98"
+local MERGED_VERSION = "2.0.99"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
