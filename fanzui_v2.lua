@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.121  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.122  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.82（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.83（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.82 和 1.0.24），
-      外层合并版号 v2.0.121，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.83 和 1.0.24），
+      外层合并版号 v2.0.122，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.82 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.83 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.121 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.122 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.122（修无限冲刺条在本机 EnergyUntil 写不进时仍设 cfg 开 / 记补写次数 / 缓存写 4000000000 / 界面显示开：写后读回确认，失败不记次数不写假缓存，手动开恢复关闭并写「开失败」日志，tick 补写失败不累计次数；核心 1.3.82 → 1.3.83，aui 未动，dcore 保持 1.0.24）
   v2.0.121（修飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 静步不减速在 RunService.Stepped 连接不上时假装打开：先接回调用成功再设 cfg / 记开关次数 / 弹 toast，接不上恢复 cfg=false 并写原因；核心 1.3.81 → 1.3.82，aui 未动，dcore 保持 1.0.24）
   v2.0.120（修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」：只在 BustedUntil > 0 且 > 当前时间才算被抓；核心 1.3.80 → 1.3.81，aui 未动，dcore 保持 1.0.24）
   v2.0.119（修一键打死队友开始失败时旧目标 / 旧步数 / 旧命中 / 旧血量残留，以及子弹追踪离目标太近时还留着锁定模型 / 部件 / 目标名；核心 1.3.79 → 1.3.80，aui 未动，dcore 保持 1.0.24）
@@ -41141,6 +41142,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.122（合并版）：修无限冲刺条在本机 EnergyUntil 写不进（SetAttribute 报错 / 静默失败 / 写完读回来不是 4000000000）时仍设 cfg.infSprint=true、记补写次数、把缓存写成 4000000000、界面显示开；现在写后读回确认，失败不记次数不写假缓存，手动开直接恢复关闭并写「开失败」日志
 -- v2.0.121（合并版）：修飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 静步不减速在 RunService.Stepped 连接不上时只记 cfg 开、记开关次数、界面显示开，实际没接回调不动；现在先接回调，接不上就恢复 cfg=false、不记次数、写失败原因和日志（快捷键接不上也不弹假的开 toast）
 -- v2.0.120（合并版）：修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」——以前只判 ~= nil，属性能存在但值为 0 时三个防护一直不动作、状态显示「已被抓（BustedUntil）」；现在和 blocked 一样只在 BustedUntil > 0 且 > 当前时间时才当被抓，0 / 过期照常防
 -- v2.0.119（合并版）：修一键打死队友开始失败（总暂停 / 自己动不了 / 没队友）还带着上一次的目标、步数、命中、血量和失败计数，状态段落显示「未开始 + 旧目标 / 第 7 步」；现在三条失败分支统一清回干净未开始；同时修子弹追踪「离目标太近」分支只清 active / wait / camAim、还留着锁定模型 / 部件 / 目标名，状态段落显示「待命 + 锁定 Target」，现在一起清掉（保留附近目标数）
@@ -41525,7 +41527,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.82"
+Core.VERSION = "1.3.83"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -49941,7 +49943,8 @@ function Core.infSprintApply()
 		return LP:GetAttribute("EnergyUntil")
 	end)
 	if not ok then
-		cur = nil
+		-- v1.3.83：读不到本机属性就别假装写成功
+		return nil
 	end
 	if cur == target then
 		Core._infSprintTarget = target
@@ -49952,9 +49955,17 @@ function Core.infSprintApply()
 		Core._infSprintOrig = cur
 		Core._infSprintHasOrig = true
 	end
-	pcall(function()
+	local okSet = pcall(function()
 		LP:SetAttribute("EnergyUntil", target)
 	end)
+	local okAfter, after = pcall(function()
+		return LP:GetAttribute("EnergyUntil")
+	end)
+	if not (okSet and okAfter and after == target) then
+		-- v1.3.83：SetAttribute 报错 / 静默失败 / 写完读回来不是假值：不记补写次数、不把缓存写成假值
+		Core._infSprintCur = cur
+		return nil
+	end
 	Core._infSprintTarget = target
 	Core._infSprintCur = target
 	Core.stats.infSprintKeep = (Core.stats.infSprintKeep or 0) + 1
@@ -49987,7 +49998,12 @@ function Core.setInfSprint(on)
 	local cfg = Core.cfg
 	if on then
 		cfg.infSprint = true
-		Core.infSprintApply()
+		if Core.infSprintApply() == nil then
+			-- v1.3.83：本机 EnergyUntil 写不进去就恢复关闭状态并报失败，不显示开、不骗补写次数
+			Core.stopInfSprint()
+			Core.log("无限冲刺条：开失败（本机 EnergyUntil 写不进）")
+			return false
+		end
 		Core.log("无限冲刺条：开（本机 EnergyUntil=" .. tostring(Core.INF_SPRINT_UNTIL) .. "）")
 	else
 		Core.stopInfSprint()
@@ -63221,8 +63237,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.121（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.82）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.122（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.83）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.122：acore v1.3.83 修无限冲刺条在本机 EnergyUntil 写不进时（SetAttribute 报错 / 静默失败 / 写完读回来不是假值）仍设 cfg 开、补写次数 +1、缓存写成 4000000000、界面显示开还打日志「开」；现在写完读回确认，失败不记次数不写假缓存并保留当前真实值，手动开直接恢复关闭并写「开失败（本机 EnergyUntil 写不进）」，tick 补写失败也不再累计次数；aui 未动；dcore 保持 v1.0.24
 --   v2.0.121：acore v1.3.82 修飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 静步不减速在 RunService.Stepped 连接不上时 cfg 照样设开、记开关次数、界面显示开，快捷键还弹「开」toast，实际没接上回调什么都不做；现在先接回调，接不上就恢复 cfg=false、不记次数、写原因和日志，快捷键接不上不调 hook；aui 未动；dcore 保持 v1.0.24
 --   v2.0.120：acore v1.3.81 修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」（以前只判 ~= nil，属性能存在但值为 0 时三个防护一直不动作、状态显示「已被抓（BustedUntil）」）；现在和 blocked 一样只在 BustedUntil > 0 且 > 当前时间时才当被抓，0 / 过期照常防护；aui 未动；dcore 保持 v1.0.24
 --   v2.0.119：acore v1.3.80 修一键打死队友开始失败（总暂停 / 自己动不了 / 没队友）还留着上一次的目标、步数、命中、血量和失败计数，状态段落显示「未开始 + 旧目标 / 第 7 步」；现在三条失败分支统一清回干净未开始；同时修子弹追踪「离目标太近」分支只清 active / wait / camAim，还留着锁定模型 / 部件 / 目标名，状态段落显示「待命 + 锁定 Target」；现在一起清掉（保留附近目标数）；aui 未动；dcore 保持 v1.0.24
@@ -63322,7 +63339,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.121"
+local MERGED_VERSION = "2.0.122"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
