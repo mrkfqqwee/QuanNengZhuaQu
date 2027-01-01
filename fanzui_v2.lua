@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.94  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.95  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.94，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.95，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.94 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.95 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.95（修「恢复默认设置」小 bug：总暂停保留 + 不值钱线滑块对齐；核心 1.3.56 → 1.3.57，绘制核心仍 1.0.24）
+    1) Core.resetCfg 保留 cfg.paused（总暂停）：按钮说明写「所有开关 / 滑块 / 下拉回到最初的默认值（不关暂停）」，以前恢复默认会把 paused 改回默认 false，现在先记下 paused，恢复默认后再写回
+    2) aui「不值钱线（$）」滑块 Range 从 1~500 / step 5 改 0~500 / step 5（默认 20 以前不在 1+5k 网格上，拖一下会跳成 21 或 16），说明补「0 = 不丢」
+    3) 测试：test_acore T117 加 2 条（总暂停 true 时 resetCfg 保留 paused / autoLoot 仍回默认 false）；test_built_helper 加 B77 12 条（不值钱线滑块 min 0 / max 500 / step 5 / 默认 20 对齐；界面总暂停开 → 点恢复默认设置 → 总暂停仍开且显示开）；版本断言改 2.0.95 / 1.3.57；dcore 保持 v1.0.24
   v2.0.94（修配置批量改动后的运行态 bug + 4 个输入框补默认值；核心 1.3.55 → 1.3.56，绘制核心仍 1.0.24）
     1) 4 个输入框 paintSkin / titleId / giftKey / giftName 补进 Core.cfg 默认值（空串）：以前不在默认表里，恢复默认清不掉、预设保存后读不回来、文本导出后再导入会被当未知 key 跳过
     2) 新增 Core.runtimeFlagSnapshot / syncRuntimeState：恢复默认 / 读取方案 / 文本导入改完 cfg 后按前后差异同步运行态——静步不减速 / 无限冲刺条 / 飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 自动潜行 / 不惊动警察 / 不被房客发现 / 自动屏息 / 自动丢车里 / 自动装车卖货 / 自动交互 / 自动搬石头 / 狂暴 / 子弹追踪 / 近战超大范围；关掉时还原连接 / 属性 / 潜行 / 能量 / 物品，修掉「恢复默认后无限冲刺 EnergyUntil 还留着 / 静步 / 自动丢车里 / 移动类残留」的问题
@@ -41355,6 +41359,9 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.57（合并版 v2.0.95）：修「恢复默认设置」两个小 bug——
+--   1) 保留 cfg.paused（总暂停）：按钮说明写「不关暂停」，以前 resetCfg 会把 paused 改回默认 false
+--   2) aui「不值钱线（$）」滑块 Range 改 0~500 / 步长 5（默认 20 以前落在 1 + 5k 的网格外，拖一下会跳成 21 或 16）
 -- v1.3.56（合并版 v2.0.94）：修配置批量改动后的运行态 / 默认值 bug——
 --   1) 4 个界面输入框 paintSkin / titleId / giftKey / giftName 补进 Core.cfg 默认值（空串）：以前不在默认表里，
 --      「恢复默认设置」清不掉、预设保存了但读不回来、文本导出后再导入会被当未知 key 跳过
@@ -41367,7 +41374,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.56"
+Core.VERSION = "1.3.57"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -47969,7 +47976,9 @@ end
 function Core.resetCfg()
 	-- v2.0.90：新增工具开关会改 Lighting / 相机缩放 / 连接，先按关闭路径还原，再恢复默认值
 	-- v2.0.94：先拍运行期开关快照，恢复默认后再统一停掉 / 还原（静步 / 冲刺 / 移动 / 自动丢车里等）
+	-- v2.0.95：保留「总暂停」状态（按钮写的是「不关暂停」，以前恢复默认会把 paused 一起改回 false）
 	local old = Core.runtimeFlagSnapshot()
+	local wasPaused = Core.cfg.paused == true
 	if Core.stopCharParams then
 		Core.stopCharParams("恢复默认")
 	end
@@ -47982,6 +47991,7 @@ function Core.resetCfg()
 	for k, v in pairs(Core.DEFAULT_CFG) do
 		Core.cfg[k] = v
 	end
+	Core.cfg.paused = wasPaused
 	Core.syncRuntimeState(old)
 	Core.log("设置已恢复默认")
 	return true
@@ -55474,6 +55484,7 @@ Core.onLog = nil
 --   （整轮包 1 个 pcall，出错也把快照关掉，错误照原样往上抛）
 -- v2.0.13（合并版）：UI.sync 收尾：bind 记录不再存 getter 闭包，直接存 cfg 表 + key（开关带 bool 标记），
 --   syncPass 循环里直接查表（整轮仍 1 个 pcall），syncSlow 兜底改走共享的 bindVal
+-- v2.0.95（合并版）：不值钱线滑块改 0~500 步长 5（默认 20 对齐）+ 随 acore v1.3.57 恢复默认保留总暂停
 -- v2.0.94（合并版）：界面本身不动，随 acore v1.3.56 修 4 个输入框默认值 / 恢复默认 / 预设 / 文本导入的运行态同步；窗口销毁补发潜行 / 屏息关闭
 -- v2.0.93（合并版）：修 UI 重排后的空档 / 失效图标（换成本地 WindUI 图标库真有的名字）+ 跨页提示
 -- v2.0.92（合并版）：界面重排——原 18 个助手页签按用途收拢成 12 个，控件 / 功能 / 默认值一个没少，只换挂载页签；常用页加「功能地图」段落
@@ -56713,7 +56724,7 @@ local function buildUI(Core, WindUI)
 		local s7 = TABS.loot:Section({ Title = "丢弃 / 腾手", Desc = "LootRelease:FireServer() · Hotbar:FireServer(\"Stash\")" })
 		UI.tgDropLow = mkToggle(s7, "dropLowValue", "自动丢弃不值钱的手持", "手持不是 Tool、Value 大于 0 又低于下面那条线、又不能入库 → 每 1 秒丢一次")
 		s7:Space()
-		UI.slDropBelow = mkSlider(s7, "dropLowValueBelow", "不值钱线（$）", "低于这个价就丢，默认 20", 1, 500, 5)
+		UI.slDropBelow = mkSlider(s7, "dropLowValueBelow", "不值钱线（$）", "0 = 不丢；低于这个价就丢，默认 20", 0, 500, 5)
 		s7:Space()
 		UI.tgClearHands = mkToggle(s7, "clearHands", "开包前腾手", "要同时开着「自动开包裹」：手里拿着不是 Package 的东西时，能入库就 Stash，不能就 LootRelease（1.2 秒一次）")
 		s7:Space()
@@ -62509,8 +62520,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.94（合并版） · 启动胶水
+-- 犯罪模拟器助手+绘制 v2.0.95（合并版） · 启动胶水
 --   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.95：acore v1.3.57 修恢复默认两个小 bug——保留总暂停（不关暂停）；不值钱线滑块 0~500 步长 5 让默认 20 对齐；dcore 保持 v1.0.24
 --   v2.0.94：acore v1.3.56 修配置批量改动后的运行态 bug——4 个输入框补默认值（恢复默认 / 预设 / 文本导入都认）；恢复默认 / 读取方案 / 文本导入按改动前后差异同步静步 / 冲刺 / 移动 / 自动潜行 / 自动丢车里 / 自动交互等运行态；窗口销毁也补发潜行 / 屏息关闭并清掉全部开关标记；dcore 保持 v1.0.24
 --   v2.0.93：修 UI 重排后的 bug——21 处段间空档挂错页签、19 个 WindUI 内置图标库没有的图标名换成本地真有的、导出设置 toast 的旧页签名；功能 / 控件不变；dcore 保持 v1.0.24
 --   v2.0.92：界面重排——原 18 个助手页签按用途收拢成 12 个（常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置），控件一个没少，只换挂载分类；常用页新增「功能地图」段落，把每个页签放什么一眼写清；dcore 保持 v1.0.24
@@ -62583,7 +62595,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.94"
+local MERGED_VERSION = "2.0.95"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
