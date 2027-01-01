@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.100  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.101  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.61（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.62（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.61 和 1.0.24），
-      外层合并版号 v2.0.100，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.62 和 1.0.24），
+      外层合并版号 v2.0.101，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.61 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.62 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,13 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.100 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.101 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.101（修工具类开关失败状态；核心 1.3.61 → 1.3.62，dcore 保持 1.0.24）
+    1) Core.setAntiAfk(true)：先收集旧 Idled 回调候选但暂不 Disable，等自己的 Idled 连接真的接上才禁旧回调；接不上把 cfg.antiAfk 拉回 false、返回 false 并写日志（以前旧的被禁了、新的没接上、界面还显示开）
+    2) Core.setPlayerNotify(true)：PlayerAdded / PlayerRemoving 两条都接上才算开；后一条失败断开前一条、cfg.playerNotify 回 false、返回 false；残留半条连接重开前先清掉
+    3) Core.setAutoBreath(true)：Breathing(true) 发不出去时把 cfg.autoBreath 拉回 false 并写日志，界面下一轮同步回关
+    4) Core.setFarZoom(false)：Players.LocalPlayer 暂时为空时也清掉 zoomSaved，避免换新玩家后把旧玩家的原缩放当新值写回
   v2.0.100（修自动交互按住中的提示被新提示覆盖后旧提示不松手；核心 1.3.60 → 1.3.61，dcore 保持 1.0.24）
     1) Core.firePrompt：开始按新提示前，如果 Core._promptHold 还有旧提示，先调 releasePromptHold("新提示接管") 发 InputHoldEnd，保证一次只按住一个提示
     2) Core.tickAutoPrompt：有提示还在按住中时不再扫描 / 靠近 / 触发下一个，等 tickPromptHold 到点松开后再继续（以前冷却 0.6 秒后就可能触发下一个，旧提示永远收不到 End）
@@ -41373,6 +41378,14 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.62（合并版 v2.0.101）：修工具类开关「远程 / 连接失败但界面仍显示开」的一批状态 bug——
+--   1) setAntiAfk(true)：以前先 Disable 旧 Idled 回调再去连自己的 Idled，连接失败时旧防挂机被禁、新回调没接上、cfg 还是 true；
+--      现在先收集旧回调候选不急着禁，等自己的 Idled 连接真的接上（okC 且 conn 非空）才禁旧回调，接不上就把 cfg 拉回 false、返回 false 并写日志
+--   2) setPlayerNotify(true)：以前 PlayerAdded 接上、PlayerRemoving 失败时仍把 cfg 设 true 只留半条；现在两条都接上才算开，
+--      后一条失败会断开前一条、cfg 拉回 false、返回 false；残留的半条旧连接重开前先清掉
+--   3) setAutoBreath(true)：Breathing(true) 发不出去时把 cfg.autoBreath 拉回 false 并写日志，界面开关下一轮同步回关，不再「开着却没发」
+--   4) setFarZoom(false) 遇到 Players.LocalPlayer 暂时为空时也清掉 zoomSaved；以前不清，下次换新玩家再开会把旧玩家的原缩放存下来并在关掉时写错值
+--   5) 新增 test_acore T122 覆盖；dcore 保持 v1.0.24
 -- v1.3.61（合并版 v2.0.100）：修自动交互按住中的提示被新提示覆盖、旧提示不松手的 bug——
 --   1) Core.firePrompt：开始按新提示前如果 Core._promptHold 还有旧提示，先调 releasePromptHold("新提示接管") 发 InputHoldEnd，保证一次只按住一个
 --   2) Core.tickAutoPrompt：有提示还在按住中时不扫描 / 不靠近 / 不触发下一个，等 tickPromptHold 到点松开后再继续（以前 0.6 秒冷却后会在按住中途换下一个，旧提示永远收不到 End）
@@ -41408,7 +41421,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.61"
+Core.VERSION = "1.3.62"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -49769,12 +49782,16 @@ function Core.setNoWitness(on)
 	return Core.releaseSneakHold()
 end
 
+-- v1.3.62：开失败（没有 Breathing 远程 / FireServer 抛错）时把 cfg 拉回 false，界面开关下一轮同步回关，不再显示开着却没发出去
 function Core.setAutoBreath(on)
 	on = on == true
 	Core.cfg.autoBreath = on
 	local ok = Core.fire("Breathing", on)
 	if ok then
 		Core.log("Breathing:FireServer(" .. tostring(on) .. ")")
+	elseif on then
+		Core.cfg.autoBreath = false
+		Core.log("自动屏息：开失败（Breathing 发不出去），已自动关")
 	end
 	return ok
 end
@@ -54681,17 +54698,17 @@ function Core.setAntiAfk(on)
 		if T.idleConn and cfg.antiAfk then
 			return true
 		end
-		cfg.antiAfk = true
 		local lp = Players.LocalPlayer
 		if not T.idleConn then
-			-- 先停掉旧 Idled 回调（只停带 Disable + Enable 的，关掉可恢复），再接自己的，避免把自己禁掉
+			-- v1.3.62：先记下旧 Idled 回调候选（先不 Disable），等自己的 Idled 连接真的接上了再停旧回调；
+			-- 接不上就保持 cfg=false、旧回调原样，不再出现「旧的被禁了、新的没接上、界面还显示开」。
+			local candidates = {}
 			local gcFn = rawget(_G, "getconnections")
 			if type(gcFn) == "function" and lp then
 				local okIdle, sig = pcall(function() return lp.Idled end)
 				if okIdle and sig then
 					local okL, list = pcall(gcFn, sig)
 					if okL and type(list) == "table" then
-						local saved = {}
 						for i = 1, #list do
 							local c = list[i]
 							local canDis, canEn = false, false
@@ -54700,29 +54717,42 @@ function Core.setAntiAfk(on)
 								if c.Enable then canEn = true end
 							end)
 							if canDis and canEn then
-								if pcall(function() c:Disable() end) then
-									saved[#saved + 1] = c
-								end
+								candidates[#candidates + 1] = c
 							end
-						end
-						if #saved > 0 then
-							T.idleDisabled = saved
 						end
 					end
 				end
 			end
+			local connected = false
 			if lp then
 				local okIdle2, sig2 = pcall(function() return lp.Idled end)
 				if okIdle2 and sig2 then
 					local okC, conn = pcall(function()
 						return sig2:Connect(function() Core.antiAfkFire() end)
 					end)
-					if okC then
+					if okC and conn then
 						T.idleConn = conn
+						connected = true
 					end
 				end
 			end
+			if not connected then
+				cfg.antiAfk = false
+				toolsMsg("反挂机：接不上 Idled 信号，没开")
+				return false
+			end
+			local saved = {}
+			for i = 1, #candidates do
+				local c = candidates[i]
+				if pcall(function() c:Disable() end) then
+					saved[#saved + 1] = c
+				end
+			end
+			if #saved > 0 then
+				T.idleDisabled = saved
+			end
 		end
+		cfg.antiAfk = true
 		local n = T.idleDisabled and #T.idleDisabled or 0
 		toolsMsg("反挂机：开" .. (n > 0 and ("（已禁用旧 Idled 回调 " .. tostring(n) .. " 条）") or ""))
 		return true
@@ -54797,8 +54827,15 @@ function Core.setFarZoom(on)
 	local T = Core.TOOLS
 	local lp = Players.LocalPlayer
 	if not lp then
+		-- v1.3.62：本机玩家暂时不在（离场 / 换角色瞬间）时关掉也要清掉保存的原缩放，
+		-- 否则下次换新玩家再开，会把上一个玩家的旧缩放当成新玩家的原值，关掉时写错值
 		cfg.farZoom = false
-		return false
+		local hadSaved = T.zoomSaved ~= nil
+		T.zoomSaved = nil
+		if hadSaved and not on then
+			toolsMsg("超远镜头：关（本机玩家不在了，清掉保存的原缩放）")
+		end
+		return not on
 	end
 	if on then
 		if T.zoomSaved == nil then
@@ -55032,20 +55069,32 @@ function Core.playerNotice(kind, pl)
 	end
 end
 
+-- v1.3.62：两条事件必须都接上才算开；以前 PlayerRemoving 连接失败也把 cfg 设 true 只留半条；
+-- 现在取消半条连接、cfg 回 false、返回 false；已有半连接残留也会先清掉再重连。
 function Core.setPlayerNotify(on)
 	local cfg = Core.cfg
 	local T = Core.TOOLS
 	if on then
-		if T.joinConn then
+		if T.joinConn and T.leaveConn then
 			cfg.playerNotify = true
 			return true
+		end
+		if T.joinConn then
+			local c = T.joinConn
+			T.joinConn = nil
+			pcall(function() c:Disconnect() end)
+		end
+		if T.leaveConn then
+			local c = T.leaveConn
+			T.leaveConn = nil
+			pcall(function() c:Disconnect() end)
 		end
 		local okJ, c1 = pcall(function()
 			return Players.PlayerAdded:Connect(function(pl)
 				Core.playerNotice("进入", pl)
 			end)
 		end)
-		if not okJ then
+		if not (okJ and c1) then
 			cfg.playerNotify = false
 			toolsMsg("玩家进出提示：连接失败")
 			return false
@@ -55055,10 +55104,14 @@ function Core.setPlayerNotify(on)
 				Core.playerNotice("离开", pl)
 			end)
 		end)
-		T.joinConn = c1
-		if okR then
-			T.leaveConn = c2
+		if not (okR and c2) then
+			pcall(function() c1:Disconnect() end)
+			cfg.playerNotify = false
+			toolsMsg("玩家进出提示：连接失败")
+			return false
 		end
+		T.joinConn = c1
+		T.leaveConn = c2
 		cfg.playerNotify = true
 		toolsMsg("玩家进出提示：开")
 		return true
@@ -62673,8 +62726,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.100（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.61）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.101（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.62）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.101：acore v1.3.62 修工具类开关失败状态 bug——反挂机先连自己的 Idled 再禁旧回调（接不上回滚 cfg=false）；玩家进出提示两条连接都成功才算开（半条失败断开前一条）；自动屏息 Breathing 发不出去时 cfg 回 false；超远镜头本机玩家不在时关掉也清 zoomSaved；dcore 保持 v1.0.24
 --   v2.0.100：acore v1.3.61 修自动交互按住中的提示被新提示覆盖后旧提示不松手的 bug——firePrompt 先松开旧提示再按住新提示，tickAutoPrompt 按住中不扫描 / 不靠近 / 不触发下一个，等松开再继续；dcore 保持 v1.0.24
 --   v2.0.99：aui 修「全部停下」漏发自动屏息关闭——cfg.autoBreath 为真时改走 Core.setAutoBreath(false)，发 Breathing(false) 并清 cfg；不再只把 cfg.autoBreath 置 false；acore 保持 v1.3.60 / dcore 保持 v1.0.24
 --   v2.0.98：acore v1.3.60 修自动交互按住的提示在关开关 / 全部停下 / 恢复默认 / 读方案 / 文本导入 / 窗口销毁后不松手的问题——新增 Core.releasePromptHold，stopAutoPrompt 先立刻发 InputHoldEnd；dcore 保持 v1.0.24
@@ -62753,7 +62807,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.100"
+local MERGED_VERSION = "2.0.101"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
