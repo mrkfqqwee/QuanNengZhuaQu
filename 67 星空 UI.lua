@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.40
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.41
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.40"
+Config.VERSION = "1.0.41"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1571,6 +1571,15 @@ local Widgets = {}
 -- v1.0.37：危险按钮确认计时器 key 加实例序号，修复两个同 id 按钮共用 key 时先点按钮的自动还原定时器被后者顶掉
 local confirmSeq = 0
 
+-- v1.0.41：拒绝 NaN / ±Inf，避免控件参数异常导致位置/数值出现 -nan 或确认态永久失效
+local function finiteNumber(v, fallback)
+	local n = tonumber(v)
+	if n == nil or n ~= n or n == math.huge or n == -math.huge then
+		return fallback
+	end
+	return n
+end
+
 -- v1.0.18：开关热路径的固定写入器（模块级函数，滑钮动画每帧不再新建 pcall 闭包）
 local function writeKnobImage(knob, img)
 	knob.Image = img
@@ -1848,7 +1857,7 @@ function Widgets.newToggle(app, parent, spec)
 	end
 
 	-- 初始态（不触发 onChange）
-	widget.on = spec.value and true or false
+	widget.on = type(spec.value) == "boolean" and spec.value or false
 	widget:set(widget.on, false, true)
 	return widget
 end
@@ -1868,12 +1877,12 @@ function Widgets.newSlider(app, parent, spec)
 	local hitW = trackW + 24
 	local hitH = 58
 
-	local minV = spec.min or 0
-	local maxV = spec.max or 100
+	local minV = finiteNumber(spec.min, 0)
+	local maxV = finiteNumber(spec.max, 100)
 	if maxV <= minV then
 		maxV = minV + 1
 	end
-	local step = spec.step or 1
+	local step = finiteNumber(spec.step, 1)
 	if step <= 0 then
 		step = 1
 	end
@@ -2099,7 +2108,7 @@ function Widgets.newSlider(app, parent, spec)
 	end
 
 	function widget:setPct(pct, animate, silent)
-		pct = Util.clamp(pct, 0, 1)
+		pct = Util.clamp(finiteNumber(pct, 0), 0, 1)
 		local raw = minV + pct * (maxV - minV)
 		local v = quantize(raw)
 		local changed = (math.abs(v - widget.value) > 0.0005) or not widget.inited
@@ -2126,7 +2135,8 @@ function Widgets.newSlider(app, parent, spec)
 	end
 
 	function widget:set(v, animate, silent)
-		return self:setPct(((v or minV) - minV) / (maxV - minV), animate, silent)
+		v = finiteNumber(v, minV)
+		return self:setPct((v - minV) / (maxV - minV), animate, silent)
 	end
 
 	function widget:get()
@@ -2307,8 +2317,8 @@ function Widgets.newSlider(app, parent, spec)
 		valueText = nil
 	end
 
-	-- 初始值
-	widget.value = quantize(spec.value or minV)
+	-- 初始值：v1.0.41 仅在显式布尔 true 时点亮，非布尔值一律按关处理
+	widget.value = quantize(finiteNumber(spec.value, minV))
 	widget.pct = (widget.value - minV) / (maxV - minV)
 	applyVisual(false)
 	widget.inited = true
@@ -2487,7 +2497,11 @@ function Widgets.newButton(app, parent, spec)
 	end
 
 	-- 危险按钮二次确认：第一次点 → 进入确认态（文案变、2.6s 内再点才执行），超时自动还原
-	local confirmSec = tonumber(spec.confirmSec) or 2.6
+	-- v1.0.41：confirmSec 非正数 / NaN / 非有限数会回退 2.6 秒，修复负数/0 时二次点击永远无法确认的 bug
+	local confirmSec = finiteNumber(spec.confirmSec, 2.6)
+	if confirmSec <= 0 then
+		confirmSec = 2.6
+	end
 	local needConfirm = (style == "danger") and spec.confirm ~= false
 	local armed = false
 	local armUntil = 0
@@ -4325,19 +4339,37 @@ local SETTING_LIVE_SPECS = {
 	autoIntro = { id = "set_autointro", kind = "toggle" },
 }
 
+-- v1.0.41：非有限数值统一回退，避免 NaN/±Inf 从公开 API 渗入功能值、控件与配置
+local function finiteNumber(v, fallback)
+	local n = tonumber(v)
+	if n == nil or n ~= n or n == math.huge or n == -math.huge then
+		return fallback
+	end
+	return n
+end
+
+-- v1.0.41：公开 API 的 id / tabId / bind 与 AddTab 保持一致，统一按字符串查表
+local function keyString(v)
+	if v == nil then
+		return nil
+	end
+	return tostring(v)
+end
+
 -- 与 Widgets.newSlider 的 quantize 规则一致：把连续值落到滑块的 min/step 网格上
 -- v1.0.37：抽成通用 quantizeSliderRaw，AddSlider / SetValue / 读档 / 设置镜像共用，修复功能值与控件显示值不在同一 step 网格
+-- v1.0.41：min / max / step / raw 全部做有限数校验，拒绝 NaN / ±Inf 污染量化结果
 local function quantizeSliderRaw(minV, maxV, step, raw)
-	minV = tonumber(minV) or 0
-	maxV = tonumber(maxV) or 100
-	step = tonumber(step) or 1
+	minV = finiteNumber(minV, 0)
+	maxV = finiteNumber(maxV, 100)
+	if maxV <= minV then
+		maxV = minV + 1
+	end
+	step = finiteNumber(step, 1)
 	if step <= 0 then
 		step = 1
 	end
-	raw = tonumber(raw)
-	if raw == nil or raw ~= raw then
-		raw = minV
-	end
+	raw = finiteNumber(raw, minV)
 	if raw < minV then
 		raw = minV
 	elseif raw > maxV then
@@ -5719,6 +5751,8 @@ function Runtime:_ensureTabRecord(tabId)
 	if tabId == nil then
 		tabId = self.tabId
 	end
+	-- v1.0.41：数字等非字符串 tabId 与 AddTab 的 tostring 规则对齐，避免把 77 当成新页签另建一份 "77_"
+	tabId = keyString(tabId)
 	local tab = self.tabById[tabId]
 	if not tab then
 		-- 方便起见：不存在的 tabId 自动建一个「列表式」页签
@@ -5935,6 +5969,11 @@ end
 
 function Runtime:SetTab(id, opts)
 	opts = opts or {}
+	-- v1.0.41：SetTab(77) 与 AddTab({ id = 77 }) 保持一致，先规范成字符串再查表
+	if id == nil then
+		return false
+	end
+	id = keyString(id)
 	local tab = self.tabById[id]
 	if not tab then
 		return false
@@ -6169,17 +6208,19 @@ function Runtime:AddToggle(tabId, opts)
 	end
 	local item
 	if opts.bind then
-		local bound = self.features[opts.bind]
+		-- v1.0.41：bind 与功能 id 一样规范成字符串，AddToggle(tab, { bind = 123 }) 可绑定数字 id 创建的功能
+		local bindId = keyString(opts.bind)
+		local bound = self.features[bindId]
 		if not bound then
-			self:Notify("AddToggle 失败：绑定目标 " .. tostring(opts.bind) .. " 不存在")
+			self:Notify("AddToggle 失败：绑定目标 " .. tostring(bindId) .. " 不存在")
 			return nil
 		elseif bound.kind ~= "toggle" then
-			self:Notify("AddToggle 失败：绑定目标 " .. tostring(opts.bind) .. " 不是开关")
+			self:Notify("AddToggle 失败：绑定目标 " .. tostring(bindId) .. " 不是开关")
 			return nil
 		end
 		item = {
 			kind = "toggle",
-			bind = opts.bind,
+			bind = bindId,
 			label = opts.label,
 			labelKey = opts.labelKey,
 			y = opts.y,
@@ -6187,24 +6228,26 @@ function Runtime:AddToggle(tabId, opts)
 			labelX = opts.labelX,
 		}
 	else
-		local id = opts.id
+		-- v1.0.41：功能 id 统一转字符串，修复数字 id 在 SetValue / 配置回读时查不到的问题
+		local id = keyString(opts.id)
 		-- v1.0.39：重复 id 后缀本身也可能撞上已有手动 id，循环到真正唯一为止，避免覆盖旧功能
 		while self.features[id] do
 			id = id .. "_" .. tostring(#self.featureOrder + 1)
 		end
 		opts.id = id
+		-- v1.0.41：严格布尔校验，不再把 "false" / 0 / 1 等非布尔值强转成 true
+		local defBool = type(opts.default) == "boolean" and opts.default or false
 		local val = opts.value
-		if val == nil then
-			val = opts.default and true or false
+		if type(val) ~= "boolean" then
+			val = defBool
 		end
-		val = val and true or false
 		local feat = {
 			id = id,
 			kind = "toggle",
 			tab = tab.id,
 			label = opts.label or id,
 			labelKey = opts.labelKey,
-			default = opts.default and true or false,
+			default = defBool,
 			value = val,
 			appliedValue = val,
 			onChange = opts.onChange,
@@ -6238,41 +6281,47 @@ function Runtime:AddSlider(tabId, opts)
 	end
 	local item
 	if opts.bind then
-		local bound = self.features[opts.bind]
+		-- v1.0.41：bind 规范成字符串，支持绑定数字 id 创建的功能
+		local bindId = keyString(opts.bind)
+		local bound = self.features[bindId]
 		if not bound then
-			self:Notify("AddSlider 失败：绑定目标 " .. tostring(opts.bind) .. " 不存在")
+			self:Notify("AddSlider 失败：绑定目标 " .. tostring(bindId) .. " 不存在")
 			return nil
 		elseif bound.kind ~= "slider" then
-			self:Notify("AddSlider 失败：绑定目标 " .. tostring(opts.bind) .. " 不是滑块")
+			self:Notify("AddSlider 失败：绑定目标 " .. tostring(bindId) .. " 不是滑块")
 			return nil
 		end
-		item = { kind = "slider", bind = opts.bind, label = opts.label, labelKey = opts.labelKey, y = opts.y }
+		item = { kind = "slider", bind = bindId, label = opts.label, labelKey = opts.labelKey, y = opts.y }
 	else
-		local id = opts.id
+		-- v1.0.41：功能 id 统一转字符串，修复数字 id 在 SetValue / 配置回读时查不到的问题
+		local id = keyString(opts.id)
 		-- v1.0.39：重复 id 后缀本身也可能撞上已有手动 id，循环到真正唯一为止，避免覆盖旧功能
 		while self.features[id] do
 			id = id .. "_" .. tostring(#self.featureOrder + 1)
 		end
 		opts.id = id
-		local minV = tonumber(opts.min) or 0
-		local maxV = tonumber(opts.max) or 100
+		-- v1.0.41：min / max / step / default / value 全部拒绝 NaN 与 ±Inf，非法时回退默认值
+		local minV = finiteNumber(opts.min, 0)
+		local maxV = finiteNumber(opts.max, 100)
 		if maxV <= minV then
 			maxV = minV + 1
 		end
-		local step = tonumber(opts.step) or 1
+		local step = finiteNumber(opts.step, 1)
 		if step <= 0 then
 			step = 1
 		end
-		local defV = tonumber(opts.default)
-		if defV == nil then
-			defV = minV
+		local rawDef = finiteNumber(opts.default, nil)
+		if rawDef == nil then
+			rawDef = minV
 		end
-		defV = quantizeSliderRaw(minV, maxV, step, defV)
-		local val = tonumber(opts.value)
-		if val == nil then
+		local defV = quantizeSliderRaw(minV, maxV, step, rawDef)
+		local rawVal = finiteNumber(opts.value, nil)
+		local val
+		if rawVal == nil then
 			val = defV
+		else
+			val = quantizeSliderRaw(minV, maxV, step, rawVal)
 		end
-		val = quantizeSliderRaw(minV, maxV, step, val)
 		local feat = {
 			id = id,
 			kind = "slider",
@@ -6627,6 +6676,7 @@ end
 
 function Runtime:setFeatureValue(id, v, opts)
 	opts = opts or {}
+	id = keyString(id)
 	local feat = self.features[id]
 	if not feat then
 		return false
@@ -6695,6 +6745,7 @@ function Runtime:setFeatureValue(id, v, opts)
 end
 
 function Runtime:GetValue(id)
+	id = keyString(id)
 	local feat = self.features[id]
 	if not feat then
 		return nil
@@ -7926,7 +7977,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.40",
+	version = "1.0.41",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
