@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.122  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.123  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.83（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.84（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.83 和 1.0.24），
-      外层合并版号 v2.0.122，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.84 和 1.0.24），
+      外层合并版号 v2.0.123，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.83 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.84 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.122 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.123 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.123（修全亮夜视五个 Lighting 属性写不进时仍设 cfg 开 / 写开日志 / 返回 true：逐个写后读回确认，任一失败就还原原值、清快照、cfg=false、写「开失败」日志并返回 false；核心 1.3.83 → 1.3.84，aui 未动，dcore 保持 1.0.24）
   v2.0.122（修无限冲刺条在本机 EnergyUntil 写不进时仍设 cfg 开 / 记补写次数 / 缓存写 4000000000 / 界面显示开：写后读回确认，失败不记次数不写假缓存，手动开恢复关闭并写「开失败」日志，tick 补写失败不累计次数；核心 1.3.82 → 1.3.83，aui 未动，dcore 保持 1.0.24）
   v2.0.121（修飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 静步不减速在 RunService.Stepped 连接不上时假装打开：先接回调用成功再设 cfg / 记开关次数 / 弹 toast，接不上恢复 cfg=false 并写原因；核心 1.3.81 → 1.3.82，aui 未动，dcore 保持 1.0.24）
   v2.0.120（修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」：只在 BustedUntil > 0 且 > 当前时间才算被抓；核心 1.3.80 → 1.3.81，aui 未动，dcore 保持 1.0.24）
@@ -41142,6 +41143,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.123（合并版）：修全亮夜视五个 Lighting 属性写入用 pcall 但完全不看结果，写不进也设 cfg.nightVision=true、日志写「开（全亮 + 去雾 + 无阴影）」并返回 true；现在逐个写后读回确认，任一失败就还原原值、清快照、cfg=false、写「开失败（Lighting 属性写不进）」并返回 false
 -- v2.0.122（合并版）：修无限冲刺条在本机 EnergyUntil 写不进（SetAttribute 报错 / 静默失败 / 写完读回来不是 4000000000）时仍设 cfg.infSprint=true、记补写次数、把缓存写成 4000000000、界面显示开；现在写后读回确认，失败不记次数不写假缓存，手动开直接恢复关闭并写「开失败」日志
 -- v2.0.121（合并版）：修飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 静步不减速在 RunService.Stepped 连接不上时只记 cfg 开、记开关次数、界面显示开，实际没接回调不动；现在先接回调，接不上就恢复 cfg=false、不记次数、写失败原因和日志（快捷键接不上也不弹假的开 toast）
 -- v2.0.120（合并版）：修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」——以前只判 ~= nil，属性能存在但值为 0 时三个防护一直不动作、状态显示「已被抓（BustedUntil）」；现在和 blocked 一样只在 BustedUntil > 0 且 > 当前时间时才当被抓，0 / 过期照常防
@@ -41527,7 +41529,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.83"
+Core.VERSION = "1.3.84"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -55304,12 +55306,53 @@ function Core.setNightVision(on)
 			end
 			T.lightingSaved = saved
 		end
+		-- v1.3.84：五个属性逐个写 + 读回确认，任一写不进 / 读回不对就还原并报失败，不再假装全亮夜视已开
+		local saved = T.lightingSaved
+		local targets = {
+			{ "Ambient", Color3.fromRGB(178, 178, 178), true },
+			{ "OutdoorAmbient", Color3.fromRGB(178, 178, 178), true },
+			{ "Brightness", 2, false },
+			{ "FogEnd", 100000, false },
+			{ "GlobalShadows", false, false },
+		}
+		local allOk = true
+		for i = 1, #targets do
+			local spec = targets[i]
+			local k, want, isColor = spec[1], spec[2], spec[3]
+			local okW = pcall(function() lighting[k] = want end)
+			local okR, after = pcall(function() return lighting[k] end)
+			local good = false
+			if okW and okR and after ~= nil then
+				if isColor then
+					local okC, same = pcall(function()
+						return after.R == want.R and after.G == want.G and after.B == want.B
+					end)
+					good = okC and same == true
+				else
+					good = after == want
+				end
+			end
+			if not good then
+				allOk = false
+				break
+			end
+		end
+		if not allOk then
+			if saved then
+				for i = 1, #LIGHT_PROPS do
+					local k = LIGHT_PROPS[i]
+					local v = saved[k]
+					if v ~= nil then
+						pcall(function() lighting[k] = v end)
+					end
+				end
+			end
+			T.lightingSaved = nil
+			cfg.nightVision = false
+			toolsMsg("全亮夜视：开失败（Lighting 属性写不进）")
+			return false
+		end
 		cfg.nightVision = true
-		pcall(function() lighting.Ambient = Color3.fromRGB(178, 178, 178) end)
-		pcall(function() lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178) end)
-		pcall(function() lighting.Brightness = 2 end)
-		pcall(function() lighting.FogEnd = 100000 end)
-		pcall(function() lighting.GlobalShadows = false end)
 		toolsMsg("全亮夜视：开（全亮 + 去雾 + 无阴影）")
 		return true
 	end
@@ -63237,8 +63280,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.122（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.83）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.123（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.84）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.123：acore v1.3.84 修全亮夜视五个 Lighting 属性（Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows）写入全用 pcall 吞掉错误、不看有没有生效，写不进也设 cfg.nightVision=true、写「开（全亮 + 去雾 + 无阴影）」日志并返回 true；现在逐个写后读回确认，任一写失败 / 读回不对就还原原值、清 T.lightingSaved、cfg.nightVision=false、写「开失败（Lighting 属性写不进）」并返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.122：acore v1.3.83 修无限冲刺条在本机 EnergyUntil 写不进时（SetAttribute 报错 / 静默失败 / 写完读回来不是假值）仍设 cfg 开、补写次数 +1、缓存写成 4000000000、界面显示开还打日志「开」；现在写完读回确认，失败不记次数不写假缓存并保留当前真实值，手动开直接恢复关闭并写「开失败（本机 EnergyUntil 写不进）」，tick 补写失败也不再累计次数；aui 未动；dcore 保持 v1.0.24
 --   v2.0.121：acore v1.3.82 修飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 静步不减速在 RunService.Stepped 连接不上时 cfg 照样设开、记开关次数、界面显示开，快捷键还弹「开」toast，实际没接上回调什么都不做；现在先接回调，接不上就恢复 cfg=false、不记次数、写原因和日志，快捷键接不上不调 hook；aui 未动；dcore 保持 v1.0.24
 --   v2.0.120：acore v1.3.81 修防抓 / 防报警 / 防房客把 BustedUntil=0 或已过期当成「已被抓」（以前只判 ~= nil，属性能存在但值为 0 时三个防护一直不动作、状态显示「已被抓（BustedUntil）」）；现在和 blocked 一样只在 BustedUntil > 0 且 > 当前时间时才当被抓，0 / 过期照常防护；aui 未动；dcore 保持 v1.0.24
@@ -63339,7 +63383,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.122"
+local MERGED_VERSION = "2.0.123"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
