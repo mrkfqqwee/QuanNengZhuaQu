@@ -1,5 +1,6 @@
 name: update-fanzui-v2095
 on:
+  push:
   workflow_dispatch:
 permissions:
   contents: write
