@@ -1,0 +1,42 @@
+name: Upload 67 UI
+
+on:
+  push:
+    branches:
+      - 3.2.81
+    paths:
+      - '.github/workflows/upload-67ui.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+
+      - name: Download and verify 67 UI v1.0.38
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/new.lua "https://aka.doubaocdn.com/s/1x6ZfNFjWe"
+          SIZE=$(stat -c%s /tmp/new.lua)
+          MD5=$(md5sum /tmp/new.lua | awk '{print $1}')
+          echo "downloaded size=$SIZE md5=$MD5"
+          test "$SIZE" = "7290013"
+          test "$MD5" = "a6cc5a82e9530c5dc7660322ef298ec3"
+          cp /tmp/new.lua "67 星空 UI.lua"
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git rm .github/workflows/upload-67ui.yml
+          git commit -m "chore: 更新 67 星空 UI 到 v1.0.38"
+          git push origin HEAD:3.2.81
