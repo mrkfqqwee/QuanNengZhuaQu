@@ -1,0 +1,33 @@
+name: upload-67-ui
+on:
+  push:
+    paths:
+      - '.github/workflows/upload-67ui.yml'
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Fetch and commit 67 UI
+        run: |
+          curl -fsSL --retry 3 -o /tmp/67ui.lua "https://aka.doubaocdn.com/s/Bi1OVXft02"
+          python3 - <<'PY'
+          import hashlib
+          data = open('/tmp/67ui.lua', 'rb').read()
+          print('bytes', len(data), 'md5', hashlib.md5(data).hexdigest())
+          assert len(data) == 7284407, len(data)
+          assert hashlib.md5(data).hexdigest() == 'fec2b233b7f9ba45def8035b5c5a2923', 'md5 mismatch'
+          open('67 星空 UI.lua', 'wb').write(data)
+          print('written 67 星空 UI.lua')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git rm .github/workflows/upload-67ui.yml
+          git commit -m "上传 67 星空 UI（星空UI库 v1.0.37）"
+          git push origin HEAD:3.2.81
