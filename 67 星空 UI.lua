@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.39
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.40
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.39"
+Config.VERSION = "1.0.40"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -4619,8 +4619,8 @@ function Runtime.new(opts)
 		-- v1.0.10：配置写盘防抖计数（requests=防抖请求，merged=合并的连续改动，flushed=定时器到期写入，early=被切页/应用/收起/销毁/手动保存提前落盘，dropped=关闭自动保存或重置丢弃）
 		-- v1.0.15：skipped=配置无改动（未标脏、无挂起）时空保存被跳过次数
 		save = { requests = 0, merged = 0, flushed = 0, early = 0, dropped = 0, skipped = 0 },
-		-- v1.0.11：设置页 live 镜像同步计数（writes=实际写控件，skips=控件值已一致跳过）
-		setting = { writes = 0, skips = 0 },
+		-- v1.0.11：设置页 live 镜像同步计数（writes=实际写控件，skips=控件值已一致跳过）；v1.0.40：rejected=SetSetting 非法调用被拒绝次数
+		setting = { writes = 0, skips = 0, rejected = 0 },
 		-- v1.0.12：读档应用功能值计数（applied=写入功能/控件，skipped=值已一致或已不存在）
 		config = { applied = 0, skipped = 0 },
 		-- v1.0.18：控件同步固定函数计数（calls=成功调用，errors=被 pcall 接住的控件 set 报错）；开关滑钮动画帧数/落位次数
@@ -7457,15 +7457,50 @@ function Runtime:_syncSettingWidget(key, value)
 	return changed
 end
 
-function Runtime:SetSetting(key, value, debounce)
-	if key == "parallaxStrength" then
-		value = Util.clamp(tonumber(value) or 1, 0, 1.5)
-	elseif key == "flowSpeed" then
-		value = Util.clamp(tonumber(value) or 1, 0.2, 3)
-	elseif key == "anim" or key == "parallax" or key == "flow" or key == "autoSave" or key == "autoIntro" or key == "collapsedOnStart" then
-		value = value and true or false
+-- v1.0.40：设置键与值类型统一校验（SetSetting 与 LoadConfig 共用）
+-- 返回 ok, normalized：未知键 ok=false；布尔键只收 boolean；数值键只收有限 number 并夹取范围
+function Runtime:_normalizeSettingValue(key, value)
+	local def = Config.DEFAULT_SETTINGS[key]
+	if def == nil then
+		return false, nil
 	end
+	if type(def) == "boolean" then
+		if type(value) ~= "boolean" then
+			return false, nil
+		end
+		return true, value
+	end
+	if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return false, nil
+	end
+	if key == "parallaxStrength" then
+		value = Util.clamp(value, 0, 1.5)
+	elseif key == "flowSpeed" then
+		value = Util.clamp(value, 0.2, 3)
+	end
+	return true, value
+end
+
+function Runtime:SetSetting(key, value, debounce)
 	local oldSetting = self.settings[key]
+	-- v1.0.40：未知键直接拒绝（返回 nil），不再往 settings 里塞垃圾字段并写进存档
+	if oldSetting == nil then
+		local perf = self.perf and self.perf.setting
+		if perf then
+			perf.rejected = perf.rejected + 1
+		end
+		return nil
+	end
+	-- v1.0.40：类型非法 / NaN / ±Inf 直接拒绝并返回原值：不再把 "false"/0 强转成 true、也不再用默认值覆盖合法设置
+	local valid, normalized = self:_normalizeSettingValue(key, value)
+	if not valid then
+		local perf = self.perf and self.perf.setting
+		if perf then
+			perf.rejected = perf.rejected + 1
+		end
+		return oldSetting
+	end
+	value = normalized
 	self.settings[key] = value
 	if oldSetting ~= value then
 		self._configDirty = true
@@ -7565,16 +7600,14 @@ function Runtime:LoadConfig()
 		for k, v in pairs(Config.DEFAULT_SETTINGS) do
 			local nv = data.settings[k]
 			if nv ~= nil then
-				if type(v) == "boolean" then
-					-- v1.0.39：只接受真正的布尔值，字符串/数字等坏配置忽略并保留当前值
-					if type(nv) == "boolean" then
-						self.settings[k] = nv
-					end
-				elseif type(v) == "number" and type(nv) == "number" and nv == nv and nv ~= math.huge and nv ~= -math.huge then
-					self.settings[k] = nv
+				-- v1.0.40：与 SetSetting 共用校验器；v1.0.39 起坏配置项一律忽略并保留默认值
+				local okV, normalized = self:_normalizeSettingValue(k, nv)
+				if okV then
+					self.settings[k] = normalized
 				end
 			end
 		end
+		-- 双重保险：夹取到合法范围
 		self.settings.parallaxStrength = Util.clamp(self.settings.parallaxStrength, 0, 1.5)
 		self.settings.flowSpeed = Util.clamp(self.settings.flowSpeed, 0.2, 3)
 		-- v1.0.11：读档后同步设置页控件（初始化阶段控件还没建，这里安全空跑；手动 LoadConfig 时即时反映）
@@ -7893,7 +7926,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.39",
+	version = "1.0.40",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
