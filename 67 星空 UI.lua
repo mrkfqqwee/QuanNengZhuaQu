@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.38
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.39
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.38"
+Config.VERSION = "1.0.39"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2021,11 +2021,12 @@ function Widgets.newSlider(app, parent, spec)
 	end
 
 	local function formatValue(v)
-		local txt
-		if step >= 1 then
-			txt = tostring(math.floor(v + 0.5))
-		else
-			txt = Util.fmtNum(v, 1)
+		-- v1.0.39：按实际数值去尾零显示（最多 3 位小数），修复 step<1 只留 1 位、step>=1 强行取整
+		-- 以及负半值取整方向错误；整数值仍显示为无小数的 "60%" / "50" / "80 格"
+		local txt = string.format("%.3f", v)
+		txt = txt:gsub("0+$", ""):gsub("%.$", "")
+		if txt == "-0" then
+			txt = "0"
 		end
 		return txt .. suffix
 	end
@@ -3084,7 +3085,7 @@ function Popup.new(app, gui)
 	closeHit.BackgroundColor3 = Color3.fromRGB(12, 18, 34)
 	closeHit.BackgroundTransparency = 0.15
 	closeHit.AnchorPoint = Vector2.new(0.5, 0.5)
-	closeHit.Position = UDim2.new(1, -6, 0, 6)
+	closeHit.Position = UDim2.new(1, -38, 0, 38)
 	closeHit.Size = UDim2.fromOffset(54, 54)
 	closeHit.ZIndex = 4
 	closeHit.Active = true
@@ -3762,6 +3763,12 @@ function Pages.buildFeature(app, tab)
 			if not cy then
 				cy = y + h / 2
 				y = y + h
+			else
+				-- v1.0.39：显式 y 条目也推进流式游标，后面的自动条目不会与它重叠
+				local bottom = cy + app:_flowHeight(tab, item) / 2
+				if bottom > y then
+					y = bottom
+				end
 			end
 			app:_buildItem(tab, item, cy)
 		end
@@ -3824,6 +3831,11 @@ function Pages.buildList(app, tab)
 			local cy
 			if item.y then
 				cy = item.y
+				-- v1.0.39：显式 y 条目也按占位高度推进 cursorY，后续自动条目不再叠到它身上
+				local bottom = cy + app:_flowHeight(tab, item) / 2
+				if bottom > y then
+					y = bottom
+				end
 			else
 				cy = y + h / 2
 				y = y + h
@@ -4294,6 +4306,7 @@ local Runtime = {}
 Runtime.__index = Runtime
 
 local LONGPRESS_SEC = 0.55
+local LONGPRESS_MOVE = 18 -- v1.0.39：按住预览图后手指滑离起点超过该屏幕像素即取消长按
 local PANEL_CX = 619
 local PANEL_CY = 788
 local COLLAPSE_CY = 240
@@ -4928,6 +4941,7 @@ function Runtime:_cancelLongPress()
 	if lp and lp.active then
 		lp.active = false
 		lp.done = false
+		lp.input = nil
 		self.ticker:del("longpress")
 		if self._resetPreviewVisual then
 			self._resetPreviewVisual()
@@ -5231,6 +5245,19 @@ function Runtime:_bindInput()
 		local x, y = pos.X, pos.Y
 		app.pointer.screenX = x
 		app.pointer.screenY = y
+		-- v1.0.39：原画弹层打开时不再让仍在屏幕上的手指拖动/滚动弹层背后的页面
+		if app.popupOpen then
+			return
+		end
+		-- v1.0.39：长按预览图后手指滑离起点超过阈值即取消长按（多指输入只认启动长按的那根手指）
+		local lpNow = app.lp
+		if lpNow and lpNow.active and (lpNow.input == nil or lpNow.input == input) then
+			local lx = lpNow.startX or x
+			local ly = lpNow.startY or y
+			if math.abs(x - lx) > LONGPRESS_MOVE or math.abs(y - ly) > LONGPRESS_MOVE then
+				app:_cancelLongPress()
+			end
+		end
 		if app.drag then
 			-- v1.0.38：只让启动拖拽的那根手指驱动滑块，别的手指移动不改值
 			local dragInput = app.drag.drag and app.drag.drag.input
@@ -5623,8 +5650,8 @@ function Runtime:AddTab(spec)
 	if not spec or type(spec) ~= "table" then
 		return nil
 	end
-	local name = spec.name or spec.id or ("页签" .. tostring(#self.tabs + 1))
-	local id = spec.id or ("tab" .. tostring(#self.tabs + 1))
+	local name = tostring(spec.name or spec.id or ("页签" .. tostring(#self.tabs + 1)))
+	local id = tostring(spec.id or ("tab" .. tostring(#self.tabs + 1)))
 	while self.tabById[id] do
 		id = id .. "_"
 	end
@@ -5833,6 +5860,15 @@ function Runtime:_updateTitle(tab, oldTab, instant)
 	local gImg = self.panel.titleGhost
 	local gTxt = self.panel.customTitleGhost
 	local def = Config.TITLES[tab.id]
+	-- v1.0.39：自定义页签传入的 titleKey 现在真正生效（可复用内置艺术字标题 key）
+	if not def and tab.titleKey then
+		for _, td in pairs(Config.TITLES) do
+			if td.key == tab.titleKey then
+				def = td
+				break
+			end
+		end
+	end
 	local animOn = (not instant) and self.settings.anim ~= false
 
 	-- 捕获旧标题（用于交叉淡出，不再硬切）
@@ -5921,6 +5957,7 @@ function Runtime:SetTab(id, opts)
 	self.ticker:del("tabfx")
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
+	self.scrollDrag.input = nil
 	self:_ensureTab(tab)
 	self:_updateScrollBounds(tab)
 	self.tabId = id
@@ -6151,10 +6188,11 @@ function Runtime:AddToggle(tabId, opts)
 		}
 	else
 		local id = opts.id
-		if self.features[id] then
+		-- v1.0.39：重复 id 后缀本身也可能撞上已有手动 id，循环到真正唯一为止，避免覆盖旧功能
+		while self.features[id] do
 			id = id .. "_" .. tostring(#self.featureOrder + 1)
-			opts.id = id
 		end
+		opts.id = id
 		local val = opts.value
 		if val == nil then
 			val = opts.default and true or false
@@ -6211,10 +6249,11 @@ function Runtime:AddSlider(tabId, opts)
 		item = { kind = "slider", bind = opts.bind, label = opts.label, labelKey = opts.labelKey, y = opts.y }
 	else
 		local id = opts.id
-		if self.features[id] then
+		-- v1.0.39：重复 id 后缀本身也可能撞上已有手动 id，循环到真正唯一为止，避免覆盖旧功能
+		while self.features[id] do
 			id = id .. "_" .. tostring(#self.featureOrder + 1)
-			opts.id = id
 		end
+		opts.id = id
 		local minV = tonumber(opts.min) or 0
 		local maxV = tonumber(opts.max) or 100
 		if maxV <= minV then
@@ -6296,12 +6335,30 @@ function Runtime:AddButton(tabId, opts)
 	return item.id
 end
 
-function Runtime:AddLabel(tabId, opts)
+function Runtime:AddLabel(tabId, textOrOpts, extra)
+	-- 兼容两种调用：
+	--   AddLabel(tabId, opts)               旧表形式 { text=..., y=... }
+	--   AddLabel(tabId, text, opts?)        文档签名：第二参为文本，第三参可选 { id/size/color/y }
+	--   AddLabel({ text=..., y=... })       当前页签
+	local opts
 	if type(tabId) == "table" then
 		opts = tabId
 		tabId = self.tabId
+	elseif type(textOrOpts) == "table" then
+		opts = textOrOpts
+	else
+		opts = {}
+		if textOrOpts ~= nil then
+			opts.text = textOrOpts
+		end
+		if type(extra) == "table" then
+			for k, v in pairs(extra) do
+				if opts[k] == nil then
+					opts[k] = v
+				end
+			end
+		end
 	end
-	opts = opts or {}
 	local tab = self:_ensureTabRecord(tabId)
 	if not tab then
 		return nil
@@ -6338,10 +6395,8 @@ function Runtime:AddSection(tabId, title)
 	return item.id
 end
 
-function Runtime:_itemHeight(tab, item)
-	if item.y then
-		return 0
-	end
+function Runtime:_flowHeight(tab, item)
+	-- v1.0.39：不受 item.y 影响的条目占位高度（自动流式排布与显式 y 条目推进 cursorY 共用）
 	if tab.layoutStyle == "feature" then
 		local FL = Config.FEATURE_LAYOUT
 		if item.kind == "toggle" then
@@ -6355,11 +6410,25 @@ function Runtime:_itemHeight(tab, item)
 	return Config.LIST_LAYOUT.rowH[item.kind] or 60
 end
 
+function Runtime:_itemHeight(tab, item)
+	if item.y then
+		return 0
+	end
+	return self:_flowHeight(tab, item)
+end
+
 function Runtime:_placeLateItem(tab, item)
 	local h = self:_itemHeight(tab, item)
+	local flowH = self:_flowHeight(tab, item)
 	local cy
 	if item.y then
 		cy = item.y
+		-- v1.0.39：显式 y 条目也要把占位底边计入 cursorY，否则下一个自动条目会叠在其上且不扩滚动范围
+		local bottom = cy + flowH / 2
+		local cur = tab.cursorY or Config.LIST_LAYOUT.top
+		if bottom > cur then
+			tab.cursorY = bottom
+		end
 	else
 		local base = tab.cursorY or Config.LIST_LAYOUT.top
 		cy = base + h / 2
@@ -6563,7 +6632,10 @@ function Runtime:setFeatureValue(id, v, opts)
 		return false
 	end
 	if feat.kind == "toggle" then
-		v = v and true or false
+		-- v1.0.39：非布尔值不再被当成 true，直接拒绝改动
+		if type(v) ~= "boolean" then
+			return false
+		end
 	else
 		v = tonumber(v)
 		if v == nil or v ~= v then
@@ -6891,15 +6963,19 @@ function Runtime:_bindPreview()
 	end
 	app._resetPreviewVisual = resetVisual
 
-	pv.InputBegan:Connect(function()
-		if app:isBlocked() then
+	pv.InputBegan:Connect(function(input)
+		local lp = app.lp
+		if app:isBlocked() or lp.active then
 			return
 		end
-		local lp = app.lp
 		lp.active = true
 		lp.t = 0
 		lp.progress = 0
 		lp.done = false
+		lp.input = input
+		local ipos = input and input.Position
+		lp.startX = ipos and ipos.X or app.pointer.screenX
+		lp.startY = ipos and ipos.Y or app.pointer.screenY
 		applyProgress(0)
 		app.ticker:set("longpress", function(dt)
 			if not lp.active then
@@ -6909,6 +6985,7 @@ function Runtime:_bindPreview()
 			-- 兜底：面板被收回/弹层已开时，长按计时立即作废
 			if app.state ~= "expanded" or app.popupOpen or app.isDestroyed then
 				lp.active = false
+				lp.input = nil
 				app.ticker:del("longpress")
 				if app._resetPreviewVisual then
 					app._resetPreviewVisual()
@@ -6921,6 +6998,7 @@ function Runtime:_bindPreview()
 			if p >= 1 then
 				lp.active = false
 				lp.done = true
+				lp.input = nil
 				app.ticker:del("longpress")
 				lp.suppressUntil = app.ticker.time + 0.5
 				app:OpenPreview()
@@ -6928,19 +7006,28 @@ function Runtime:_bindPreview()
 		end)
 	end)
 
-	pv.InputEnded:Connect(function()
+	pv.InputEnded:Connect(function(input)
 		local lp = app.lp
+		-- v1.0.39：多指触控只认启动长按的那根手指，别的手指松开不取消长按
 		if lp.active and not lp.done then
+			if input ~= nil and lp.input ~= nil and input ~= lp.input then
+				return
+			end
 			lp.active = false
+			lp.input = nil
 			app.ticker:del("longpress")
 			resetVisual()
 		end
 	end)
 
-	pv.Activated:Connect(function()
+	pv.Activated:Connect(function(input)
 		local lp = app.lp
+		if lp.active and input ~= nil and lp.input ~= nil and input ~= lp.input then
+			return
+		end
 		if lp.done then
 			lp.done = false
+			lp.input = nil
 			resetVisual()
 			return
 		end
@@ -7479,8 +7566,11 @@ function Runtime:LoadConfig()
 			local nv = data.settings[k]
 			if nv ~= nil then
 				if type(v) == "boolean" then
-					self.settings[k] = nv and true or false
-				elseif type(v) == "number" and type(nv) == "number" then
+					-- v1.0.39：只接受真正的布尔值，字符串/数字等坏配置忽略并保留当前值
+					if type(nv) == "boolean" then
+						self.settings[k] = nv
+					end
+				elseif type(v) == "number" and type(nv) == "number" and nv == nv and nv ~= math.huge and nv ~= -math.huge then
 					self.settings[k] = nv
 				end
 			end
@@ -7516,17 +7606,27 @@ function Runtime:_applyLoadedFeatures()
 		local feat = self.features[id]
 		-- live 项（设置页开关/滑块）由 settings 同步，不再用旧 features 覆盖
 		if feat and not feat.live then
+			-- v1.0.39：配置里类型不对（如 "false"/0/NaN/Inf）的值直接忽略，不再强转成 true 或污染数值
+			local valid = true
 			if feat.kind == "toggle" then
-				v = v and true or false
+				if type(v) ~= "boolean" then
+					valid = false
+				end
 			else
-				v = tonumber(v) or feat.value
-				v = Util.clamp(v, feat.min, feat.max)
-				if feat.kind == "slider" then
-					v = quantizeSliderRaw(feat.min, feat.max, feat.step, v)
+				local nv = tonumber(v)
+				if nv == nil or nv ~= nv or nv == math.huge or nv == -math.huge then
+					valid = false
+				else
+					v = Util.clamp(nv, feat.min, feat.max)
+					if feat.kind == "slider" then
+						v = quantizeSliderRaw(feat.min, feat.max, feat.step, v)
+					end
 				end
 			end
 			local same
-			if feat.kind == "toggle" then
+			if not valid then
+				same = true
+			elseif feat.kind == "toggle" then
 				same = (feat.value == v) and (feat.appliedValue == v)
 			else
 				same = type(feat.value) == "number" and type(feat.appliedValue) == "number"
@@ -7622,6 +7722,9 @@ function Runtime:FlushPendingSave()
 end
 
 function Runtime:_saveIfAuto(debounce)
+	if self._resettingConfig then
+		return false
+	end
 	if self.settings and self.settings.autoSave then
 		if debounce then
 			self:_scheduleDebouncedSave()
@@ -7644,6 +7747,11 @@ function Runtime:_saveIfAuto(debounce)
 end
 
 function Runtime:ResetConfig()
+	-- v1.0.39：先把挂起的防抖写盘与脏标记清掉，并标记“重置中”，
+	-- 避免重置循环里 live 项的 onChange → SetSetting 把“半重置”状态立即写盘或排防抖
+	self:_cancelPendingSave("dropped")
+	self._configDirty = false
+	self._resettingConfig = true
 	pcall(function()
 		if type(isfile) == "function" and type(delfile) == "function" and isfile(Config.STORAGE_FILE) then
 			delfile(Config.STORAGE_FILE)
@@ -7669,6 +7777,7 @@ function Runtime:ResetConfig()
 	self.flowPanelFrame = -2
 	self:applyParallax()
 	-- live 项 onChange → SetSetting → 自动保存 会重新写盘 / 排队防抖保存：重置时取消挂起写盘再删档
+	self._resettingConfig = false
 	self:_cancelPendingSave("dropped")
 	pcall(function()
 		if type(isfile) == "function" and type(delfile) == "function" and isfile(Config.STORAGE_FILE) then
@@ -7784,7 +7893,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.38",
+	version = "1.0.39",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
