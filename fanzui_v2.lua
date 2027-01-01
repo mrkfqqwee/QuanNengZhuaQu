@@ -1,23 +1,23 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.91  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.92  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.55（249 种功能，18 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.91，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.92，只负责「一个窗口 + 两套循环一起开」。
 
-  页签顺序（23 个）：
-    1-18  助手：赃物 / 战斗 / 交互 / 商店 / 任务 / 状态 / 信息 / 自动+ / 抢劫 / 快捷 / 提醒 / 统计 / 挂机 / 搜索 / 预设 / 杂项 / 工具 / 角色
-    19-23 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
+  页签顺序（17 个）：
+    1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
+    13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
         悬浮球「助手绘制」。顶部两个版本标签（v1.3.55 / v1.0.24）分别来自两套界面。
-        助手 18 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
+        助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
   运行时怎么串的（看 boot.lua）：
@@ -30,8 +30,23 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.91 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.92 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.92（界面重排：原 18 个助手页签收拢成 12 个，控件 / 功能 / 默认值一个没少，只换挂载页签与分区顺序；acore / dcore 不动，仍 1.3.55 / 1.0.24）
+    1) 12 个助手页签：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置（绘制 5 个仍在最后）
+    2) 常用：状态段落 + 总暂停 + 一键全开（稳妥）+ 全部停下 + 新增「功能地图」段落（每个页签放什么一眼写清）
+    3) 拾取与搬运：自动拾取/入库/丢车里/自动装车/强制搬起/过滤已丢车里 + 手动按钮 + 全图硬拿 + 拾取过滤 + 丢弃腾手 + 喝饮料提前量/连招
+    4) 战斗：目标设置、全武器自动攻击、自动搬石头砸玻璃、狂暴攻击、子弹追踪、近战超大范围、手动攻击、提醒、低血停手
+    5) 潜行与机动：防抓 / 不惊动警察 / 不被房客发现 + 自动潜行 / 静步不减速 / 无限冲刺条 / 自动屏息 / 飞行 / 穿墙 / 穿墙·反检测 / 踏空·反检测 / 移动状态
+    6) 角色与工具：人物参数（总开关 + 6 滑块 + 自动跳 + 状态段落）+ 通用工具（反挂机 / 夜视 / 远镜头 / 秒开交互 / FPS / 进出提示 / 记录点 / 重进 / 解锁帧率）
+    7) 交互：破解手机 / 钱包 PIN / 刷卡 / 背包载具 / 刷卡自动收尾 / 自动交互 / 快捷动作（观战雪杖背包拾取涂鸦潜行屏息）/ 工具主动作 / 涂鸦喷漆
+    8) 商店与升级：自动买升级 / 手动购买 / 上帝模式与难度 / 买子弹工具护甲 / 背包黑客扎带 / 买升级顺序与保留现金 / 一键买套装 / 升级买满全买统计清零 / 花钱封顶 / 消耗品 / 升级三选一与称号
+    9) 任务与玩法：JobBoard 开抢和跳冷却 / 收尾结算 / 复活 / 钉碎片 / 中城解锁跳冷却 / 抢劫商店 / 提示图鉴矿币 / 自动开抢 / 自动买抢劫提示 / 精灵商人 / Rusty / 家具商店 / 礼物与家具扩展
+    10) 挂机与循环：自动结算 / 自动处理失败结算 / 自动催升级 / 倒地团灭复活 / 自动开始今晚
+    11) 提醒：低血 / 没子弹 / 通缉 / 护甲 / 能量 / 背包 / 动不了 / 高价赃物 / 抢劫就绪 / 夜晚 / 结算 / 每分钟报时
+    12) 状态与信息：实时状态 / 操作日志 / 信息读数 8 段与信息工具 / 统计 8 段与记录设置 / 搜索 3 分区 / 数据依据
+    13) 预设与设置：三个方案 / 对比 / 拷贝重置 / 文本导入导出 / 游戏设置（低性能、下蹲切换）/ 自动存档 / 存档触发 / 环境自检
+    14) 旧页签名字与控件标题保留在控件描述里，只改页签归属；控件数仍 158 按钮 / 113 开关 / 46 滑块 / 19 下拉 / 13 输入 / 52 段落（新增功能地图 1 段）/ 86 分区；页签 23 → 17
   v2.0.91（acore v1.3.55 缝合 5 个第三方脚本里的本地人物参数；aui 新增第 18 个「角色」页签：2 开关 + 6 滑块 + 1 状态段落；dcore 保持 1.0.24）
     1) cfg 新增 charParams=false / charWalkSpeed=16 / charJumpPower=50 / charGravity=196.2 / charFov=70 / charHipHeight=2 / charMaxSlope=89 / charAutoJump=true
     2) 总开关 charParams：打开立刻套到当前 Humanoid / workspace.Gravity / Camera.FieldOfView，并接一条 RunService.Stepped 每帧写回（压过 SprintClient 的 RenderStepped）
@@ -41004,7 +41019,7 @@ __CSM_WINDUI_SRC = nil
 local __CSM = {}
 
 -- ============================================================================
--- 第一部分：助手核心 + 助手界面（18 个页签）
+-- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
 -- ============================================================================
@@ -55357,6 +55372,7 @@ Core.onLog = nil
 --   （整轮包 1 个 pcall，出错也把快照关掉，错误照原样往上抛）
 -- v2.0.13（合并版）：UI.sync 收尾：bind 记录不再存 getter 闭包，直接存 cfg 表 + key（开关带 bool 标记），
 --   syncPass 循环里直接查表（整轮仍 1 个 pcall），syncSlow 兜底改走共享的 bindVal
+-- v2.0.92（合并版）：界面重排——原 18 个助手页签按用途收拢成 12 个，控件 / 功能 / 默认值一个没少，只换挂载页签；常用页加「功能地图」段落
 -- v2.0.47（合并版）：UI.sync 绑定记录再瘦身：开关 / 其它各放一个数组，记录改 [1]=元素 / [2]=配置表 / [3]=key / [4]=上次值，
 --   syncPass 不用每条再判 bool、也不按字符串键查表；syncSlow 兜底走共享 bindBoolVal / bindValVal（行为、pcall 次数不变）
 -- ============================================================================
@@ -55587,6 +55603,25 @@ local function buildUI(Core, WindUI)
 		el:Set(v, false, true)
 	end
 
+	-- v2.0.92：把原来 18 个助手页签按用途收拢成 12 个，侧栏一眼能看懂；所有控件和功能原样保留，只换挂载的页签 / 分区顺序
+	local function mkTab(title, icon, color)
+		return Window:Tab({ Title = title, Icon = icon, IconColor = color, IconShape = "Square", Border = true })
+	end
+	local TABS = {
+		home = mkTab("常用", "solar:home-smile-bold", C_GOLD),
+		loot = mkTab("拾取与搬运", "solar:box-bold", C_GOLD),
+		combat = mkTab("战斗", "solar:sword-bold", C_RED),
+		stealth = mkTab("潜行与机动", "solar:shield-keyhole-bold", C_TEAL),
+		char = mkTab("角色与工具", "solar:user-radius-bold", C_TEAL),
+		interact = mkTab("交互", "solar:widget-bold", C_BLUE),
+		shop = mkTab("商店与升级", "solar:cart-large-2-bold", C_GREEN),
+		heist = mkTab("任务与玩法", "solar:banknote-bold", C_ORANGE),
+		idle = mkTab("挂机与循环", "solar:refresh-circle-bold", C_BLUE),
+		remind = mkTab("提醒", "solar:bell-bold", C_GOLD),
+		status = mkTab("状态与信息", "solar:chart-2-bold", C_TEAL),
+		settings = mkTab("预设与设置", "solar:widget-5-bold", C_VIOLET),
+	}
+
 	-- 老路：逐条 pcall（某条 getter 抛错只跳过那一条）
 	local function syncSlow()
 		for i = 1, #bindBools do
@@ -55761,14 +55796,8 @@ local function buildUI(Core, WindUI)
 	-- 页签 1：赃物
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "赃物",
-			Icon = "solar:box-bold",
-			IconColor = C_GOLD,
-			IconShape = "Square",
-			Border = true,
-		})
-		local sec = tab:Section({ Title = "现在什么情况", Desc = "现实时刷新的手持 / 配额 / 统计" })
+		local tab = TABS.loot
+		local sec = TABS.home:Section({ Title = "常用操作（状态 / 总暂停 / 一键开关）", Desc = "现实时刷新的手持 / 配额 / 统计；下面是常用的三个一键按钮，详细分类看「功能地图」" })
 		UI.status = sec:Paragraph({ Title = "状态", Desc = "正在读…" })
 		sec:Space()
 		UI.tgPaused = mkToggle(sec, "paused", "总暂停（停掉全部自动循环）", "打开后所有自动动作都不发；手动按钮仍可用")
@@ -55911,6 +55940,11 @@ local function buildUI(Core, WindUI)
 			UI.sync()
 			toast("全部停下", "所有自动开关都关了", "solar:siren-bold", 3)
 		end })
+		sec:Space()
+		sec:Paragraph({
+			Title = "功能地图（左边按这个顺序找）",
+			Desc = "常用：状态 / 总暂停 / 一键全开 / 全部停下\n拾取与搬运：自动拾取、过滤、入库、丢车里、自动装车、强制搬起、丢弃腾手、连招\n战斗：目标与半径、全武器自动攻击、石头砸玻璃、狂暴、子弹追踪、近战范围、低血停手、手动攻击\n潜行与机动：防抓、防报警、防房客、自动潜行、静步、无限冲刺、飞行、穿墙、踏空\n角色与工具：人物参数、反挂机、夜视、远镜头、秒开交互、FPS、进出提示、记录点、重进\n交互：破解、PIN、刷卡、背包载具、自动交互、观战雪杖、涂鸦喷漆、工具主动作\n商店与升级：自动买升级、手动购买、套装、升级买满、子弹工具护甲、背包黑客扎带、花钱封顶、消耗品、三选一与称号\n任务与玩法：开抢、钉碎片、中城、抢劫商店、提示矿币、结算、复活、精灵商人、Rusty、家具、礼物\n挂机与循环：自动结算、自动复活、自动开始今晚\n提醒：低血 / 弹药 / 通缉 / 护甲 / 能量 / 背包 / 动不了 / 高价 / 抢劫就绪 / 报时\n状态与信息：实时状态与日志、读数、统计、搜索、数据依据\n预设与设置：三个方案、文本导入导出、游戏设置、自动存档、自检\n绘制（最后 5 个页签）：总控、玩家、NPC与动物、载具与赃物、交互与特殊",
+		})
 		tab:Space()
 
 		local s1 = tab:Section({ Title = "自动拾取 / 入库 / 丢车里", Desc = "LootGrab:FireServer(赃物模型) · LootRelease:FireServer() · Hotbar:FireServer(\"Stash\")" })
@@ -56018,13 +56052,7 @@ local function buildUI(Core, WindUI)
 	-- 页签 2：战斗
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "战斗",
-			Icon = "solar:sword-bold",
-			IconColor = C_RED,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.combat
 		local s1 = tab:Section({ Title = "目标设置", Desc = "目标来自 workspace.Npcs / Guards / Police / Dogs 和玩家角色（取 Head 或 HumanoidRootPart）" })
 		UI.ddTarget = mkDropdown(s1, "combatTarget", "打谁", "全部 = 最近的不分 NPC / 玩家", { "全部", "仅 NPC", "仅玩家" })
 		s1:Space()
@@ -56101,13 +56129,7 @@ local function buildUI(Core, WindUI)
 	-- 页签 3：交互
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "交互",
-			Icon = "solar:widget-bold",
-			IconColor = C_BLUE,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.interact
 		local s1 = tab:Section({ Title = "破解手机（HackPhone）", Desc = "和 HackClient 一致：Begin 返回读条秒数 → 等 → Finish 返回是否成功" })
 		UI.tgHack = mkToggle(s1, "autoHack", "自动破解手持的 Phone", "手持 Template=Phone 且还没破解、并且买了 Hacker 升级（Shop_Hacker >= 1）时自动读条完成")
 		s1:Space()
@@ -56141,7 +56163,7 @@ local function buildUI(Core, WindUI)
 			toast(ok and "余额" or "查不到", ok and ("$" .. tostring(bal or 0)) or "看日志", "solar:wallet-money-bold", 3)
 		end })
 		s3:Space()
-		mkButton(s3, { title = "刷卡（按上面金额）", desc = "CardCharge:InvokeServer(手持的卡, 金额)；「自动+」页开了「刷卡前先查余额」时会先查余额并按 min(金额, 余额) 刷", icon = "solar:card-bold", color = C_GOLD, cb = function()
+		mkButton(s3, { title = "刷卡（按上面金额）", desc = "CardCharge:InvokeServer(手持的卡, 金额)；「交互」页开了「刷卡前先查余额」时会先查余额并按 min(金额, 余额) 刷", icon = "solar:card-bold", color = C_GOLD, cb = function()
 			local ok, msg = Core.cardChargeChecked(cfg.cardAmount)
 			toast(ok and "刷卡成功" or "刷卡失败", ok and ("$" .. tostring(math.floor(tonumber(cfg.cardAmount) or 0))) or tostring(msg or "看日志"), "solar:card-bold", 3)
 		end })
@@ -56183,13 +56205,7 @@ local function buildUI(Core, WindUI)
 	local qtyMap = { ["单个"] = 0, ["10"] = 10, ["100"] = 100, ["1000"] = 1000 }
 
 	do
-		local tab = Window:Tab({
-			Title = "商店",
-			Icon = "solar:cart-large-2-bold",
-			IconColor = C_GREEN,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.shop
 		local s1 = tab:Section({ Title = "自动买升级", Desc = "按顺序找「没满级 + 现金够」的升级，ShopBuy:InvokeServer(id, nil)" })
 		UI.tgBuy = mkToggle(s1, "autoBuy", "自动买升级", "顺序：Lifter → 跑鞋 → 肺活量 → StrongBack → 快捷栏 → 副业 → 视力 → 护甲 → 黑客 → 空投箱 → 运钞车")
 		s1:Space()
@@ -56238,7 +56254,7 @@ local function buildUI(Core, WindUI)
 		end })
 		tab:Space()
 
-		local s4 = tab:Section({ Title = "设置 / 存档", Desc = "Settings:FireServer(\"Set\", 名字, 布尔) · SaveNow:InvokeServer()" })
+		local s4 = TABS.settings:Section({ Title = "游戏设置 / 自动存档", Desc = "Settings:FireServer(\"Set\", 名字, 布尔) · SaveNow:InvokeServer()" })
 		UI.tgLow = mkToggle(s4, "lowPerf", "低性能模式", "Settings Set LowPerformance（关掉特效，手机更流畅）", function(v)
 			Core.setLowPerf(v)
 		end)
@@ -56272,13 +56288,7 @@ local function buildUI(Core, WindUI)
 	}
 
 	do
-		local tab = Window:Tab({
-			Title = "任务",
-			Icon = "solar:clipboard-list-bold",
-			IconColor = C_ORANGE,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.heist
 		local s1 = tab:Section({ Title = "抢劫（JobBoard）", Desc = "JobBoard:InvokeServer(\"Start\", \"Heist\", key) · (\"SkipCash\", \"Skip\", area)" })
 		UI.ddHeist = mkDropdown(s1, "heist", "抢劫目标", "key 来自 Heists.LIST（Bank / Mall / Lab）", { "Bank（银行 25 级）", "Mall（商场 10 级）", "Lab（实验室 15 级 圣诞限时）" })
 		s1:Space()
@@ -56344,14 +56354,8 @@ local function buildUI(Core, WindUI)
 	-- 页签 6：状态与关于
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "状态",
-			Icon = "solar:info-circle-bold",
-			IconColor = C_TEAL,
-			IconShape = "Square",
-			Border = true,
-		})
-		local s0 = tab:Section({ Title = "防警察 / 防房客（潜行）", Desc = "防抓读 42601_PoliceClient 的 CuffProgress / Wanted / GangBackup / StunnedUntil / Arrested / BustedUntil / God；防报警照 42460_SecurityCams 摄像头视野几何 + 42621_SightClient 的 Sight<UserId>；防房客照 Sight<UserId> 和 NPC 的 HumanoidRootPart 朝向，房客刚要看到就闪到背后 / 视线一冒头就离开；都只动本机角色 / 发已有的 RemoteHack，不发叫警察的远程" })
+		local tab = TABS.status
+		local s0 = TABS.stealth:Section({ Title = "防警察 / 防房客（潜行防护）", Desc = "防抓读 42601_PoliceClient 的 CuffProgress / Wanted / GangBackup / StunnedUntil / Arrested / BustedUntil / God；防报警照 42460_SecurityCams 摄像头视野几何 + 42621_SightClient 的 Sight<UserId>；防房客照 Sight<UserId> 和 NPC 的 HumanoidRootPart 朝向，房客刚要看到就闪到背后 / 视线一冒头就离开；都只动本机角色 / 发已有的 RemoteHack，不发叫警察的远程" })
 		UI.tgAntiArrest = mkToggle(s0, "antiArrest", "防抓（不被警察铐走）", "打开后每 0.1 秒看一次：正在被铐（CuffProgress>0）、被通缉且最近警察进 24 格、或被定住且警察进 36 格时，自动把角色瞬移到藏身处 Compound.SafeZone（没有 / 更近就朝远离警察方向移 80 格），0.4 秒最多一次；已被抓 / 上帝模式生效中不动作。只改本机位置，服务端买不买账真机试")
 		s0:Space()
 		UI.prAntiArrest = s0:Paragraph({ Title = "防抓状态", Desc = "正在读…" })
@@ -56401,7 +56405,7 @@ local function buildUI(Core, WindUI)
 		UI.status2 = s1:Paragraph({ Title = "状态", Desc = "正在读…" })
 		tab:Space()
 
-		local s2 = tab:Section({ Title = "操作日志", Desc = "最新 16 条在最上面（显示条数在「信息」页的「日志显示条数」里改：8 / 16 / 32 / 64）" })
+		local s2 = tab:Section({ Title = "操作日志", Desc = "最新 16 条在最上面（显示条数在「状态与信息」页「信息工具」里的「日志显示条数」改：8 / 16 / 32 / 64）" })
 		UI.log = s2:Paragraph({ Title = "日志", Desc = "（还没有日志）" })
 		s2:Space()
 		mkButton(s2, { title = "清空日志", desc = "清掉上面的日志", icon = "solar:trash-bin-trash-bold", color = C_ORANGE, cb = function()
@@ -56420,13 +56424,7 @@ local function buildUI(Core, WindUI)
 	-- v1.1.0 页签 7：信息（15 项：8 个读数段落 + 7 个工具）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "信息",
-			Icon = "solar:document-text-bold",
-			IconColor = C_TEAL,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.status
 
 		local s1 = tab:Section({ Title = "实时读数 · 战斗 / 身体 / 资产 / 结算", Desc = "每半秒从玩家属性刷新一次，只读，不发任何远程" })
 		UI.infoCombat = s1:Paragraph({ Title = "战斗状态", Desc = "正在读…" })
@@ -56446,7 +56444,7 @@ local function buildUI(Core, WindUI)
 		mkButton(s3, { title = "全部状态写进日志", desc = "把 8 段读数整段写进日志（最新在最上面）", icon = "solar:list-bold", color = C_TEAL, cb = function()
 			Core.log("===== 全部状态 =====")
 			Core.log(Core.allInfoText())
-			toast("已写进日志", "去「状态」页看操作日志", "solar:list-bold", 3)
+			toast("已写进日志", "去「状态与信息」页看操作日志", "solar:list-bold", 3)
 		end })
 		s3:Space()
 		mkButton(s3, { title = "复制状态摘要到剪贴板", desc = "setclipboard(全部状态)；执行器不支持就写进日志", icon = "solar:copy-bold", color = C_BLUE, cb = function()
@@ -56454,7 +56452,7 @@ local function buildUI(Core, WindUI)
 			toast(ok and "已复制" or "没复制成", ok and "状态摘要已在剪贴板" or "已写进日志", "solar:copy-bold", 3)
 		end })
 		s3:Space()
-		mkDropdown(s3, "logLines", "日志显示条数", "「状态」页操作日志显示多少条（8 / 16 / 32 / 64）", { "8", "16", "32", "64" })
+		mkDropdown(s3, "logLines", "日志显示条数", "「状态与信息」页操作日志显示多少条（8 / 16 / 32 / 64）", { "8", "16", "32", "64" })
 		s3:Space()
 		mkButton(s3, { title = "玩家属性全量写日志", desc = "LocalPlayer:GetAttributes() 每条写一行（排好序）", icon = "solar:user-id-bold", color = C_TEAL, cb = function()
 			local n = Core.dumpPlayerAttrs()
@@ -56485,15 +56483,9 @@ local function buildUI(Core, WindUI)
 	-- v1.1.0 页签 8：自动+（34 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "自动+",
-			Icon = "solar:bolt-bold",
-			IconColor = C_GREEN,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.shop
 
-		local s1 = tab:Section({ Title = "买子弹 / 补工具 / 补护甲", Desc = "子弹：ShopBuy(Bullets, 10/100/1000)，按 3 块一发算价；工具：Lockpick 150 / Bat 100 / Taser 500 / Crowbar 300 / GlassCutter 300" })
+		local s1 = TABS.shop:Section({ Title = "买子弹 / 补工具 / 补护甲", Desc = "子弹：ShopBuy(Bullets, 10/100/1000)，按 3 块一发算价；工具：Lockpick 150 / Bat 100 / Taser 500 / Crowbar 300 / GlassCutter 300" })
 		UI.tgAmmoBuy = mkToggle(s1, "ammoBuy", "自动买子弹", "Ammo 低于下面阈值就买一次；Bullets 价格照 42462_ShopCatalog（10 发 30 / 100 发 300 / 1000 发 3000）")
 		s1:Space()
 		UI.slAmmoThr = mkSlider(s1, "ammoThreshold", "子弹低于多少自动买", "10 ~ 500，默认 100", 10, 500, 10)
@@ -56505,7 +56497,7 @@ local function buildUI(Core, WindUI)
 		UI.tgAutoArmor = mkToggle(s1, "autoArmor", "自动补护甲", "BodyArmor 没满 3 级、ArmorHits 是 0、钱够下一级就买一级")
 		tab:Space()
 
-		local s2 = tab:Section({ Title = "自动买背包 / 黑客 / 扎带", Desc = "都是「没有才买」：Shop_DuffleBag < 1、Shop_Hacker < 1、ZipTies < 1" })
+		local s2 = TABS.shop:Section({ Title = "自动买背包 / 黑客 / 扎带", Desc = "都是「没有才买」：Shop_DuffleBag < 1、Shop_Hacker < 1、ZipTies < 1" })
 		UI.tgAutoBag = mkToggle(s2, "autoBag", "自动买背包（DuffleBag）", "没有 Shop_DuffleBag 且现金 ≥ 10000 时买一次（ShopBuy:InvokeServer(\"DuffleBag\", nil)）")
 		s2:Space()
 		UI.tgAutoHacker = mkToggle(s2, "autoHacker", "自动买 Hacker 升级", "Shop_Hacker < 1 且现金 ≥ 8000 时买一次")
@@ -56513,7 +56505,7 @@ local function buildUI(Core, WindUI)
 		UI.tgAutoZipTies = mkToggle(s2, "autoZipTies", "自动补扎带", "ZipTies < 1 且现金 ≥ 300 时买一次（ShopBuy:InvokeServer(\"ZipTies\", nil)）")
 		tab:Space()
 
-		local s3 = tab:Section({ Title = "买升级：保留现金 / 顺序 / 限定", Desc = "给「自动买升级」和商店页的「立刻买一次升级」用：预算 = 现金 − 保留现金" })
+		local s3 = TABS.shop:Section({ Title = "买升级：保留现金 / 顺序 / 限定", Desc = "给「自动买升级」和商店页的「立刻买一次升级」用：预算 = 现金 − 保留现金" })
 		UI.slKeepCash = mkSlider(s3, "buyKeepCash", "买升级保留现金（$）", "0 ~ 20000，默认 0；现金低于「保留 + 价格」就不买", 0, 20000, 100)
 		s3:Space()
 		UI.ddBuyOrder = mkDropdown(s3, "buyOrder", "买升级的顺序", "默认顺序（Lifter → 跑鞋 → …）/ 最便宜优先 / 最贵优先", { "默认顺序", "最便宜优先", "最贵优先" })
@@ -56521,7 +56513,7 @@ local function buildUI(Core, WindUI)
 		UI.ddBuyOnly = mkDropdown(s3, "buyOnly", "只买哪一个升级", "全部，或者只盯一个升级买（只买这一项，别的都不碰）", { "全部", "Hacker", "Lifter", "Pockets", "RunningShoes", "SideHustle", "BodyArmor", "ArmoredTruck" })
 		tab:Space()
 
-		local s4 = tab:Section({ Title = "刷卡 / PIN / 破解收尾", Desc = "刷卡：CardBalance / CardCharge；PIN：HackPhone PinOpen → Pin；破解收尾在 HackPhone Finish 成功后触发" })
+		local s4 = TABS.interact:Section({ Title = "刷卡 / PIN / 破解收尾", Desc = "刷卡：CardBalance / CardCharge；PIN：HackPhone PinOpen → Pin；破解收尾在 HackPhone Finish 成功后触发" })
 		UI.tgAutoSwipe = mkToggle(s4, "autoSwipe", "自动刷卡直到失败", "手里拿着卡就按「刷卡金额」每 1.2 秒刷一次；没卡 / 连败 3 次 / 查余额失败或余额刷完 → 自动关掉")
 		s4:Space()
 		UI.tgSwipeCheck = mkToggle(s4, "swipeCheckBalance", "刷卡前先查余额", "开：先 CardBalance，按 min(金额, 余额) 刷（余额 0 就停）；关：直接 CardCharge(金额)")
@@ -56546,7 +56538,7 @@ local function buildUI(Core, WindUI)
 		UI.tgHackStash = mkToggle(s4, "hackStash", "破解完成自动入库", "HackPhone Finish 成功后：手机能入库就 Hotbar:FireServer(\"Stash\")")
 		tab:Space()
 
-		local s5 = tab:Section({ Title = "潜行 / 屏息 / 冲刺", Desc = "Sneak:FireServer(bool) · Breathing:FireServer(bool)；自动潜行 / 自动屏息一拨就立刻发一次；静步不减速靠客户端 SprintClient 的 Toggle + Stepped 每帧写回正常走路速度；无限冲刺条在本机 Player 上把 EnergyUntil 设成 4000000000 让 SprintClient 当成体力无限" })
+		local s5 = TABS.stealth:Section({ Title = "潜行 / 屏息 / 冲刺 / 飞行 / 穿墙", Desc = "Sneak:FireServer(bool) · Breathing:FireServer(bool)；自动潜行 / 自动屏息一拨就立刻发一次；静步不减速靠客户端 SprintClient 的 Toggle + Stepped 每帧写回正常走路速度；无限冲刺条在本机 Player 上把 EnergyUntil 设成 4000000000 让 SprintClient 当成体力无限" })
 		UI.tgAutoSneak = mkToggle(s5, "autoSneak", "自动潜行", "打开时发 Sneak(true) 并每 2 秒检查一次（Sneak / Sneaking 属性都不是 true 才补发）；关掉时没有别的潜行功能在跑才发 Sneak(false)", function(v)
 			if not syncing then
 				Core.setAutoSneak(v == true)
@@ -56606,7 +56598,7 @@ local function buildUI(Core, WindUI)
 		end)
 		tab:Space()
 
-		local s6 = tab:Section({ Title = "拾取过滤（给自动拾取和「拿最近的」用）", Desc = "只影响「哪些能拿」：价值 / 重量 / 种类三条同时生效；排序的「性价比优先」在「赃物」页的「挑东西的顺序」里" })
+		local s6 = TABS.loot:Section({ Title = "拾取过滤（给自动拾取和「拿最近的」用）", Desc = "只影响「哪些能拿」：价值 / 重量 / 种类三条同时生效；排序的「性价比优先」在「拾取与搬运」页的「挑东西的顺序」里" })
 		UI.slLootMin = mkSlider(s6, "lootMinValue", "最小价值（$）", "0 = 不限；Value 低于这个数的赃物不拿，默认 0", 0, 5000, 50)
 		s6:Space()
 		UI.slLootMaxW = mkSlider(s6, "lootMaxWeight", "最大重量", "0 = 不限；Weight 高于这个数的不拿，默认 0", 0, 100, 1)
@@ -56614,7 +56606,7 @@ local function buildUI(Core, WindUI)
 		UI.ddLootKind = mkDropdown(s6, "lootKind", "只拿哪一类", "全部 / 有价物（Value > 0）/ Tool / Package / EnergyDrink / HeistPiece / Stone", { "全部", "有价物", "Tool", "Package", "EnergyDrink", "HeistPiece", "Stone" })
 		tab:Space()
 
-		local s7 = tab:Section({ Title = "丢弃 / 腾手", Desc = "LootRelease:FireServer() · Hotbar:FireServer(\"Stash\")" })
+		local s7 = TABS.loot:Section({ Title = "丢弃 / 腾手", Desc = "LootRelease:FireServer() · Hotbar:FireServer(\"Stash\")" })
 		UI.tgDropLow = mkToggle(s7, "dropLowValue", "自动丢弃不值钱的手持", "手持不是 Tool、Value 大于 0 又低于下面那条线、又不能入库 → 每 1 秒丢一次")
 		s7:Space()
 		UI.slDropBelow = mkSlider(s7, "dropLowValueBelow", "不值钱线（$）", "低于这个价就丢，默认 20", 1, 500, 5)
@@ -56622,7 +56614,7 @@ local function buildUI(Core, WindUI)
 		UI.tgClearHands = mkToggle(s7, "clearHands", "开包前腾手", "要同时开着「自动开包裹」：手里拿着不是 Package 的东西时，能入库就 Stash，不能就 LootRelease（1.2 秒一次）")
 		tab:Space()
 
-		local s8 = tab:Section({ Title = "存档触发", Desc = "SaveNow:FireServer()，比固定间隔更省事；三个条件任一满足就存" })
+		local s8 = TABS.settings:Section({ Title = "自动存档触发（现金 / 等级 / 夜晚）", Desc = "SaveNow:FireServer()，比固定间隔更省事；三个条件任一满足就存" })
 		UI.tgSaveCash = mkToggle(s8, "saveOnCash", "现金变化就存档", "现金比上次存档时的基线多了或少了「现金变化量」就存一次")
 		s8:Space()
 		UI.slSaveDelta = mkSlider(s8, "saveCashDelta", "现金变化多少存一次（$）", "50 ~ 5000，默认 500", 50, 5000, 50)
@@ -56632,7 +56624,7 @@ local function buildUI(Core, WindUI)
 		UI.tgSaveNight = mkToggle(s8, "saveOnNight", "夜晚开始 / 结算出现就存档", "NightActive 从假变真、或 EndingScreen 出现时存一次")
 		tab:Space()
 
-		local s9 = tab:Section({ Title = "喝饮料提前量 / 连招", Desc = "连招：每 0.25 秒看一次手里拿的东西，按 Package → EnergyDrink → 能入库就 Stash 的顺序处理" })
+		local s9 = TABS.loot:Section({ Title = "喝饮料提前量 / 连招", Desc = "连招：每 0.25 秒看一次手里拿的东西，按 Package → EnergyDrink → 能入库就 Stash 的顺序处理" })
 		UI.slDrinkLead = mkSlider(s9, "drinkLead", "能量剩多少秒就喝", "0 ~ 30 秒，默认 2（原来写死的 2 秒）", 0, 30, 1)
 		s9:Space()
 		UI.tgComboStash = mkToggle(s9, "comboStash", "连招：拿到能入库的就入库", "手里拿着能入库的东西（不是包裹、不是饮料）→ Hotbar:FireServer(\"Stash\")")
@@ -56641,7 +56633,7 @@ local function buildUI(Core, WindUI)
 		s9:Space()
 		UI.tgComboDrink = mkToggle(s9, "comboDrink", "连招：拿到饮料就喝", "手里拿着 EnergyDrink 且能量快没了（按上面提前量）→ DrinkEnergy:FireServer()")
 		tab:Space()
-		local s10 = tab:Section({ Title = "自动交互（门 / 窗 / 保险柜 / 卖货杆）", Desc = "抓包 42549_BreakInClient：SafePrompt / WindowPrompt 标签直接挂在 ProximityPrompt 上；LockPrompt / HouseDoor / HouseWindow 标签下面找 ProximityPrompt；再加 Hideout.SellLever.Post.Prompt" })
+		local s10 = TABS.interact:Section({ Title = "自动交互（门 / 窗 / 保险柜 / 卖货杆）", Desc = "抓包 42549_BreakInClient：SafePrompt / WindowPrompt 标签直接挂在 ProximityPrompt 上；LockPrompt / HouseDoor / HouseWindow 标签下面找 ProximityPrompt；再加 Hideout.SellLever.Post.Prompt" })
 		UI.tgAutoPrompt = mkToggle(s10, "autoPrompt", "自动交互（24 格内最近的门窗 / 保险柜 / 卖货杆）", "每 1.5 秒收一次提示，24 格内最近且 Enabled 不为 false 的，传到旁边 0.15 秒后触发：优先执行器全局 fireproximityprompt(prompt)；没有就 ProximityPrompt:InputHoldBegin()，HoldDuration > 0 时计时后再 InputHoldEnd()；同一个提示 4 秒冷却；自动装车卖货进行中让路；只改本机位置，服务端是否校验距离真机试", function(v)
 			if not syncing then
 				Core.cfg.autoPrompt = v == true
@@ -56661,13 +56653,7 @@ local function buildUI(Core, WindUI)
 	-- v1.1.0 页签 9：抢劫（19 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "抢劫",
-			Icon = "solar:banknote-bold",
-			IconColor = C_ORANGE,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.heist
 
 		local s1 = tab:Section({ Title = "钉碎片 / 开抢", Desc = "JobBoard:InvokeServer(pieceId, \"Pin\", key, pieceId) · (\"Start\", \"Start\", area)；钉没钉看 ReplicatedStorage 的 HeistPin_<key>_<piece>" })
 		local function pinBtn(key, piece, label)
@@ -56686,7 +56672,7 @@ local function buildUI(Core, WindUI)
 			toast("一键钉碎片", "发了 " .. tostring(n) .. " 条 Pin", "solar:pins-bold", 3)
 		end })
 		s1:Space()
-		mkButton(s1, { title = "开始今晚（按上面「区域」）", desc = "JobBoard:InvokeServer(\"Start\", \"Start\", area)，area 用「任务」页选的区域", icon = "solar:play-bold", color = C_GREEN, cb = function()
+		mkButton(s1, { title = "开始今晚（按上面「区域」）", desc = "JobBoard:InvokeServer(\"Start\", \"Start\", area)，area 用「任务与玩法」页选的区域", icon = "solar:play-bold", color = C_GREEN, cb = function()
 			local area = areaMap[cfg.area] or cfg.area
 			local ok, msg = Core.startNight(area)
 			toast(ok and "已发送开始今晚" or "开始今晚失败", ok and tostring(area) or tostring(msg or "看日志"), "solar:play-bold", 3)
@@ -56765,15 +56751,9 @@ local function buildUI(Core, WindUI)
 	-- v1.1.0 页签 10：快捷（19 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "快捷",
-			Icon = "solar:flash-bold",
-			IconColor = C_VIOLET,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.interact
 
-		local s1 = tab:Section({ Title = "观战 / 动作", Desc = "Spectate:FireServer(userId|nil) · SnowWand:FireServer(LookVector, Position) · DuffleBag Grab · Graffiti \"Stop\" · Sneak / Breathing(bool)" })
+		local s1 = TABS.interact:Section({ Title = "快捷动作（观战 / 雪杖 / 背包 / 拾取 / 涂鸦 / 潜行屏息）", Desc = "Spectate:FireServer(userId|nil) · SnowWand:FireServer(LookVector, Position) · DuffleBag Grab · Graffiti \"Stop\" · Sneak / Breathing(bool)" })
 		mkButton(s1, { title = "观战下一个玩家", desc = "在服务器里的其他玩家里轮着观战，每按一次换下一个", icon = "solar:eye-bold", color = C_VIOLET, cb = function()
 			Core.spectateNext()
 		end })
@@ -56817,7 +56797,7 @@ local function buildUI(Core, WindUI)
 		end })
 		tab:Space()
 
-		local s2 = tab:Section({ Title = "一键买套装", Desc = "按 42462_ShopCatalog 逐件 ShopBuy:InvokeServer(id, nil)；价格是目录标价，实际扣钱以服务端为准" })
+		local s2 = TABS.shop:Section({ Title = "一键买套装", Desc = "按 42462_ShopCatalog 逐件 ShopBuy:InvokeServer(id, nil)；价格是目录标价，实际扣钱以服务端为准" })
 		mkButton(s2, { title = "买新手包（Lockpick + Bat + MedKit）", desc = "约 $450：Lockpick 150 + Bat 100 + MedKit 200", icon = "solar:gift-bold", color = C_GREEN, cb = function()
 			local okN, failN = Core.buyBundle("新手包")
 			toast("新手包", "成功 " .. tostring(okN) .. " / 失败 " .. tostring(failN), "solar:gift-bold", 3)
@@ -56844,7 +56824,7 @@ local function buildUI(Core, WindUI)
 		end })
 		tab:Space()
 
-		local s3 = tab:Section({ Title = "升级：买满 / 全买 / 清零", Desc = "仍走 ShopBuy:InvokeServer(id, nil)；本地自己记等级和花费，钱不够就停" })
+		local s3 = TABS.shop:Section({ Title = "升级：买满 / 全买 / 统计清零", Desc = "仍走 ShopBuy:InvokeServer(id, nil)；本地自己记等级和花费，钱不够就停" })
 		UI.ddUpTarget = mkDropdown(s3, "autoUpgradeTarget", "选一个升级", "买满按钮只买这一个；名字对应 Shop_<id> 属性", { "RunningShoes", "Lifter", "Pockets", "LungCapacity", "SideHustle", "StrongBack", "BodyArmor", "EyeSight", "Hacker", "DropCrates", "ArmoredTruck" })
 		s3:Space()
 		mkButton(s3, { title = "把选中的升级逐级买满", desc = "按价格表一级一级买，一直买到满级或钱不够", icon = "solar:arrow-up-bold-double", color = C_VIOLET, cb = function()
@@ -56857,7 +56837,7 @@ local function buildUI(Core, WindUI)
 			toast("全买一遍", "买了 " .. tostring(n) .. " 个，花了 $" .. tostring(math.floor(spent or 0)), "solar:cart-large-bold", 3)
 		end })
 		s3:Space()
-		mkButton(s3, { title = "统计清零", desc = "把「状态」页里的「本次运行统计」全部归零", icon = "solar:restart-bold", color = C_ORANGE, cb = function()
+		mkButton(s3, { title = "统计清零", desc = "把「状态与信息」页里的「本次运行统计」全部归零", icon = "solar:restart-bold", color = C_ORANGE, cb = function()
 			Core.resetStats()
 			toast("统计已清零", "所有计数器归零", "solar:restart-bold", 3)
 		end })
@@ -56867,13 +56847,7 @@ local function buildUI(Core, WindUI)
 	-- v1.1.0 页签 11：提醒（13 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({
-			Title = "提醒",
-			Icon = "solar:bell-bold",
-			IconColor = C_GOLD,
-			IconShape = "Square",
-			Border = true,
-		})
+		local tab = TABS.remind
 
 		local s1 = tab:Section({ Title = "状态提醒（条件从不成立变成立时提醒一次，恢复后可再提醒）", Desc = "提醒会写进日志（[提醒] 开头）并弹一个 WindUI 通知；不带任何远程调用" })
 		UI.tgWarnHp = mkToggle(s1, "warnLowHealth", "低血提醒", "血量低于 30% 时提醒一次")
@@ -56911,7 +56885,7 @@ local function buildUI(Core, WindUI)
 	-- v1.2.0 页签 12：统计（20 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "统计", Icon = "solar:chart-2-bold", IconColor = C_TEAL, IconShape = "Square", Border = true })
+		local tab = TABS.status
 		local s1 = tab:Section({ Title = "实时统计（只读 + 本地记录）", Desc = "下面 8 段跟着界面刷新走；数字来自玩家属性、workspace 属性和本脚本自己的计数器，不发远程" })
 		UI.stCash = s1:Paragraph({ Title = "现金曲线", Desc = "正在读…" })
 		UI.stLevel = s1:Paragraph({ Title = "等级与经验", Desc = "正在读…" })
@@ -56949,7 +56923,7 @@ local function buildUI(Core, WindUI)
 		s3:Space()
 		mkButton(s3, { title = "全部统计写进日志", desc = "8 段统计整段写进日志", icon = "solar:list-bold", color = C_TEAL, cb = function()
 			Core.statLogAll()
-			toast("已写进日志", "去「状态」页看", "solar:list-bold", 3)
+			toast("已写进日志", "去「状态与信息」页看", "solar:list-bold", 3)
 		end })
 		s3:Space()
 		mkButton(s3, { title = "复制统计到剪贴板", desc = "setclipboard(全部统计)；执行器不支持就写日志", icon = "solar:copy-bold", color = C_BLUE, cb = function()
@@ -56967,7 +56941,7 @@ local function buildUI(Core, WindUI)
 	-- v1.2.0 页签 13：挂机（24 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "挂机", Icon = "solar:moon-sleep-bold", IconColor = C_BLUE, IconShape = "Square", Border = true })
+		local tab = TABS.idle
 		local s1 = tab:Section({ Title = "结算 / 升级 自动点", Desc = "Ending:FireServer(选项) · RunLost:FireServer(选项) · Upgrades:FireServer(\"Ready\")；总暂停时都不发" })
 		mkToggle(s1, "autoEnding", "自动处理结算", "EndingScreen 为 true 且没在选升级（PickingUpgrade 不是 true）时，每「结算自动处理间隔」秒发一次 Ending")
 		s1:Space()
@@ -56993,12 +56967,12 @@ local function buildUI(Core, WindUI)
 		local s3 = tab:Section({ Title = "自动开始今晚", Desc = "JobBoard:InvokeServer(\"Start\", \"Start\", 区域)" })
 		mkToggle(s3, "autoStartNight", "自动开始今晚", "NightActive 不是 true、没结算界面、没失败结算、没倒地时，每「间隔」秒发一次 JobBoard Start")
 		s3:Space()
-		mkDropdown(s3, "startNightArea", "自动开始今晚区域", "和「任务」页一样 4 个（NewMap 要先解锁，Desert 要 DesertMap，NorthPole 要等级）", { "Town（小镇）", "NewMap（中城 10 级）", "Desert（沙漠 需要地图）", "NorthPole（北极 圣诞）" })
+		mkDropdown(s3, "startNightArea", "自动开始今晚区域", "和「任务与玩法」页一样 4 个（NewMap 要先解锁，Desert 要 DesertMap，NorthPole 要等级）", { "Town（小镇）", "NewMap（中城 10 级）", "Desert（沙漠 需要地图）", "NorthPole（北极 圣诞）" })
 		s3:Space()
 		mkSlider(s3, "startNightGap", "自动开始今晚间隔（秒）", "5 ~ 60 秒，默认 10", 5, 60, 1)
 		tab:Space()
 
-		local s4 = tab:Section({ Title = "自动花钱封顶", Desc = "管住「自动」花钱的动作：买弹 / 补工具 / 补护甲 / 买升级 / 买背包 / 买 Hacker / 扎带 / 跳冷却 / 解锁中城 / 抢劫商店 / 补消耗品 / 买提示；手动按钮和套装不受限" })
+		local s4 = TABS.shop:Section({ Title = "自动花钱封顶", Desc = "管住「自动」花钱的动作：买弹 / 补工具 / 补护甲 / 买升级 / 买背包 / 买 Hacker / 扎带 / 跳冷却 / 解锁中城 / 抢劫商店 / 补消耗品 / 买提示；手动按钮和套装不受限" })
 		mkToggle(s4, "spendCap", "自动花钱封顶", "打开后，累计已花 + 这次要花 > 上限 就不花")
 		s4:Space()
 		mkSlider(s4, "spendCapMax", "自动花钱上限（$）", "1000 ~ 200000，默认 50000", 1000, 200000, 1000)
@@ -57011,7 +56985,7 @@ local function buildUI(Core, WindUI)
 		end })
 		tab:Space()
 
-		local s5 = tab:Section({ Title = "自动补消耗品", Desc = "照 42462_ShopCatalog 的价格：MedKit 200 / SprayPaint 100 / Sponge 50 / GasCan 250 / ZipTies 300 / ACGas 1000 / SpikeStrip 2500 / BananaPeel 150 / SignalJammer 6000 / CardSwiper 5000；看 Shop_<id> 数量" })
+		local s5 = TABS.shop:Section({ Title = "自动补消耗品", Desc = "照 42462_ShopCatalog 的价格：MedKit 200 / SprayPaint 100 / Sponge 50 / GasCan 250 / ZipTies 300 / ACGas 1000 / SpikeStrip 2500 / BananaPeel 150 / SignalJammer 6000 / CardSwiper 5000；看 Shop_<id> 数量" })
 		mkToggle(s5, "autoConsumables", "自动补消耗品", "每 3 秒看一遍：哪样数量低于「补到几件」、钱够、没超封顶 → ShopBuy(id, nil)，一次只买一件")
 		s5:Space()
 		mkSlider(s5, "consumableMin", "消耗品补到几件", "1 ~ 10，默认 1", 1, 10, 1)
@@ -57022,13 +56996,13 @@ local function buildUI(Core, WindUI)
 		end })
 		tab:Space()
 
-		local s6 = tab:Section({ Title = "低血停手", Desc = "血量百分比低于线时，全武器自动攻击这一轮不发（不影响自动拾取、入库）" })
+		local s6 = TABS.combat:Section({ Title = "低血停手", Desc = "血量百分比低于线时，全武器自动攻击这一轮不发（不影响自动拾取、入库）" })
 		mkToggle(s6, "lowHpStop", "低血停手", "打开后血量低于「低血停手线」就停掉全武器自动攻击")
 		s6:Space()
 		mkSlider(s6, "lowHpStopPct", "低血停手线（%）", "5 ~ 90%，默认 30", 5, 90, 5)
 		tab:Space()
 
-		local s7 = tab:Section({ Title = "自动买抢劫提示", Desc = "HeistTips:InvokeServer(\"List\") → (\"Buy\", id)；已买的看玩家属性 Tip_HeistTip<id> == true" })
+		local s7 = TABS.heist:Section({ Title = "自动买抢劫提示", Desc = "HeistTips:InvokeServer(\"List\") → (\"Buy\", id)；已买的看玩家属性 Tip_HeistTip<id> == true" })
 		mkToggle(s7, "autoHeistTips", "自动买抢劫提示", "每 6 秒 List 一次：没买、等级够、钱够的一条就 Buy（优先最便宜的）")
 		s7:Space()
 		mkInput(s7, "heistTipId", "指定提示 ID（空=自动）", "填了就只买这一条；留空自动挑最便宜买得起的", "留空 = 自动", 160)
@@ -57043,7 +57017,7 @@ local function buildUI(Core, WindUI)
 	-- v1.2.0 页签 14：搜索（20 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "搜索", Icon = "solar:magnifer-bold", IconColor = C_ORANGE, IconShape = "Square", Border = true })
+		local tab = TABS.status
 		local s1 = tab:Section({ Title = "附近赃物", Desc = "只读 workspace 里的赃物模型；跳过被拿的（HeldBy 有值）" })
 		UI.scLoot = s1:Paragraph({ Title = "附近赃物", Desc = "正在读…" })
 		s1:Space()
@@ -57059,7 +57033,7 @@ local function buildUI(Core, WindUI)
 		s1:Space()
 		mkButton(s1, { title = "附近赃物写进日志", desc = "当前设置的附近列表整段写日志", icon = "solar:list-bold", color = C_ORANGE, cb = function()
 			Core.searchLootLog()
-			toast("已写日志", "去「状态」页看", "solar:list-bold", 3)
+			toast("已写日志", "去「状态与信息」页看", "solar:list-bold", 3)
 		end })
 		s1:Space()
 		mkButton(s1, { title = "附近赃物复制到剪贴板", desc = "setclipboard(附近赃物文本)", icon = "solar:copy-bold", color = C_BLUE, cb = function()
@@ -57073,21 +57047,21 @@ local function buildUI(Core, WindUI)
 		s2:Space()
 		mkButton(s2, { title = "玩家列表写进日志", desc = "每个玩家的血、距离、等级、通缉写日志", icon = "solar:user-id-bold", color = C_TEAL, cb = function()
 			Core.playersLog()
-			toast("玩家列表已写日志", "去「状态」页看", "solar:user-id-bold", 3)
+			toast("玩家列表已写日志", "去「状态与信息」页看", "solar:user-id-bold", 3)
 		end })
 		s2:Space()
 		UI.scGap = s2:Paragraph({ Title = "升级差钱榜", Desc = "正在读…" })
 		s2:Space()
 		mkButton(s2, { title = "升级差钱榜写进日志", desc = "按「还差多少钱」排的前 5 个升级写日志", icon = "solar:list-bold", color = C_TEAL, cb = function()
 			Core.upgradeGapLog()
-			toast("差钱榜已写日志", "去「状态」页看", "solar:list-bold", 3)
+			toast("差钱榜已写日志", "去「状态与信息」页看", "solar:list-bold", 3)
 		end })
 		s2:Space()
 		UI.scInv = s2:Paragraph({ Title = "库存清单", Desc = "正在读…" })
 		s2:Space()
 		mkButton(s2, { title = "库存清单写进日志", desc = "所有 Shop_<id> > 0 的东西写日志", icon = "solar:box-bold", color = C_TEAL, cb = function()
 			Core.inventoryLog()
-			toast("库存清单已写日志", "去「状态」页看", "solar:box-bold", 3)
+			toast("库存清单已写日志", "去「状态与信息」页看", "solar:box-bold", 3)
 		end })
 		tab:Space()
 
@@ -57100,14 +57074,14 @@ local function buildUI(Core, WindUI)
 		s3:Space()
 		mkButton(s3, { title = "今晚进度写进日志", desc = "配额进度 / 还差多少 / 区域 / 模式写日志", icon = "solar:list-bold", color = C_ORANGE, cb = function()
 			Core.tonightLog()
-			toast("今晚进度已写日志", "去「状态」页看", "solar:list-bold", 3)
+			toast("今晚进度已写日志", "去「状态与信息」页看", "solar:list-bold", 3)
 		end })
 		s3:Space()
 		UI.scTop = s3:Paragraph({ Title = "全图最贵", Desc = "正在读…" })
 		s3:Space()
 		mkButton(s3, { title = "全部搜索写进日志", desc = "8 段搜索内容整段写日志", icon = "solar:list-bold", color = C_ORANGE, cb = function()
 			Core.searchAllLog()
-			toast("全部搜索已写日志", "去「状态」页看", "solar:list-bold", 3)
+			toast("全部搜索已写日志", "去「状态与信息」页看", "solar:list-bold", 3)
 		end })
 	end
 
@@ -57115,7 +57089,7 @@ local function buildUI(Core, WindUI)
 	-- v1.2.0 页签 15：预设（20 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "预设", Icon = "solar:widget-5-bold", IconColor = C_VIOLET, IconShape = "Square", Border = true })
+		local tab = TABS.settings
 		local s1 = tab:Section({ Title = "三个方案", Desc = "保存 = 把当前全部设置（不含「粘贴设置文本」那一栏）抄一份；读取 = 整套写回并刷新界面" })
 		local function saveBtn(slot)
 			mkButton(s1, { title = "保存当前设置到方案 " .. slot, desc = "把当前所有开关 / 滑块 / 下拉 / 输入框的值存进方案 " .. slot, icon = "solar:diskette-bold", color = C_GREEN, cb = function()
@@ -57196,7 +57170,7 @@ local function buildUI(Core, WindUI)
 	-- v1.2.0 页签 16：杂项（16 项）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "杂项", Icon = "solar:test-tube-bold", IconColor = C_TEAL, IconShape = "Square", Border = true })
+		local tab = TABS.heist
 		local s1 = tab:Section({ Title = "精灵商人（ElfTrader）", Desc = "照 42561_ElfTraderClient：Open 返回 {ok, offers={{key,name,price,available}}}；Buy(key) 返回 {ok, why=far/cash/taken/failed}；要站在商人旁边" })
 		mkButton(s1, { title = "精灵商人：看看货", desc = "ElfTrader:InvokeServer(\"Open\")，每件货写一行日志", icon = "solar:gift-bold", color = C_TEAL, cb = function()
 			local ok, r = Core.elfOpen()
@@ -57246,17 +57220,17 @@ local function buildUI(Core, WindUI)
 		end })
 		tab:Space()
 
-		local s4 = tab:Section({ Title = "自检", Desc = "只看本机：版本、PlaceId、38 个常用远程在不在、剪贴板 / 通知可用不可用；不发远程" })
+		local s4 = TABS.settings:Section({ Title = "环境自检", Desc = "只看本机：版本、PlaceId、38 个常用远程在不在、剪贴板 / 通知可用不可用；不发远程" })
 		UI.msEnv = s4:Paragraph({ Title = "环境自检", Desc = "正在读…" })
 		s4:Space()
 		mkButton(s4, { title = "环境自检写进日志", desc = "把上面那行写进日志", icon = "solar:stethoscope-bold", color = C_TEAL, cb = function()
 			Core.envCheckLog()
-			toast("自检已写日志", "去「状态」页看", "solar:stethoscope-bold", 3)
+			toast("自检已写日志", "去「状态与信息」页看", "solar:stethoscope-bold", 3)
 		end })
 		tab:Space()
 
 		-- v1.3.0：把剩下能接的远程全接上（工具主动作 / 视角 / 回地面）——
-		local s5 = tab:Section({ Title = "全部功能：工具主动作", Desc = "AxeHit / Blowtorch / TaserFire / RemoteHack 按标签找最近目标发（参数未验证，看日志）；AimPitch 照客户端 ToolAim 公式；Travel 发 Grounded 1" })
+		local s5 = TABS.interact:Section({ Title = "工具主动作（斧头 / 喷灯 / 电击枪 / 远程黑客 / 瞄准 / 回地面）", Desc = "AxeHit / Blowtorch / TaserFire / RemoteHack 按标签找最近目标发（参数未验证，看日志）；AimPitch 照客户端 ToolAim 公式；Travel 发 Grounded 1" })
 		mkButton(s5, { title = "斧头：砍最近目标", desc = "AxeHit(目标)：先找 40 格内最近的窗 / 门 / 摄像头，没有就找战斗半径内的人", icon = "solar:axe-bold", color = C_ORANGE, cb = function()
 			local ok, t = Core.axeHit()
 			toast(ok and "AxeHit 已发" or "没砍成", ok and tostring(t and t.Name or "") or "看日志", "solar:axe-bold", 3)
@@ -57289,7 +57263,7 @@ local function buildUI(Core, WindUI)
 		tab:Space()
 
 		-- v1.3.0：涂鸦 / 喷漆扩展
-		local s6 = tab:Section({ Title = "全部功能：涂鸦 / 喷漆", Desc = "Graffiti 照 42570：Start / Wipe 带相机位置和画布位置，Scrub 不带参数；PaintBooth 照 42599：Paint(手持模型, 皮肤 id)" })
+		local s6 = TABS.interact:Section({ Title = "涂鸦 / 喷漆", Desc = "Graffiti 照 42570：Start / Wipe 带相机位置和画布位置，Scrub 不带参数；PaintBooth 照 42599：Paint(手持模型, 皮肤 id)" })
 		mkButton(s6, { title = "涂鸦：开始喷", desc = "Graffiti:FireServer(“Start”, 相机位置, 最近画布位置)", icon = "solar:brush-bold", color = C_PINK, cb = function()
 			local ok, c = Core.graffitiStart()
 			toast(ok and "Graffiti Start 已发" or "没发成", ok and tostring(c and c.Name or "") or "看日志", "solar:brush-bold", 3)
@@ -57314,7 +57288,7 @@ local function buildUI(Core, WindUI)
 		tab:Space()
 
 		-- v1.3.0：升级三选一 / 称号
-		local s7 = tab:Section({ Title = "全部功能：升级三选一 / 称号", Desc = "听 Upgrades 的 Offer 拿 run 和卡 id，再发 Pick(run, 卡 id)；Title(称号 id) 客户端只看到读 Title 属性，参数未验证" })
+		local s7 = TABS.shop:Section({ Title = "升级三选一 / 称号", Desc = "听 Upgrades 的 Offer 拿 run 和卡 id，再发 Pick(run, 卡 id)；Title(称号 id) 客户端只看到读 Title 属性，参数未验证" })
 		UI.msUpOffer = s7:Paragraph({ Title = "升级三选一", Desc = "正在读…" })
 		local function pickBtn(no)
 			mkButton(s7, { title = "升级三选一：选第 " .. no .. " 张", desc = "Upgrades:FireServer(“Pick”, run, 第 " .. no .. " 张卡的 id)", icon = "solar:star-bold", color = C_GREEN, cb = function()
@@ -57368,8 +57342,8 @@ local function buildUI(Core, WindUI)
 	-- v2.0.90 页签 17：工具（缝合第三方脚本的通用小工具）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "工具", Icon = "solar:tuning-2-bold", IconColor = C_TEAL, IconShape = "Square", Border = true })
-		local sec = tab:Section({ Title = "实用工具（缝合第三方脚本）", Desc = "只搬通用、可还原、低干扰的小工具；穿墙 / 无限跳 / 子弹追踪 / 范围 / ESP 等已有更强实现" })
+		local tab = TABS.char
+		local sec = tab:Section({ Title = "通用工具（反挂机 / 夜视 / 镜头 / 秒开交互 / FPS / 记录点）", Desc = "只搬通用、可还原、低干扰的小工具；穿墙 / 无限跳 / 子弹追踪 / 范围 / ESP 等已有更强实现" })
 		UI.prTools = sec:Paragraph({ Title = "工具状态", Desc = "正在读…" })
 		sec:Space()
 		UI.tgAntiAfk = mkToggle(sec, "antiAfk", "反挂机（防闲置踢出）", "监听 Idled 时模拟一次点击；有 getconnections 就先禁用旧的 Idled 回调，关掉恢复", function(v)
@@ -57430,8 +57404,8 @@ local function buildUI(Core, WindUI)
 	-- v2.0.91 页签 18：角色（缝合 5 个第三方脚本的本地人物参数）
 	-- ====================================================================
 	do
-		local tab = Window:Tab({ Title = "角色", Icon = "solar:user-radius-bold", IconColor = C_TEAL, IconShape = "Square", Border = true })
-		local sec = tab:Section({ Title = "人物参数（源头：空云 / 皮 / 叶 / Xa 的本地玩家设置）", Desc = "一个总开关管这页：打开后下面 6 个滑块 + 自动跳跃才生效，关掉 / 全部停下 / 恢复默认 / 窗口销毁会把改过的 Humanoid、重力和相机视野还原；只改本机，不碰服务端" })
+		local tab = TABS.char
+		local sec = tab:Section({ Title = "人物参数（走路 / 跳跃 / 重力 / 视野 / 身高 / 爬坡 / 自动跳）", Desc = "一个总开关管这页：打开后下面 6 个滑块 + 自动跳跃才生效，关掉 / 全部停下 / 恢复默认 / 窗口销毁会把改过的 Humanoid、重力和相机视野还原；只改本机，不碰服务端" })
 		UI.prChar = sec:Paragraph({ Title = "人物参数状态", Desc = "正在读…" })
 		sec:Space()
 		UI.tgCharParams = mkToggle(sec, "charParams", "人物参数修改（总开关）", "打开后下面滑块立刻生效，并每帧压过客户端 SprintClient 写回走路速度；关掉还原原值。血量 / 无敌 / 隐身 / 改别人头部这些没搬：服务端不认，还会干扰低血提醒 / 低血停手", function(v)
@@ -62431,8 +62405,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.91（合并版） · 启动胶水
---   一个 WindUI 窗口装 23 个页签：助手 18 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.92（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.92：界面重排——原 18 个助手页签按用途收拢成 12 个（常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置），控件一个没少，只换挂载分类；常用页新增「功能地图」段落，把每个页签放什么一眼写清；dcore 保持 v1.0.24
 --   v2.0.91：acore v1.3.55 缝合 5 个第三方脚本里的本地人物参数——新增第 18 个「角色」页签（2 开关 + 6 滑块 + 1 状态段落）：
 --     总开关 + 走路速度 / 跳跃力 / 重力 / 视野 / 身体高度 / 爬坡角度 6 个滑块 + 自动跳跃开关；走路速度用 RunService.Stepped 每帧写回，和「静步不减速」同开时静步让路；
 --     每个 Humanoid 原值按弱键表保存、相机 FOV 原值按弱键表保存、重力单独保存；关掉 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁全部还原；dcore 保持 v1.0.24
@@ -62502,7 +62477,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.91"
+local MERGED_VERSION = "2.0.92"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -62726,7 +62701,7 @@ local function main()
 	pcall(ACore.log, "犯罪模拟器助手+绘制 v" .. MERGED_VERSION .. " 已加载（助手 v" .. ACore.VERSION .. " + 绘制 v" .. DCore.VERSION .. "）")
 	notify(
 		"犯罪模拟器助手+绘制 v" .. MERGED_VERSION,
-		"已加载 · 23 个页签：助手 18 个 + 绘制 5 个（绘制在最后 5 个页签）",
+		"已加载 · 17 个页签：助手 12 个 + 绘制 5 个（绘制在最后 5 个页签）",
 		"solar:layers-minimalistic-bold",
 		4
 	)
