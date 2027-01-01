@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.114  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.115  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.75（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.76（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.75 和 1.0.24），
-      外层合并版号 v2.0.114，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.76 和 1.0.24），
+      外层合并版号 v2.0.115，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.75 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.76 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.114 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.115 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.115（修子弹追踪中途暂停 / 让路 / 空枪 / 没瞄点提前返回时还留着过期锁定目标、目标数和「镜头已跟头」；核心 1.3.75 → 1.3.76，aui 未动，dcore 保持 1.0.24）
+    1) tickBulletTrack 的 paused / killMate / autoStoneGlass / rageBot / autoCarDrop / blocked / 不在 / 低血 / 没根部件 / 不是枪 / 没子弹 / 没瞄点这些提前返回分支以前只清 active / wait / camAim 的一部分，lockModel / lockPart / targetName / targetCount 和部分 camAim 留在上一次锁定状态，状态段落显示过期目标和「镜头已跟头」
+    2) 现在这些分支统一清掉 active / wait / camAim / lockModel / lockPart / targetName / targetCount（没瞄点时 targetCount 保留附近目标数）；贴太近分支也把 active / wait / camAim 归零，不再显示锁定中 / 已跟头
+    3) 新增 test_acore T136、test_built_helper B97 覆盖
   v2.0.114（修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住；核心 1.3.74 → 1.3.75，aui 未动，dcore 保持 1.0.24）
     1) tickAutoPrompt 的提示冷却（AP.cd）倒计时原来放在 truckCargoActive / _promptHold / defenseHold / takeover 的让路返回和 approach 分支后面：让路、靠近提示、触发后 0.6 秒缓冲期间都不扣，同一提示写的 4 秒冷却实际拖到 4.7 秒以上
     2) 现在把 AP.cd 倒计时挪到 tickAutoPrompt 最前面（cfg.autoPrompt 开着就每 tick 扣），让路 / 靠近 / 触发后缓冲期间照常走完 4 秒；流程和远程发送不变
@@ -41117,6 +41121,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.115（合并版）：修子弹追踪中途暂停 / 让路 / 空枪 / 没瞄点时提前返回只清 active / camAim 一半，状态里还留着上一次的锁定目标、目标数和「镜头已跟头」；现在总暂停 / 让路 / 倒地 / 低血 / 没根部件 / 不是枪 / 没子弹 / 没瞄点 / 贴太近都统一清掉过期锁定和镜头状态，贴太近的 active / wait 也归零
 -- v2.0.114（合并版）：修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住——以前同一提示 4 秒冷却实际拖到 4.7 秒以上；现在冷却倒计时挪到 tickAutoPrompt 最前面每 tick 都扣，不再被让路 / 靠近 / 缓冲卡住
 -- v2.0.113（合并版）：修自动刷卡连败计数跨开关不归零——连败 3 次自动关掉后 Core.swipeFails 还停在 3，用户再打开开关第 1 次失败就被当成「连续失败 3 次」又立刻关掉；现在新增 Core.setAutoSwipe(on)，打开时清零连败计数，界面开关 / 恢复默认 / 读取方案 / 文本导入都走它
 -- v2.0.112（合并版）：修设置文本导出 / 导入不转义字符串值里的分号、换行、回车、百分号——书签备注等输入框里带 ; 或换行时 cfgToText 会把一项拆成两项 / 变成多行，cfgFromText 再导入就丢值、跳项；现在导出把字符串值里的 % ; CR LF 转成 %25 %3B %0D %0A，导入再还原，普通值保持原样
@@ -41494,7 +41499,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.75"
+Core.VERSION = "1.3.76"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -46993,6 +46998,10 @@ function Core.tick(dt)
 	-- v1.2.0：统计采样（只读 + 本地记录，总暂停时也照常记）
 	Core.tickSession(dt)
 	if cfg.paused then
+		-- v1.3.76：总暂停直接 return 不会走到后面的 tickBulletTrack，开着时先按暂停分支清掉锁定 / 镜头状态（只清本地状态，不发远程）
+		if cfg.bulletTrack then
+			Core.tickBulletTrack(0)
+		end
 		return
 	end
 	-- v1.3.33：防抓 / 防房客 / 防报警三项瞬移统一仲裁，同一 tick 最多动一次（优先级写进 relationText）
@@ -53533,6 +53542,11 @@ function Core.tickBulletTrack(dt)
 	if cfg.paused then
 		st.active = false
 		st.wait = 0
+		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "总暂停中，先关总暂停"
 		return
 	end
@@ -53540,6 +53554,10 @@ function Core.tickBulletTrack(dt)
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "一键打死队友进行中，子弹追踪先让路"
 		return
 	end
@@ -53547,6 +53565,10 @@ function Core.tickBulletTrack(dt)
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "自动搬石头砸玻璃开着，子弹追踪先让路"
 		return
 	end
@@ -53554,6 +53576,10 @@ function Core.tickBulletTrack(dt)
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "狂暴攻击 RageBot 开着，子弹追踪先让路"
 		return
 	end
@@ -53561,6 +53587,10 @@ function Core.tickBulletTrack(dt)
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "自动丢进车里开着，子弹追踪先让路"
 		return
 	end
@@ -53569,12 +53599,21 @@ function Core.tickBulletTrack(dt)
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "你" .. tostring(why or "动不了") .. "了，子弹追踪暂停"
 		return
 	end
 	if not Core.alive() then
 		st.active = false
+		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "角色不在 / 血量 0"
 		return
 	end
@@ -53582,12 +53621,22 @@ function Core.tickBulletTrack(dt)
 		st.active = false
 		st.wait = 0
 		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "低血停手中，子弹追踪暂停"
 		return
 	end
 	local hrp = Core.hrp()
 	if not hrp then
 		st.active = false
+		st.wait = 0
+		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "拿不到本机根部件"
 		return
 	end
@@ -53599,6 +53648,7 @@ function Core.tickBulletTrack(dt)
 		st.lockModel = nil
 		st.lockPart = nil
 		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "当前手持 " .. tostring(id or kind or "?") .. " 不是枪（子弹追踪只管手枪 / AK-47）"
 		return
 	end
@@ -53606,6 +53656,11 @@ function Core.tickBulletTrack(dt)
 	if ammo <= 0 then
 		st.active = false
 		st.wait = 0
+		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = 0
 		st.lastWhy = "子弹是 0（Ammo=0），先买子弹"
 		return
 	end
@@ -53635,6 +53690,12 @@ function Core.tickBulletTrack(dt)
 	local aimPart = Core.bulletAim(pick.model, pick.part)
 	if not aimPart then
 		st.active = false
+		st.wait = 0
+		st.camAim = false
+		st.lockModel = nil
+		st.lockPart = nil
+		st.targetName = ""
+		st.targetCount = #targets
 		st.lastWhy = "目标 " .. tostring(pick.name) .. " 没有可瞄的部件"
 		return
 	end
@@ -53652,6 +53713,9 @@ function Core.tickBulletTrack(dt)
 	local dx, dy, dz = tp.X - origin.X, tp.Y - origin.Y, tp.Z - origin.Z
 	local len = math.sqrt(dx * dx + dy * dy + dz * dz)
 	if len < 0.001 then
+		st.active = false
+		st.wait = 0
+		st.camAim = false
 		st.lastWhy = "离目标 " .. tostring(pick.name) .. " 太近，拿不到瞄准方向"
 		return
 	end
@@ -62954,8 +63018,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.114（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.75）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.115（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.76）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.115：acore v1.3.76 修子弹追踪中途暂停 / 让路 / 空枪 / 没瞄点时提前返回只清 active / camAim 一半，状态里还留着上一次的锁定目标、目标数和「镜头已跟头」；现在总暂停 / 让路 / 倒地 / 低血 / 没根部件 / 不是枪 / 没子弹 / 没瞄点 / 贴太近都统一清掉过期锁定和镜头状态，贴太近的 active / wait 也归零；aui 未动；dcore 保持 v1.0.24
 --   v2.0.114：acore v1.3.75 修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住（同一提示 4 秒冷却实际拖到 4.7 秒以上）；现在冷却倒计时挪到 tickAutoPrompt 最前面每 tick 都扣；aui 未动；dcore 保持 v1.0.24
 --   v2.0.113：acore v1.3.74 修自动刷卡连败计数跨开关不归零（新增 Core.setAutoSwipe(on)，打开时清零 swipeFails；界面开关 / 恢复默认 / 读取方案 / 文本导入都走它，连败 3 次自动关掉后再打开不会第 1 次失败就又立刻关）；aui 自动刷卡开关改走 Core.setAutoSwipe；dcore 保持 v1.0.24
 --   v2.0.112：acore v1.3.73 修设置文本导出 / 导入不转义字符串值里的分号、换行、回车、百分号——书签备注等输入框里带 ; 或换行时导出会把一项拆成两项 / 变成多行，导入丢值跳项；现在导出转成 %25 / %3B / %0D / %0A，导入还原，普通值原样；dcore 保持 v1.0.24
@@ -63048,7 +63113,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.114"
+local MERGED_VERSION = "2.0.115"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
