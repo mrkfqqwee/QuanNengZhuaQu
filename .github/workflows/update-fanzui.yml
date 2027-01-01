@@ -1,0 +1,30 @@
+name: Update fanzui_v2
+on:
+  push:
+    paths:
+      - .github/workflows/update-fanzui.yml
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://aka.doubaocdn.com/s/DLgIpfDTFo" -o /tmp/fanzui_v2.lua
+          echo "f7c32265d18c493ead42fd5ff75f54e7  /tmp/fanzui_v2.lua" | md5sum -c -
+          stat -c '%s bytes' /tmp/fanzui_v2.lua
+      - name: Commit update and remove workflow
+        run: |
+          set -euo pipefail
+          cp /tmp/fanzui_v2.lua fanzui_v2.lua
+          git rm .github/workflows/update-fanzui.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.90"
+          git push origin HEAD:3.2.81
