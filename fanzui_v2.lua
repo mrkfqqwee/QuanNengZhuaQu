@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.104  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.105  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.65（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.66（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.65 和 1.0.24），
-      外层合并版号 v2.0.104，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.66 和 1.0.24），
+      外层合并版号 v2.0.105，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.65 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.66 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.104 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.105 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.105（修自动装车卖货到达卸货时手里还拿着赃物导致货区全跳过 / 卖不出去；核心 1.3.65 → 1.3.66，dcore 保持 1.0.24）
+    1) Core.tickTruckCargo 的 unload_go：先看 Core.heldLoot()，手里有赃物且不在 failed 里就先把手里这件传到 SellBox.SellZone、pin 住、进 unload_to_sell 放下并计入 unloads，再回 unload_go 翻 Hideout.Truck.CargoZone
+    2) 以前手里拿着赃物（比如自动丢进车里在途被取消、或玩家自己拿了一件）时直接对货区发 LootGrab 会被服务器拒，每件都拿不起来超时跳过，最后拉卖货杆时手里还拿着也卖不出去
+    3) 新增 test_acore T126、test_built_helper B87 覆盖
   v2.0.104（修自动装车卖货开始新流程时自动丢进车里还在途不取消让路；核心 1.3.64 → 1.3.65，dcore 保持 1.0.24）
     1) Core.tickTruckCargo：st.phase == "idle" 且有 pending（准备开始装车 / 卸货新流程）时，若 Core._carDrop.phase ~= "idle" 先 Core.carDropCancel() 取消自动丢进车里在途流程（在车上会传回原位、清 item/origin/阶段），写「自动装车卖货开始，自动丢进车里已让路取消」并记日志
     2) 之后装车流程照常接管手里的赃物（手里有赃物进 load_go → load_pin → LootRelease 到货车货区）；自动丢进车里不回旧流程，不再在装车结束后把玩家拉回旧原位或重复标记已装车赃物
@@ -41077,6 +41081,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.105（合并版）：功能关系补漏——自动装车卖货 Arrive 卸货时手里还拿着赃物（例如自动丢进车里在途被取消 / 玩家自己拿了一件）先把手里的放进卖货箱再去翻卡车货区，不再拿着东西发 LootGrab 导致货区每件都超时跳过、拉杆也卖不出去
 -- v2.0.104（合并版）：功能关系补漏——自动装车卖货要开始装车 / 卸货新流程时，自动丢进车里若还在途（to_car / dropping / back）先取消让路（车传回原位、清阶段），不再冻住旧状态等装车结束后恢复把玩家拉回旧原位 / 重复标记赃物
 -- v2.0.103（合并版）：功能关系补漏——自动交互 / 自动装车卖货遇到主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击 / 自动丢进车里）或防守瞬移让路窗口时暂停（不传送 / 不触发 / 不推进阶段），让路结束从原阶段继续；自动装车卖货不因自动丢进车里开关卡住；relationText 让路窗口注明
 -- v1.1.0：在 v1.0.0 基础上新增 100 种功能（信息读数 / 自动+ / 抢劫商店 / 快捷 / 提醒）
@@ -41444,7 +41449,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.65"
+Core.VERSION = "1.3.66"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44674,6 +44679,20 @@ function Core.tickTruckCargo(dt)
 	if st.phase == "unload_go" then
 		if (st.sells or 0) >= 50 or (st.tries or 0) >= 50 then
 			st.phase = "sell_go"
+			return
+		end
+		-- v1.3.66：到达卸货时手里要是还拿着赃物（比如自动丢进车里刚拿上手就被出发 / 到达打断取消，或者玩家自己拿了一件），
+		-- 先把手里的放进卖货箱再翻卡车货区；否则拿着东西发 LootGrab 会被服务器拒，货区每一件都会超时跳过，最后拉杆也卖不出去
+		local heldNow = Core.heldLoot()
+		if heldNow and not (st.failed and st.failed[heldNow]) then
+			st.item = heldNow
+			st.itemName = heldNow.Name
+			teleportRoot(hrp, st.sellBox.spot)
+			Core.pinLootAt(heldNow, st.sellBox.drop)
+			st.phase = "unload_to_sell"
+			st.wait = 0.25
+			st.releaseFails = 0
+			st.lastWhy = "到达卸货：手里已有「" .. tostring(heldNow.Name) .. "」，先传去卖货箱放下"
 			return
 		end
 		local item = Core.findLootInBox(st.cargoBox, st.failed)
@@ -62790,8 +62809,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.104（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.65）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.105（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.66）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.105：acore v1.3.66 修自动装车卖货到达卸货时手里还拿着赃物（例如自动丢进车里在途被取消 / 玩家自己拿了一件）直接去货区发 LootGrab 会被拒、货区每件超时跳过、拉杆也卖不出去——现在 unload_go 先把手里的赃物传到卖货箱放下并计数，再去翻卡车货区；dcore 保持 v1.0.24
 --   v2.0.104：acore v1.3.65 修自动装车卖货开始新流程时自动丢进车里还在途不取消、冻住旧阶段等装车结束恢复把玩家拉回旧原位 / 重复标记的 bug——装车 / 卸货开始前自动丢进车里先 carDropCancel 取消让路并清阶段，装车继续接管手里的赃物，之后不再恢复旧流程；dcore 保持 v1.0.24
 --   v2.0.103：acore v1.3.64 修自动交互 / 自动装车卖货在主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击 / 自动丢进车里）或防守瞬移让路窗口内还继续传送 / 触发、把玩家拉回危险点 / 打断接管的问题——两类都暂停并保留阶段，让路结束继续；自动装车卖货不因自动丢进车里开关卡住（自动丢进车里本来就给它让路）；relationText 让路窗口注明；dcore 保持 v1.0.24
 --   v2.0.102：acore v1.3.63 修关静步不减速把别的潜行保持功能（自动潜行 / 不惊动警察 / 不被房客发现）的客户端潜行一起按掉——还有别的保持时不按 SprintClient Toggle、客户端掉潜行就按回去，只有最后一个退出才切回不潜行并发 Sneak(false)，批量同步不再重复补发 Sneak(true)；dcore 保持 v1.0.24
@@ -62874,7 +62894,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.104"
+local MERGED_VERSION = "2.0.105"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
