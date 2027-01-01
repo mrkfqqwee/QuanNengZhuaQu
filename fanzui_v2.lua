@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.107  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.108  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.68（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.69（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.68 和 1.0.24），
-      外层合并版号 v2.0.107，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.69 和 1.0.24），
+      外层合并版号 v2.0.108，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.68 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.69 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,12 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.107 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.108 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.108（修自动装车卖货流程进行中收到的新 Travel 事件被收尾清掉导致到了不卸货 / 不装车；核心 1.3.68 → 1.3.69，dcore 保持 1.0.24）
+    1) Core.tickTruckCargo 的 load_finish：不再 st.pending = nil；有排队事件（装车还没完时 Arrive 先到）时 st.cool = 0，下一 tick 直接接着进 unload_go，没有排队事件才照旧 cool = 1.0
+    2) sell_wait 完成：不再 st.pending = nil；有排队事件（卖货等待 1 秒里 Depart 先到）时 cool = 0，下一 tick 直接接着进 load_go，没有排队事件才照旧 cool = 1.0
+    3) 新增 test_acore T129、test_built_helper B90 覆盖
   v2.0.107（修自动装车卖货缺货区 / 卖货箱时丢掉排队且不重试、提前取消自动丢进车里；核心 1.3.67 → 1.3.68，dcore 保持 1.0.24）
     1) Core.tickTruckCargo 的 idle 分支：st.cool > 0 时直接返回（以前 cool 只扣不用，缺货区设 cool=2 也是下一 tick 就继续）；缺货区 / 卖货箱时保留 st.pending，写原因「保持排队，2 秒后重试」，等冷却结束后货区出现会接着进 load_go / unload_go
     2) 只有两个区域都确认存在、流程真要开始时才 Core.carDropCancel() 取消在途自动丢进车里；缺货区排队期间不动自动丢进车里
@@ -41089,6 +41093,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.108（合并版）：自动装车卖货流程进行中又收到新的 Travel 事件时不再在 load_finish / sell_wait 收尾把 st.pending 清掉（装车途中到站 Arrive / 卖货途中出发 Depart 不丢，收尾后下一 tick 接着跑）
 -- v2.0.107（合并版）：自动装车卖货收到 Travel 事件但货区 / 卖货箱还没加载出来时不再清掉排队（等 2 秒后货区出现会接着装车 / 卸货），排队期间也不提前取消正在途的自动丢进车里
 -- v2.0.106（合并版）：功能关系补漏——自动丢进车里不再拿已经放进 Town / Hideout 的 Truck.CargoZone 或 SellBox.SellZone 里的赃物（自动装车卖货放好的货被自动丢进车里再拿走去别的车 / 从卖货箱又拿起来）
 -- v2.0.105（合并版）：功能关系补漏——自动装车卖货 Arrive 卸货时手里还拿着赃物（例如自动丢进车里在途被取消 / 玩家自己拿了一件）先把手里的放进卖货箱再去翻卡车货区，不再拿着东西发 LootGrab 导致货区每件都超时跳过、拉杆也卖不出去
@@ -41459,7 +41464,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.68"
+Core.VERSION = "1.3.69"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44714,8 +44719,9 @@ function Core.tickTruckCargo(dt)
 		return
 	elseif st.phase == "load_finish" then
 		st.phase = "idle"
-		st.pending = nil
-		st.cool = 1.0
+		-- v1.3.69：装车途中来的 Travel 事件（比如到达 Arrive 在还没装完时先到了）留在 st.pending 里，不能在这里清掉；
+		-- 有排队事件就立刻（下一 tick）接着跑，没有才照旧冷却 1 秒
+		st.cool = st.pending and 0 or 1.0
 		st.item = nil
 		st.beforeLoot = nil
 		st.lastWhy = "出发装车完成：共放进卡车货区 " .. tostring(st.loads or 0) .. " 件"
@@ -44860,8 +44866,8 @@ function Core.tickTruckCargo(dt)
 		st.wait = st.wait - dt
 		if st.wait <= 0 then
 			st.phase = "idle"
-			st.cool = 1.0
-			st.pending = nil
+			-- v1.3.69：等卖货这一秒里来的 Travel 事件（比如出发 Depart）留在 st.pending 里，不能在这里清掉
+			st.cool = st.pending and 0 or 1.0
 			st.lastWhy = "到达卸货完成：搬进卖货箱 " .. tostring(st.unloads or 0) .. " 件 · 拉卖货拉杆 " .. tostring(st.sells or 0) .. " 次"
 			Core.log("自动装车卖货：" .. st.lastWhy)
 		end
@@ -62855,8 +62861,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.107（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.68）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.108（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.69）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.108：acore v1.3.69 修自动装车卖货流程进行中收到的新 Travel 事件被收尾清掉（装车还没完时到达 Arrive 先到了 / 卖货等待时出发 Depart 先到了，load_finish / sell_wait 原来会 st.pending = nil 把排队事件丢了，到了不卸货 / 不装车；现在保留 pending，收尾后下一 tick 接着跑）；dcore 保持 v1.0.24
 --   v2.0.107：acore v1.3.68 修自动装车卖货收到 Travel 事件时货区 / 卖货箱还没加载出来就丢掉排队、事件丢失不再重试（以前先清 pending 再判找不到货区，cool=2 也拦不住 idle；现在保持 pending 排队，等冷却 2 秒后货区出现会接着装车 / 卸货，且确认货区都在真要开始时才取消自动丢进车里）；dcore 保持 v1.0.24
 --   v2.0.106：acore v1.3.67 修自动丢进车里还会去拿已经放进 Town / Hideout 的 Truck.CargoZone 或 SellBox.SellZone 里的赃物（刚装上车的货被搬去别的车、卖货箱里的货又被拿起来）——自动丢进车里挑目标时跳过这三个区域里的赃物；dcore 保持 v1.0.24
 --   v2.0.105：acore v1.3.66 修自动装车卖货到达卸货时手里还拿着赃物（例如自动丢进车里在途被取消 / 玩家自己拿了一件）直接去货区发 LootGrab 会被拒、货区每件超时跳过、拉杆也卖不出去——现在 unload_go 先把手里的赃物传到卖货箱放下并计数，再去翻卡车货区；dcore 保持 v1.0.24
@@ -62942,7 +62949,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.107"
+local MERGED_VERSION = "2.0.108"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
