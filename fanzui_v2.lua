@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.132  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.133  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.93（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.94（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.93 和 1.0.24），
-      外层合并版号 v2.0.132，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.94 和 1.0.24），
+      外层合并版号 v2.0.133，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.93 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.94 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.132 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.133 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.133（修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回：写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」，本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，界面开关回弹，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制清 cfg.infSprint、失败时 toast 说明无限冲刺条还开着；核心 1.3.93 → 1.3.94，dcore 保持 1.0.24）
   v2.0.132（修四个潜行保持关最后一个时 Sneak(false) 发不出去仍留下 cfg=false、界面显示关、角色还潜着却没法再关；用 T.sneakKeys 记每个功能上次真正开着的状态并兼容界面先写 cfg，关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 和客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写日志；核心 1.3.92 → 1.3.93，aui 全部停下与 boot 窗口销毁各改一小段，dcore 保持 1.0.24）
   v2.0.131（修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；核心 1.3.91 → 1.3.92，aui 未动，dcore 保持 1.0.24）
   v2.0.130（修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚也逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败，原值先留着」日志，下次关 / syncTools / stopTools 还能重试还原；核心 1.3.90 → 1.3.91，aui 未动，dcore 保持 1.0.24）
@@ -41152,6 +41153,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.133（合并版）：修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回，写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」；此时本机仍留 4000000000 无限冲刺还在、真能量饮料原值丢了也再没法重试还原；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、界面开关回弹成开、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」并返回 false，下次关 / 全部停下 / 关窗 / 读取配置还能重试；aui 全部停下不再强制把 cfg.infSprint 清 false，失败时 toast 说明无限冲刺条还开着
 -- v2.0.132（合并版）：修四个潜行保持（自动潜行 / 不惊动警察 / 不被房客发现 / 静步不减速）关最后一个时 Sneak(false) 发不出去也留下 cfg=false、开关显示关、角色还潜着却没法再关；现在用 T.sneakKeys 记每个功能上次真正开着的状态（兼容界面先写 cfg），关失败恢复 cfg=true 并写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败接回 Stepped 与客户端潜行；全部停下改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败也恢复旧保持并写日志
 -- v2.0.131（合并版）：修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg，关失败保持原 cfg（开着就还是 true）、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发
 -- v2.0.130（合并版）：修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败」日志，下次关 / syncTools / stopTools 还能重试还原
@@ -41547,7 +41549,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.93"
+Core.VERSION = "1.3.94"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -50135,23 +50137,56 @@ function Core.infSprintApply()
 end
 
 -- 还原本机 EnergyUntil（没有原值就清掉本机属性）、清状态；不写日志
-function Core.stopInfSprint()
-	if Core._infSprintTarget ~= nil or Core.cfg.infSprint then
-		local orig = nil
-		if Core._infSprintHasOrig then
-			orig = Core._infSprintOrig
-		end
-		pcall(function()
-			LP:SetAttribute("EnergyUntil", orig)
-		end)
+-- v1.3.94：还原也写后读回确认；写不进 / 读回不对时保留原值快照和 cfg=true（开关保持开着）并返回 false，
+--          下次关 / 全部停下 / 关窗 / 读取配置还能重试，不再清掉快照假装已还原
+function Core.stopInfSprint(forceRollback)
+	local cfg = Core.cfg
+	local active = Core._infSprintTarget ~= nil or cfg.infSprint or Core._infSprintHasOrig
+	if not active then
+		cfg.infSprint = false
+		return true
 	end
-	if Core._infSprintTarget ~= nil or Core.cfg.infSprint then
-		Core._infSprintCur = Core._infSprintHasOrig and Core._infSprintOrig or nil
+	local orig = nil
+	if Core._infSprintHasOrig then
+		orig = Core._infSprintOrig
+	end
+	local okWrite = pcall(function()
+		LP:SetAttribute("EnergyUntil", orig)
+	end)
+	local okAfter, after = pcall(function()
+		return LP:GetAttribute("EnergyUntil")
+	end)
+	local restored = false
+	if okAfter then
+		if orig == nil then
+			restored = after == nil
+		else
+			local na = tonumber(after)
+			local no = tonumber(orig)
+			restored = (after == orig) or (na ~= nil and no ~= nil and na == no)
+		end
+	elseif forceRollback == true and okWrite then
+		-- v1.3.94：开失败回滚时 GetAttribute 本身抛错（读不到也验不了）：只要回滚写调用成功就按回滚完成，
+		--          不要因为读属性坏掉把 cfg 留在 true（手动关掉仍走严格读回，forceRollback 不传）
+		restored = true
+	end
+	if not restored then
+		-- v1.3.94：还原写不进 / 读回不对：原值快照和开关都留着，下次再试
+		cfg.infSprint = true
+		if okAfter then
+			Core._infSprintCur = after
+		end
+		return false
+	end
+	if Core._infSprintHasOrig then
+		Core._infSprintCur = Core._infSprintOrig
+	else
+		Core._infSprintCur = nil
 	end
 	Core._infSprintTarget = nil
 	Core._infSprintOrig = nil
 	Core._infSprintHasOrig = false
-	Core.cfg.infSprint = false
+	cfg.infSprint = false
 	return true
 end
 
@@ -50162,13 +50197,17 @@ function Core.setInfSprint(on)
 		cfg.infSprint = true
 		if Core.infSprintApply() == nil then
 			-- v1.3.83：本机 EnergyUntil 写不进去就恢复关闭状态并报失败，不显示开、不骗补写次数
-			Core.stopInfSprint()
+			Core.stopInfSprint(true)
 			Core.log("无限冲刺条：开失败（本机 EnergyUntil 写不进）")
 			return false
 		end
 		Core.log("无限冲刺条：开（本机 EnergyUntil=" .. tostring(Core.INF_SPRINT_UNTIL) .. "）")
 	else
-		Core.stopInfSprint()
+		if not Core.stopInfSprint() then
+			-- v1.3.94：还原写不进时 stopInfSprint 已经把 cfg 恢复成 true、快照原样留着
+			Core.log("无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）")
+			return false
+		end
 		Core.log("无限冲刺条：关（已还原 EnergyUntil）")
 	end
 	return on
@@ -56973,12 +57012,12 @@ local function buildUI(Core, WindUI)
 			-- 最后一个 Sneak(false) 发不出去时核心会把最后一个恢复成开着，不在这里先清 cfg 把失败吞掉
 			Core.closeAllSneakHolds()
 			-- v2.0.59：无限冲刺条也还原 EnergyUntil
+			-- v2.0.133：不再强制把 cfg.infSprint 清 false；还原写不进时核心保持开着，留给下次 / 全部停下重试
 			if cfg.infSprint then
 				Core.setInfSprint(false)
 			else
 				Core.stopInfSprint()
 			end
-			cfg.infSprint = false
 			-- v2.0.79：飞行 / 穿墙 / 自动装车卖货 / 自动交互也全部停掉并还原
 			-- v2.0.89：穿墙·反检测 / 踏空·反检测 一起停
 			local hadMove = cfg.fly or cfg.noClip or cfg.stealthClip or cfg.airWalk
@@ -57062,8 +57101,15 @@ local function buildUI(Core, WindUI)
 			for _, key in ipairs({ "noPolice", "noWitness", "autoSneak", "quietWalk" }) do
 				if cfg[key] == true then sneakLeft = sneakLeft + 1 end
 			end
+			local leftParts = {}
 			if sneakLeft > 0 then
-				toast("全部停下", "其余已关；有 " .. sneakLeft .. " 个潜行保持没关掉还开着（看日志）", "solar:siren-bold", 4)
+				leftParts[#leftParts + 1] = "潜行保持 " .. tostring(sneakLeft) .. " 个"
+			end
+			if cfg.infSprint == true then
+				leftParts[#leftParts + 1] = "无限冲刺条"
+			end
+			if #leftParts > 0 then
+				toast("全部停下", "其余已关；" .. table.concat(leftParts, "、") .. " 没关掉还开着（看日志）", "solar:siren-bold", 4)
 			else
 				toast("全部停下", "所有自动开关都关了", "solar:siren-bold", 3)
 			end
@@ -63587,8 +63633,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.132（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.93）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.133（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.94）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.133：acore v1.3.94 修无限冲刺条关掉时还原本机 EnergyUntil 只 pcall 不读回，写不进 / 被忽略也清掉原值快照、cfg=false、界面显示关、日志写「已还原」；现在还原也写后读回确认，失败保留原值快照、cfg 保持 true、写「无限冲刺条：关失败（EnergyUntil 还原写不进，原值先留着）」，界面开关回弹，下次关 / 全部停下 / 关窗还能重试；aui 全部停下不再强制把 cfg.infSprint 清 false，失败时 toast 说明无限冲刺条还开着；dcore 保持 v1.0.24
 --   v2.0.132：acore v1.3.93 修四个潜行保持（自动潜行 / 不惊动警察 / 不被房客发现 / 静步不减速）关最后一个时 Sneak(false) 发不出去也留下 cfg=false、开关显示关、角色还潜着却没法再关；现在用 T.sneakKeys 记每个功能上次真正开着的状态（兼容界面先写 cfg），关失败恢复 cfg=true、写「关失败（Sneak 发不出去），开关保持开着」返回 false，界面开关回弹、下次关 / 全部停下 / 关窗还能重试；静步关失败重接 Stepped 与客户端潜行；全部停下与窗口销毁改走 Core.closeAllSneakHolds 逐个关；syncRuntimeState 关失败恢复旧保持并写「读取配置：潜行保持关失败…」日志；aui 全部停下、boot 窗口销毁各改一小段；dcore 保持 v1.0.24
 --   v2.0.131：acore v1.3.92 修自动屏息关掉时先把 cfg.autoBreath 置 false 再发 Breathing(false)，远程发不出去也留下 cfg=false、开关显示关，角色实际还憋着气却没法再关；现在只有 Breathing 真的发出去才改 cfg（用 T.breathOn 记上次成功发出的状态，兼容界面先写 cfg），关失败保持开着、写关失败日志并返回 false，界面开关回弹成开，下次关 / 全部停下 / 关窗还能再发；aui 未动；dcore 保持 v1.0.24
 --   v2.0.130：acore v1.3.91 修全亮夜视开失败自动回滚 Lighting 属性时只 pcall 写入不读回，回滚写不进也清掉 lightingSaved 快照，Lighting 留在半改 / 全亮状态却无法再还原；现在回滚也逐个写后读回确认，回滚失败的保留 lightingSaved 原值快照并写「自动还原也失败，原值先留着」日志，下次关 / syncTools / stopTools 还能重试还原；aui 未动；dcore 保持 v1.0.24
@@ -63699,7 +63746,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.132"
+local MERGED_VERSION = "2.0.133"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
