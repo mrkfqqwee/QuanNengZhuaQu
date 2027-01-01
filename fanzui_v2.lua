@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.137  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.138  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.98（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.99（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.98 和 1.0.24），
-      外层合并版号 v2.0.137，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.99 和 1.0.24），
+      外层合并版号 v2.0.138，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.98 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.99 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.137 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.138 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.138（修秒开交互关掉时先清 T.quickConn 再 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默没断开也把 cfg.quickPrompt 置 false、清连接引用、继续还原提示 HoldDuration 并返回 true，旧 PromptButtonHoldBegan 连接还活着继续把新提示归 0、再开又接第二条连接；现在断开前保留引用，Disconnect 后用 Connected 布尔字段读回（无字段就判是否抛错），失败保留 quickConn / cfg.quickPrompt=true / 提示原值快照，写「秒开交互：关失败（PromptButtonHoldBegan 连接断不开）」返回 false，下次关 / 全部停下 / syncTools 能重试；quickPromptFire 在 cfg.quickPrompt 不是 true 时直接 return 不改提示不记命中；aui 全部停下失败 toast 把秒开交互算进没关掉还开着；mock_roblox 的 Disconnect 同步把 Connected 置 false；核心 1.3.98 → 1.3.99，dcore 保持 1.0.24）
   v2.0.137（修自动交互按住提示松开失败：tickPromptHold 到点 / releasePromptHold 手动关 / firePrompt 新提示接管 / HoldDuration=0 立刻 End 只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写已松开并返回 true，旧提示还按着却丢引用没法重试；现在 End 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」返回 false；tickPromptHold 每 tick 重试且连续失败只记一条日志，releasePromptHold 失败返回 false，stopAutoPrompt 失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败不接管新提示，0 秒提示 End 失败也留快照等重试；核心 1.3.97 → 1.3.98，dcore 保持 1.0.24）
   v2.0.136（修反挂机关掉恢复旧 Idled 回调只 pcall(function() c:Enable() end) 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写「反挂机：关失败（旧 Idled 回调 Enable 写不进，N 条还禁着）」并返回 false，可重试；aui 全部停下失败 toast 说明反挂机还开着；核心 1.3.96 → 1.3.97，dcore 保持 1.0.24）
   v2.0.135（修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉原值快照、断 Stepped、写「穿墙：关」并让界面开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认，写不进的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写关失败日志并返回 false，可重试；stopMove 还原失败保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，恢复后成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着；核心 1.3.95 → 1.3.96，dcore 保持 1.0.24）
@@ -41157,6 +41158,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.138（合并版）：修秒开交互关掉时先清 T.quickConn 再 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默没断开也把 cfg.quickPrompt 置 false、清连接引用、继续还原提示 HoldDuration 并返回 true，旧 PromptButtonHoldBegan 连接还活着继续把新提示归 0、再开又接第二条连接；现在断开前保留引用，Disconnect 后用 Connected 布尔字段读回（无字段就判是否抛错），失败保留 quickConn / cfg.quickPrompt=true / 提示原值快照，写「秒开交互：关失败（PromptButtonHoldBegan 连接断不开）」返回 false，下次关 / 全部停下 / syncTools 能重试；quickPromptFire 在 cfg.quickPrompt 不是 true 时直接 return 不改提示不记命中；aui 全部停下失败 toast 把秒开交互算进没关掉还开着；mock_roblox 的 Disconnect 同步把 Connected 置 false
 -- v2.0.137（合并版）：修自动交互按住提示松开失败（tickPromptHold 到点 / releasePromptHold 手动关 / 新提示接管 / 0 秒提示立刻 End）只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写「已松开」并返回 true，旧提示还按着却丢了引用没法重试；现在 InputHoldEnd 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」并返回 false；tickPromptHold 每 tick 重试（连续失败只记一条日志，恢复后写已松开），releasePromptHold 失败返回 false，stopAutoPrompt 松开失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败就不接管新提示，0 秒提示 End 失败也留快照等重试
 -- v2.0.136（合并版）：修反挂机关掉恢复旧 Idled 回调只 pcall(function() c:Enable() end) 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写「反挂机：关失败（旧 Idled 回调 Enable 写不进，N 条还禁着）」并返回 false，下次关 / 全部停下 / syncTools 还能重试；aui 全部停下失败 toast 说明反挂机还开着
 -- v2.0.135（合并版）：修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉 MV.saved 原值快照、断 Stepped、写「穿墙：关」并让界面开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认（读回已等于原值也算成功），失败的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写「穿墙：关失败（角色部件 CanCollide 还原写不进，N 个原值先留着）」并返回 false，下次关 / 全部停下 / 关窗 / 同步还能重试；stopMove 还原失败同样保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着
@@ -41558,7 +41560,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.98"
+Core.VERSION = "1.3.99"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -55569,6 +55571,17 @@ function Core._idleConnEnabled(c)
 	return false, nil
 end
 
+-- v1.3.99：读连接对象 Connected 布尔字段（有就读回确认 Disconnect 是否真的断开，没有返回不可读）
+function Core._connConnected(c)
+	local okR, connected = pcall(function()
+		return c.Connected
+	end)
+	if okR and type(connected) == "boolean" then
+		return true, connected
+	end
+	return false, nil
+end
+
 function Core.setAntiAfk(on)
 	local cfg = Core.cfg
 	local T = Core.TOOLS
@@ -55879,6 +55892,10 @@ function Core.quickPromptFire(prompt)
 	if not prompt then
 		return
 	end
+	-- v1.3.99：已经关掉（cfg.quickPrompt 不是 true）时旧连接还活着也不再改提示 HoldDuration / 不记命中
+	if Core.cfg.quickPrompt ~= true then
+		return
+	end
 	local T = Core.TOOLS
 	Core.stats.quickPromptHits = (Core.stats.quickPromptHits or 0) + 1
 	local map = T.promptHold
@@ -55928,12 +55945,28 @@ function Core.setQuickPrompt(on)
 		toolsMsg("秒开交互：开（提示按住时间临时归 0）")
 		return true
 	end
-	cfg.quickPrompt = false
+	-- v1.3.99：先尝试断开自己的 PromptButtonHoldBegan 连接并读回 Connected；Disconnect 抛错 / Connected 仍 true 时
+	-- 保留 quickConn、cfg 保持 true、HoldDuration 快照不还原，写关失败日志并返回 false，下次关 / 全部停下 / syncTools 还能重试；
+	-- 以前先清掉 quickConn 再 pcall Disconnect，抛错也断引用、cfg 置 false、继续还原并返回 true，旧连接还活着继续把提示 HoldDuration 归 0，
+	-- 再打开又会接第二条连接
 	if T.quickConn then
 		local c = T.quickConn
+		local okD = pcall(function() c:Disconnect() end)
+		local readable, connected = Core._connConnected(c)
+		local good
+		if readable then
+			good = (connected == false)
+		else
+			good = okD
+		end
+		if not good then
+			cfg.quickPrompt = true
+			toolsMsg("秒开交互：关失败（PromptButtonHoldBegan 连接断不开）")
+			return false
+		end
 		T.quickConn = nil
-		pcall(function() c:Disconnect() end)
 	end
+	cfg.quickPrompt = false
 	local restored = 0
 	local failed = 0
 	local map = T.promptHold
@@ -57385,6 +57418,9 @@ local function buildUI(Core, WindUI)
 			end
 			if cfg.antiAfk == true then
 				leftParts[#leftParts + 1] = "反挂机"
+			end
+			if cfg.quickPrompt == true then
+				leftParts[#leftParts + 1] = "秒开交互"
 			end
 			if #leftParts > 0 then
 				toast("全部停下", "其余已关；" .. table.concat(leftParts, "、") .. " 没关掉还开着（看日志）", "solar:siren-bold", 4)
@@ -63911,8 +63947,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.137（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.98）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.138（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.99）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.138：acore v1.3.99 修秒开交互关掉时先清 T.quickConn 再 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默没断开也把 cfg.quickPrompt 置 false、清连接引用、继续还原提示 HoldDuration 并返回 true，旧 PromptButtonHoldBegan 连接还活着继续把新提示归 0、再开又接第二条连接；现在断开前保留引用，Disconnect 后用 Connected 布尔字段读回（无字段就判是否抛错），失败保留 quickConn / cfg.quickPrompt=true / 提示原值快照，写「秒开交互：关失败（PromptButtonHoldBegan 连接断不开）」返回 false，下次关 / 全部停下 / syncTools 能重试；quickPromptFire 在 cfg.quickPrompt 不是 true 时直接 return 不改提示不记命中；aui 全部停下失败 toast 把秒开交互算进没关掉还开着；mock_roblox 的 Disconnect 同步把 Connected 置 false；dcore 保持 v1.0.24
 --   v2.0.137：acore v1.3.98 修自动交互按住提示松开失败（tickPromptHold 到点 / releasePromptHold 手动关 / 新提示接管 / 0 秒提示立刻 End）只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写「已松开」并返回 true，旧提示还按着却丢了引用没法重试；现在 InputHoldEnd 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」并返回 false；tickPromptHold 每 tick 重试（连续失败只记一条日志，恢复后写已松开），releasePromptHold 失败返回 false，stopAutoPrompt 松开失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败就不接管新提示，0 秒提示 End 失败也留快照等重试；dcore 保持 v1.0.24
 --   v2.0.136：acore v1.3.97 修反挂机关掉恢复旧 Idled 回调只 pcall c:Enable() 不检查是否真的恢复，Enable 抛错 / 静默没启用也清掉 idleDisabled 快照、断自己的 Idled 连接、写「旧 Idled 回调已恢复 N 条」并返回 true，旧回调永久丢了没法重试；现在旧回调逐个 Enable 后读回确认（连接对象有 Enabled 布尔字段就读它，没字段就判 Enable 是否抛错；Enabled 已读回 true 算恢复成功），恢复不了的留在 idleDisabled 里，cfg.antiAfk 保持 true、自己的 Idled 连接不断，写关失败日志并返回 false，下次关 / 全部停下 / syncTools 还能重试；aui 全部停下失败 toast 说明反挂机还开着
 --   v2.0.135：acore v1.3.96 修穿墙关掉 / 全部停下 / 暂停还原角色部件 CanCollide 只 pcall 不读回，写不进（抛错 / 静默失败）也清掉原值快照、断 Stepped、写「穿墙：关」并让开关显示关，部件实际一直不碰撞且没法再还原；现在逐个部件写后读回确认（读回已等于原值也算成功），写不进的保留该部件原值快照，cfg.noClip 保持 true、Stepped 不断、写关失败日志并返回 false，下次关 / 全部停下 / 关窗 / 同步还能重试；stopMove 还原失败保留快照 / 连接 / 缓存并恢复 cfg.noClip=true，恢复后重试成功才清缓存断连接；aui 全部停下走 stopMove("全部停下")，失败 toast 说明穿墙还开着；关窗 stopMove 带「窗口销毁」原因
@@ -64028,7 +64065,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.137"
+local MERGED_VERSION = "2.0.138"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
