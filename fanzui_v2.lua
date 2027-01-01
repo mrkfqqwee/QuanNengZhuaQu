@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.96  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.97  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.96，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.97，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.96 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.97 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.97（修自动破解关掉后还在后台跑完的 bug；核心 1.3.58 → 1.3.59，dcore 保持 1.0.24）
   v2.0.96（修配置同步遗漏 + 快捷键标题不跟随 + 两处文案；核心 1.3.57 → 1.3.58，dcore 保持 1.0.24）
     1) acore：lowPerf / toggleCrouch 补进 Core.runtimeFlagSnapshot() / Core.syncRuntimeState()：
        恢复默认 / 读取方案 / 文本导入改到这两项时会真的发 Settings:FireServer("Set", "LowPerformance" / "ToggleCrouch", 布尔)，
@@ -41366,6 +41367,11 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.59（合并版 v2.0.97）：修自动破解关掉后还在跑完的 bug——
+--   1) 新增 Core.setAutoHack(on)：关掉时如果正在破解（Core.hack.busy），立刻发 HackPhone Cancel、busy=false，不再等读条完成 / 发 Finish / 触发 hackDrop / hackStash
+--   2) tickHack 在 busy 分支先检查 cfg.autoHack：直接改 cfg 关掉（旧方案 / 文本导入 / 外部改配置）下一 tick 也会 Cancel 停手
+--   3) autoHack 补进 runtimeFlagSnapshot / syncRuntimeState：恢复默认 / 读取方案 / 文本导入改到它时立刻取消在途破解；aui 自动破解开关回调改走 Core.setAutoHack；一键全开（激进）也走 setter
+--   4) boot.lua OnDestroy 也调 Core.setAutoHack(false) 取消在途破解；boot 头部核心版本注释 1.3.55 对齐实际 1.3.59
 -- v1.3.58（合并版 v2.0.96）：修配置批量改动的 2 个遗漏 bug + 快捷键标题不跟随——
 --   1) 游戏设置开关 lowPerf / toggleCrouch 补进 runtimeFlagSnapshot / syncRuntimeState：恢复默认 / 读取方案 / 文本导入
 --      改到这两项时会真的发 Settings Set 把游戏里的 LowPerformance / ToggleCrouch 同步成新值（以前只改本地 cfg，UI 显示关了但游戏设置没变）
@@ -41387,7 +41393,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.58"
+Core.VERSION = "1.3.59"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42858,6 +42864,22 @@ function Core.resetHack()
 	Core.hack = { busy = false, elapsed = 0, dur = 0, model = nil, done = nil, doneAt = 0 }
 end
 
+-- v1.3.59：开关自动破解。关掉时如果正在破解，立刻发 Cancel 停手（不再让读条在后台跑完）
+function Core.setAutoHack(on)
+	on = on == true
+	local cfg = Core.cfg
+	local h = Core.hack
+	cfg.autoHack = on
+	if not on and h.busy then
+		Core.invoke("HackPhone", "Cancel")
+		h.busy = false
+		Core.log("自动破解：关（已取消正在进行的破解）")
+		return false
+	end
+	Core.log(on and "自动破解：开" or "自动破解：关")
+	return on
+end
+
 function Core.canHack(held)
 	if not held then
 		return false
@@ -42912,6 +42934,12 @@ function Core.tickHack(dt, handBlocked, handClaimed)
 	handBlocked = handBlocked == true
 	handClaimed = handClaimed == true
 	if h.busy then
+		if not Core.cfg.autoHack then
+			Core.invoke("HackPhone", "Cancel")
+			h.busy = false
+			Core.log("破解中断：自动破解已关")
+			return
+		end
 		if handBlocked then
 			Core.invoke("HackPhone", "Cancel")
 			h.busy = false
@@ -47945,6 +47973,8 @@ Core.syncRuntimeState = function(old)
 		-- v1.3.58：游戏设置开关也同步（Settings:FireServer("Set", 名字, 布尔)）
 		lowPerf = function(on) Core.setLowPerf(on) end,
 		toggleCrouch = function(on) Core.setToggleCrouch(on) end,
+		-- v1.3.59：自动破解关掉时立刻取消在途破解
+		autoHack = function(on) Core.setAutoHack(on) end,
 	}
 	for k, fn in pairs(setters) do
 		if (old[k] == true) ~= (cfg[k] == true) then
@@ -47984,7 +48014,7 @@ Core.runtimeFlagSnapshot = function()
 	for _, k in ipairs({ "quietWalk", "infSprint", "fly", "noClip", "stealthClip", "airWalk",
 		"autoSneak", "noPolice", "noWitness", "autoBreath", "autoCarDrop", "autoTruckCargo",
 		"autoPrompt", "autoStoneGlass", "rageBot", "bulletTrack", "meleeFar",
-		"lowPerf", "toggleCrouch" }) do
+		"autoHack", "lowPerf", "toggleCrouch" }) do
 		t[k] = cfg[k] == true
 	end
 	return t
@@ -48052,7 +48082,7 @@ function Core.enableAllAggressive()
 	local cfg = Core.cfg
 	Core.enableAllStable()
 	cfg.autoWeapon = true
-	cfg.autoHack = true
+	Core.setAutoHack(true)
 	cfg.autoBuy = true
 	cfg.ammoBuy = true
 	cfg.autoTools = true
@@ -55501,6 +55531,7 @@ Core.onLog = nil
 --   （整轮包 1 个 pcall，出错也把快照关掉，错误照原样往上抛）
 -- v2.0.13（合并版）：UI.sync 收尾：bind 记录不再存 getter 闭包，直接存 cfg 表 + key（开关带 bool 标记），
 --   syncPass 循环里直接查表（整轮仍 1 个 pcall），syncSlow 兜底改走共享的 bindVal
+-- v2.0.97（合并版）：自动破解开关回调改走 Core.setAutoHack（关掉立刻取消在途破解，不再后台跑完）
 -- v2.0.96（合并版）：快捷键开关标题跟随输入框 / 方案 / 恢复默认刷新（不再写死 N / H）；激进全开说明改成全武器自动攻击
 -- v2.0.95（合并版）：不值钱线滑块改 0~500 步长 5（默认 20 对齐）+ 随 acore v1.3.57 恢复默认保留总暂停
 -- v2.0.94（合并版）：界面本身不动，随 acore v1.3.56 修 4 个输入框默认值 / 恢复默认 / 预设 / 文本导入的运行态同步；窗口销毁补发潜行 / 屏息关闭
@@ -56271,7 +56302,9 @@ local function buildUI(Core, WindUI)
 	do
 		local tab = TABS.interact
 		local s1 = tab:Section({ Title = "破解手机（HackPhone）", Desc = "和 HackClient 一致：Begin 返回读条秒数 → 等 → Finish 返回是否成功" })
-		UI.tgHack = mkToggle(s1, "autoHack", "自动破解手持的 Phone", "手持 Template=Phone 且还没破解、并且买了 Hacker 升级（Shop_Hacker >= 1）时自动读条完成")
+		UI.tgHack = mkToggle(s1, "autoHack", "自动破解手持的 Phone", "手持 Template=Phone 且还没破解、并且买了 Hacker 升级（Shop_Hacker >= 1）时自动读条完成；关掉会立刻取消正在进行的破解", function(v)
+			if not syncing then Core.setAutoHack(v == true) end
+		end)
 		s1:Space()
 		s1:Paragraph({ Title = "怎么用", Desc = "手里拿着 Phone 打开这个开关就行，读条完会自动发 Finish；中途东西掉了会自动 Cancel。" })
 		tab:Space()
@@ -62594,8 +62627,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.96（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.55）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.97（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.59）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.97：acore v1.3.59 修自动破解关掉后还在后台跑完的 bug——新增 Core.setAutoHack（关掉立刻发 HackPhone Cancel）；tickHack busy 分支补 cfg.autoHack 检查；autoHack 进运行态快照 / 同步，读取方案 / 文本导入 / 恢复默认都会取消在途破解；窗口销毁也会立刻取正在进行的破解；boot 头部核心版本注释对齐；dcore 保持 v1.0.24
 --   v2.0.96：acore v1.3.58 修 lowPerf / toggleCrouch 恢复默认 / 方案 / 文本导入不发 Settings Set；aui 快捷键开关标题跟随刷新 + 激进全开说明修正；dcore 保持 v1.0.24
 --   v2.0.95：acore v1.3.57 修恢复默认两个小 bug——保留总暂停（不关暂停）；不值钱线滑块 0~500 步长 5 让默认 20 对齐；dcore 保持 v1.0.24
 --   v2.0.94：acore v1.3.56 修配置批量改动后的运行态 bug——4 个输入框补默认值（恢复默认 / 预设 / 文本导入都认）；恢复默认 / 读取方案 / 文本导入按改动前后差异同步静步 / 冲刺 / 移动 / 自动潜行 / 自动丢车里 / 自动交互等运行态；窗口销毁也补发潜行 / 屏息关闭并清掉全部开关标记；dcore 保持 v1.0.24
@@ -62670,7 +62704,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.96"
+local MERGED_VERSION = "2.0.97"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
@@ -62872,6 +62906,11 @@ local function main()
 				local wasQuiet = ACore.cfg.quietWalk == true
 				local hadSneak = ACore.cfg.autoSneak == true or ACore.cfg.noPolice == true or ACore.cfg.noWitness == true or wasQuiet
 				local hadBreath = ACore.cfg.autoBreath == true
+				-- v2.0.97：窗口销毁时若正在自动破解，立刻发 Cancel（不停手服务端会留着在途破解）
+				if type(ACore.setAutoHack) == "function" then
+					pcall(ACore.setAutoHack, false)
+				end
+				ACore.cfg.autoHack = false
 				ACore.cfg.fly = false
 				ACore.cfg.noClip = false
 				ACore.cfg.stealthClip = false
