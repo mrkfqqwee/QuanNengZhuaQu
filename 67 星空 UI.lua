@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.43
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.44
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.43"
+Config.VERSION = "1.0.44"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -3878,8 +3878,13 @@ function Pages.buildFeature(app, tab)
 	hint.TextTransparency = 0.3
 	hint.ZIndex = 4
 
-	app.preview = { page = page, hit = pv, img = img, glow = glow, progTrack = track, progFill = fill, hint = hint }
-	app:_bindPreview()
+	local preview = { tabId = tab.id, page = page, hit = pv, img = img, glow = glow, progTrack = track, progFill = fill, hint = hint }
+	tab.preview = preview
+	-- 内置功能页保持 app.preview 单例引用（旧 API / 旧测试兼容）；自定义 feature 页签各用各的 tab.preview
+	if tab.id == "features" then
+		app.preview = preview
+	end
+	app:_bindPreview(tab)
 
 	-- 特征条目
 	local y = FL.startY
@@ -3902,13 +3907,20 @@ function Pages.buildFeature(app, tab)
 	end
 	tab.cursorY = y
 
+	-- v1.0.44：条目多到压住应用按钮时，首次构建也把应用按钮顺移到条目下方（与延迟添加一致），避免重叠
+	local applyCy = FL.apply.cy
+	local applyGap = 16
+	if y + applyGap > applyCy - FL.apply.h / 2 then
+		applyCy = y + applyGap + FL.apply.h / 2
+	end
+
 	-- 应用按钮（原图「应用」艺术字）
 	tab.applyWidget = Widgets.newButton(app, page, {
 		id = "apply",
 		style = "art",
 		artKey = "apply",
 		cx = FL.apply.cx,
-		cy = FL.apply.cy,
+		cy = applyCy,
 		w = FL.apply.w,
 		h = FL.apply.h,
 		W = W,
@@ -3918,7 +3930,7 @@ function Pages.buildFeature(app, tab)
 		end,
 	})
 	tab.widgets[#tab.widgets + 1] = tab.applyWidget
-	tab.applyWidget.cy = FL.apply.cy
+	tab.applyWidget.cy = applyCy
 	tab.applyWidget.root.ZIndex = 5
 
 	-- 待应用徽标（贴在应用按钮右上角，有未提交改动时显示 "N 项待生效"）
@@ -5103,6 +5115,8 @@ function Runtime:_cancelLongPress()
 		if self._resetPreviewVisual then
 			self._resetPreviewVisual()
 		end
+		lp.preview = nil
+		lp.previewTabId = nil
 		return true
 	end
 	return false
@@ -5833,12 +5847,9 @@ function Runtime:AddTab(spec)
 		cursorY = Config.LIST_LAYOUT.top,
 		index = #self.tabs + 1,
 		widgets = {},
-		layoutStyle = (id == "features") and "feature" or "list",
+		layoutStyle = ((spec.style == "feature") or id == "features") and "feature" or "list",
 		builtinNav = builtin,
 	}
-	if id == "features" then
-		tab.layoutStyle = "feature"
-	end
 	if not builtin then
 		local extra = 0
 		for i = 1, #self.tabs do
@@ -6935,7 +6946,6 @@ end
 
 -- 待应用徽标：统计非 live 功能里 value ~= appliedValue 的项数
 function Runtime:_refreshPending(skipScan)
-	local tab = self.tabById and self.tabById["features"]
 	local perf = self.perf and self.perf.pending
 	local n
 	if skipScan then
@@ -6957,28 +6967,32 @@ function Runtime:_refreshPending(skipScan)
 			perf.scans = perf.scans + 1
 		end
 	end
-	if tab and tab.pendingBadge then
-		-- v1.0.9：拖动滑块时每个 InputChanged 都会走这里 —— 徽标显隐/文案没变就不再写属性、不再拼字符串
-		local shown = n > 0
-		if self._pendingShown ~= shown then
-			self._pendingShown = shown
-			tab.pendingBadge.Visible = shown
-			if perf then
-				perf.writes = perf.writes + 1
-			end
-		elseif perf then
-			perf.skips = perf.skips + 1
-		end
-		if shown then
-			local txt = tostring(n) .. " 项待生效"
-			if self._pendingText ~= txt then
-				self._pendingText = txt
-				tab.pendingText.Text = txt
+	-- v1.0.44：自定义 style="feature" 页签也有待应用徽标，逐个页签各自缓存显隐/文案
+	local shown = n > 0
+	local txt = shown and (tostring(n) .. " 项待生效") or nil
+	for i = 1, #self.tabs do
+		local t = self.tabs[i]
+		if t.pendingBadge then
+			-- v1.0.9：拖动滑块时每个 InputChanged 都会走这里 —— 徽标显隐/文案没变就不再写属性、不再拼字符串
+			if t._pendingShown ~= shown then
+				t._pendingShown = shown
+				t.pendingBadge.Visible = shown
 				if perf then
 					perf.writes = perf.writes + 1
 				end
 			elseif perf then
 				perf.skips = perf.skips + 1
+			end
+			if shown and t.pendingBadge.Visible then
+				if t._pendingText ~= txt then
+					t._pendingText = txt
+					t.pendingText.Text = txt
+					if perf then
+						perf.writes = perf.writes + 1
+					end
+				elseif perf then
+					perf.skips = perf.skips + 1
+				end
 			end
 		end
 	end
@@ -7104,9 +7118,14 @@ end
 -- ============================================================
 -- 预览（长按弹出 67 大图，盖住整个 UI）
 -- ============================================================
-function Runtime:_bindPreview()
+function Runtime:_bindPreview(tab)
 	local app = self
-	local pv = app.preview.hit
+	local preview = (tab and tab.preview) or app.preview
+	if not preview then
+		return
+	end
+	local previewTabId = tab and tab.id or preview.tabId
+	local pv = preview.hit
 	local PV = Config.FEATURE_LAYOUT.preview
 	local W = Config.CONTENT.W
 	local H = Config.CONTENT.H
@@ -7115,38 +7134,48 @@ function Runtime:_bindPreview()
 
 	local function applyProgress(p)
 		app.lp.progress = p
-		local prog = app.preview
-		if prog.progFill then
+		if preview.progFill then
 			pcall(function()
-				prog.progFill.Size = UDim2.fromScale(math.max(0.001, p), 1)
-				prog.progTrack.Visible = p > 0.01
-				prog.hint.TextTransparency = 0.3 + 0.55 * p
+				preview.progFill.Size = UDim2.fromScale(math.max(0.001, p), 1)
+				preview.progTrack.Visible = p > 0.01
+				preview.hint.TextTransparency = 0.3 + 0.55 * p
 			end)
 		end
 		pcall(function()
 			local k = 1 + 0.026 * p
 			pv.Size = UDim2.fromScale(baseW * k, baseH * k)
-			if prog.glow then
-				prog.glow.ImageTransparency = 0.72 - 0.34 * p
+			if preview.glow then
+				preview.glow.ImageTransparency = 0.72 - 0.34 * p
 			end
 		end)
 	end
 
 	local function resetVisual()
-		app.lp.progress = 0
+		if app.lp then
+			app.lp.progress = 0
+		end
 		pcall(function()
 			pv.Size = UDim2.fromScale(baseW, baseH)
-			if app.preview.progFill then
-				app.preview.progFill.Size = UDim2.fromScale(0.001, 1)
-				app.preview.progTrack.Visible = false
-				app.preview.hint.TextTransparency = 0.3
+			if preview.progFill then
+				preview.progFill.Size = UDim2.fromScale(0.001, 1)
+				preview.progTrack.Visible = false
+				preview.hint.TextTransparency = 0.3
 			end
-			if app.preview.glow then
-				app.preview.glow.ImageTransparency = 0.72
+			if preview.glow then
+				preview.glow.ImageTransparency = 0.72
 			end
 		end)
 	end
-	app._resetPreviewVisual = resetVisual
+	preview.resetVisual = resetVisual
+	preview.applyProgress = applyProgress
+	-- 多个 feature 页签共用同一套长按状态：复位时按 lp.preview 找到本次按住的那张预览图
+	app._resetPreviewVisual = function()
+		local lp = app.lp
+		local p = (lp and lp.preview) or app.preview
+		if p and p.resetVisual then
+			p.resetVisual()
+		end
+	end
 	-- v1.0.43：弹层关闭时清掉 longpress 的 done 标记；否则长按弹出后（手指在弹层上松开，
 	-- 预览图收不到 InputEnded）第一次短按会被 Activated 当成收尾而吞掉，要按第二次才出提示
 	app._onPopupClosed = function()
@@ -7154,7 +7183,12 @@ function Runtime:_bindPreview()
 		if lp and lp.done then
 			lp.done = false
 			lp.input = nil
-			resetVisual()
+			local p = lp.preview or app.preview
+			lp.preview = nil
+			lp.previewTabId = nil
+			if p and p.resetVisual then
+				p.resetVisual()
+			end
 		end
 	end
 
@@ -7172,6 +7206,8 @@ function Runtime:_bindPreview()
 		lp.progress = 0
 		lp.done = false
 		lp.input = input
+		lp.preview = preview
+		lp.previewTabId = previewTabId
 		local ipos = input and input.Position
 		lp.startX = ipos and ipos.X or app.pointer.screenX
 		lp.startY = ipos and ipos.Y or app.pointer.screenY
@@ -7185,10 +7221,10 @@ function Runtime:_bindPreview()
 			if app.state ~= "expanded" or app.popupOpen or app.isDestroyed then
 				lp.active = false
 				lp.input = nil
+				lp.preview = nil
+				lp.previewTabId = nil
 				app.ticker:del("longpress")
-				if app._resetPreviewVisual then
-					app._resetPreviewVisual()
-				end
+				resetVisual()
 				return
 			end
 			lp.t = lp.t + dt
@@ -7217,6 +7253,8 @@ function Runtime:_bindPreview()
 			end
 			lp.active = false
 			lp.input = nil
+			lp.preview = nil
+			lp.previewTabId = nil
 			app.ticker:del("longpress")
 			resetVisual()
 		end
@@ -7230,11 +7268,18 @@ function Runtime:_bindPreview()
 		if lp.done then
 			lp.done = false
 			lp.input = nil
-			resetVisual()
+			local donePreview = lp.preview or preview
+			lp.preview = nil
+			lp.previewTabId = nil
+			if donePreview and donePreview.resetVisual then
+				donePreview.resetVisual()
+			end
 			return
 		end
 		if app.ticker.time < lp.suppressUntil then
 			resetVisual()
+			lp.preview = nil
+			lp.previewTabId = nil
 			return
 		end
 		if app:isBlocked() then
@@ -7242,8 +7287,17 @@ function Runtime:_bindPreview()
 		end
 		-- 短按：给个反馈，提示需要长按
 		app:Notify("长按预览图 " .. tostring(LONGPRESS_SEC) .. " 秒，弹出 67 原画")
-		Widgets.burst(app, app.preview.page, PV.cx - 240, PV.cy - 120, W, H, { count = 4, size = 22, dist = 72 })
+		Widgets.burst(app, preview.page, PV.cx - 240, PV.cy - 120, W, H, { count = 4, size = 22, dist = 72 })
 	end)
+end
+
+function Runtime:_previewOriginTab()
+	-- 当前正在看 feature 布局页签就用它的预览图，否则退回内置功能页（保持旧 API 行为）
+	local cur = self.tabById and self.tabById[self.tabId]
+	if cur and cur.built and cur.layoutStyle == "feature" and cur.preview then
+		return cur
+	end
+	return self.tabById and self.tabById["features"]
 end
 
 function Runtime:OpenPreview()
@@ -7268,14 +7322,14 @@ function Runtime:ClosePreview()
 end
 
 function Runtime:previewScreenRect()
-	local tab = self.tabById["features"]
-	if not tab or not tab.built or not self.preview then
+	local tab = self:_previewOriginTab()
+	if not tab or not tab.built or tab.layoutStyle ~= "feature" or not tab.preview then
 		return nil
 	end
 	local PV = Config.FEATURE_LAYOUT.preview
 	-- v1.0.38：功能页被滚动后预览图实际位置随页面上移，计算原画弹层起止矩形要扣掉滚动偏移
 	local scroll = tab.scrollY or 0
-	local x, y = self:pageToScreen("features", PV.cx - PV.w / 2, PV.cy - PV.h / 2 - scroll)
+	local x, y = self:pageToScreen(tab.id, PV.cx - PV.w / 2, PV.cy - PV.h / 2 - scroll)
 	local s = self.s or 1
 	local w = PV.w * s
 	local h = PV.h * s
@@ -7493,6 +7547,8 @@ function Runtime:_runPanelAnim(toCollapsed)
 			app._fadeStores = nil
 			app:_resyncPanelFlow()
 		end
+		-- v1.0.44：关闭补间动效时同样执行收尾自动保存，与有动效路径保持一致
+		app:_saveIfAuto()
 		return
 	end
 
@@ -8128,7 +8184,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.43",
+	version = "1.0.44",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
