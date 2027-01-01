@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.116  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.117  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.77（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.78（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.77 和 1.0.24），
-      外层合并版号 v2.0.116，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.78 和 1.0.24），
+      外层合并版号 v2.0.117，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.77 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.78 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,13 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.116 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.117 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.117（修倒地 / 被抓 / 出局 / 眩晕时子弹追踪 / 狂暴攻击 / 近战超大范围状态卡在「运行中 / 锁定旧目标」，以及狂暴攻击被防守瞬移让路或外部接管压住时目标名 / 目标数残留；核心 1.3.77 → 1.3.78，aui 未动，dcore 保持 1.0.24）
+    1) Core.tick 在 Core.blocked() 时直接 return，后面的 tickBulletTrack / tickRageBot / tickMeleeFar 压根不会被调到，它们写好的 blocked 分支成了死代码
+    2) 现在 blocked 提前返回前开着子弹追踪 / 狂暴攻击 / 近战超大范围时也调 tickBulletTrack(0) / tickRageBot(0) / tickMeleeFar(0)，按各自的 blocked 分支清 active / wait / 镜头 / 锁定 / 目标名 / 目标数
+    3) 防守瞬移让路分支（defenseHold > 0）和外层接管同步分支（cfg.rageBot and takeover ~= "rageBot"）以前只清狂暴攻击的 active / wait，现在补清 targetName / targetCount，和它们各自 tick 内的让路分支一致
+    4) 新增 test_acore T138、test_built_helper B99 覆盖
   v2.0.116（修总暂停时狂暴攻击 / 近战超大范围状态卡住、让路时目标名和目标数残留；核心 1.3.76 → 1.3.77，aui 未动，dcore 保持 1.0.24）
     1) Core.tick 总暂停提前 return 后不再往下调用 tickRageBot / tickMeleeFar，它们里面写好的 cfg.paused 分支成了死代码，暂停时状态还停在「运行中 / 附近目标 N 个 / 目标 上次目标」
     2) 现在总暂停分支里开着 rageBot / meleeFar 时也调 tickRageBot(0) / tickMeleeFar(0)，清 active / wait / targetName / targetCount 并写「总暂停中，先关总暂停」；取消暂停下一 tick 照常重新锁定
@@ -41126,6 +41131,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.117（合并版）：修倒地 / 被抓 / 出局 / 眩晕时 Core.tick 在 blocked 提前 return 后不调子弹追踪 / 狂暴攻击 / 近战超大范围，它们的 blocked 分支又是死代码，状态卡在「运行中 / 锁定旧目标」；同时狂暴攻击被防守瞬移让路或被杀队友 / 自动搬石头压住时，Core.tick 只清 active / wait 不清目标名和目标数；现在 blocked 提前返回前也按 0 走三个 tick 清状态，防守瞬移让路和外层接管同步分支也一并清目标名 / 目标数
 -- v2.0.116（合并版）：修总暂停时狂暴攻击 / 近战超大范围的状态卡住——Core.tick 总暂停提前 return 后压根不调这两个 tick，它们里面写好的总暂停分支成了死代码；现在暂停时也调进去清 active / wait / 目标名 / 目标数并写原因，同时让路（killMate / autoStone / 狂暴 / 自动丢车里 / blocked / 倒地 / 低血 / 没根部件 / 拿错东西）各提前返回也统一清掉上次的目标名和目标数
 -- v2.0.115（合并版）：修子弹追踪中途暂停 / 让路 / 空枪 / 没瞄点时提前返回只清 active / camAim 一半，状态里还留着上一次的锁定目标、目标数和「镜头已跟头」；现在总暂停 / 让路 / 倒地 / 低血 / 没根部件 / 不是枪 / 没子弹 / 没瞄点 / 贴太近都统一清掉过期锁定和镜头状态，贴太近的 active / wait 也归零
 -- v2.0.114（合并版）：修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住——以前同一提示 4 秒冷却实际拖到 4.7 秒以上；现在冷却倒计时挪到 tickAutoPrompt 最前面每 tick 都扣，不再被让路 / 靠近 / 缓冲卡住
@@ -41505,7 +41511,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.77"
+Core.VERSION = "1.3.78"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -47047,6 +47053,16 @@ function Core.tick(dt)
 	Core.tickKillMate(dt)
 	if Core.blocked() then
 		-- 倒地 / 被抓 / 出局 / 眩晕：什么都做不了，自动循环整轮跳过
+		-- v1.3.78：直接 return 不会走到后面的子弹追踪 / 狂暴攻击 / 近战超大范围，它们里面写好的 blocked 分支是死代码；先按 0 走一遍清掉锁定 / active / wait / 目标名 / 目标数（只清本地状态，不发远程）
+		if cfg.bulletTrack then
+			Core.tickBulletTrack(0)
+		end
+		if cfg.rageBot then
+			Core.tickRageBot(0)
+		end
+		if cfg.meleeFar then
+			Core.tickMeleeFar(0)
+		end
 		return
 	end
 
@@ -47063,6 +47079,9 @@ function Core.tick(dt)
 		if takeover == "rageBot" then
 			Core._rage.active = false
 			Core._rage.wait = 0
+			-- v1.3.78：防守瞬移让路时 tickRageBot 不调，以前只清 active / wait，状态里还留上次的目标名和目标数
+			Core._rage.targetName = ""
+			Core._rage.targetCount = 0
 			Core._rage.lastWhy = holdTxt
 		elseif takeover == "autoStoneGlass" then
 			Core._autoStone.lastWhy = holdTxt
@@ -47099,6 +47118,9 @@ function Core.tick(dt)
 	if cfg.rageBot and takeover ~= "rageBot" then
 		Core._rage.active = false
 		Core._rage.wait = 0
+		-- v1.3.78：被更高优先级接管压住时 tickRageBot 不调，这里也补清目标名和目标数
+		Core._rage.targetName = ""
+		Core._rage.targetCount = 0
 		if takeover == "killMate" then
 			Core._rage.lastWhy = "一键打死队友进行中，狂暴攻击先让路"
 		elseif takeover == "autoStoneGlass" then
@@ -63068,8 +63090,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.116（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.77）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.117（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.78）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.117：acore v1.3.78 修倒地 / 被抓 / 出局 / 眩晕时 Core.tick 在 blocked 提前 return 后不调子弹追踪 / 狂暴攻击 / 近战超大范围，它们的 blocked 分支成死代码，状态卡在「运行中 / 锁定旧目标」；现在 blocked 提前返回前也按 0 走三个 tick 清状态，同时狂暴攻击被防守瞬移让路或被杀队友 / 自动搬石头压住时 Core.tick 外层同步分支补清目标名和目标数；aui 未动；dcore 保持 v1.0.24
 --   v2.0.116：acore v1.3.77 修总暂停时狂暴攻击 / 近战超大范围状态卡住——Core.tick 总暂停提前 return 后压根不调这两个 tick，它们里面写好的总暂停分支成了死代码；现在暂停时也调进去清 active / wait / 目标名 / 目标数并写原因，同时让路 / 倒地 / 低血 / 没根部件 / 拿错东西等提前返回也统一清掉上次的目标名和目标数；aui 未动；dcore 保持 v1.0.24
 --   v2.0.115：acore v1.3.76 修子弹追踪中途暂停 / 让路 / 空枪 / 没瞄点时提前返回只清 active / camAim 一半，状态里还留着上一次的锁定目标、目标数和「镜头已跟头」；现在总暂停 / 让路 / 倒地 / 低血 / 没根部件 / 不是枪 / 没子弹 / 没瞄点 / 贴太近都统一清掉过期锁定和镜头状态，贴太近的 active / wait 也归零；aui 未动；dcore 保持 v1.0.24
 --   v2.0.114：acore v1.3.75 修自动交互提示冷却在让路 / 靠近 / 触发后 0.6 秒缓冲的提前返回里被冻住（同一提示 4 秒冷却实际拖到 4.7 秒以上）；现在冷却倒计时挪到 tickAutoPrompt 最前面每 tick 都扣；aui 未动；dcore 保持 v1.0.24
@@ -63164,7 +63187,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.116"
+local MERGED_VERSION = "2.0.117"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
