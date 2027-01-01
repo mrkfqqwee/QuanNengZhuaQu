@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.97  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.98  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.55（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.55 和 1.0.24），
-      外层合并版号 v2.0.97，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.98，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.97 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.98 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.98（修自动交互按住的提示停用后不松手；核心 1.3.59 → 1.3.60，dcore 保持 1.0.24）
   v2.0.97（修自动破解关掉后还在后台跑完的 bug；核心 1.3.58 → 1.3.59，dcore 保持 1.0.24）
   v2.0.96（修配置同步遗漏 + 快捷键标题不跟随 + 两处文案；核心 1.3.57 → 1.3.58，dcore 保持 1.0.24）
     1) acore：lowPerf / toggleCrouch 补进 Core.runtimeFlagSnapshot() / Core.syncRuntimeState()：
@@ -41367,6 +41368,11 @@ do
 --      拿着工具仍然只提示不是武器；非武器时 active=false（不再显示运行中）
 --   3) 一键打死队友拿着普通赃物不再立刻停手：tickKillMate 用 st.cool 0.5 秒一次自己清手，清完接着按原步骤打；拿着工具照旧不是武器停手
 --   4) clearHands 不可入库放下时补记 stats.dropSent（和 dropLowValue / 自动搬石头清手计数一致）；relationText 接管中手部位行尾标「（主接管位会自己清非武器赃物腾手）」；不新增开关 / 滑块 / 段落
+-- v1.3.60（合并版 v2.0.98）：修自动交互松手清理漏洞——
+--   1) 新增 Core.releasePromptHold(reason)：如果 Core._promptHold 还有按住中的 ProximityPrompt，立刻清计时并调 InputHoldEnd，写日志「自动交互：按住结束，已松开…」
+--   2) Core.stopAutoPrompt(reason) 先调 releasePromptHold：关自动交互 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁时把按住的 Prompt 松开
+--      （以前 stopAutoPrompt 只清 AP 状态，松手靠 tickPromptHold；窗口销毁后助手 tick 停了，提示会一直卡在 InputHoldBegin 不会 End）
+--   3) 新增 test_acore T120 与 test_built_helper B81（B80 补窗口销毁松提示）覆盖；dcore 保持 v1.0.24
 -- v1.3.59（合并版 v2.0.97）：修自动破解关掉后还在跑完的 bug——
 --   1) 新增 Core.setAutoHack(on)：关掉时如果正在破解（Core.hack.busy），立刻发 HackPhone Cancel、busy=false，不再等读条完成 / 发 Finish / 触发 hackDrop / hackStash
 --   2) tickHack 在 busy 分支先检查 cfg.autoHack：直接改 cfg 关掉（旧方案 / 文本导入 / 外部改配置）下一 tick 也会 Cancel 停手
@@ -41393,7 +41399,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.59"
+Core.VERSION = "1.3.60"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44969,6 +44975,23 @@ function Core.tickPromptHold(dt)
 	end
 end
 
+-- v1.3.60：立刻松开还在按住中的 ProximityPrompt（关自动交互 / 全部停下 / 恢复默认 / 文本导入 / 窗口销毁共用）
+function Core.releasePromptHold(reason)
+	local p = Core._promptHold
+	if not p then
+		return false
+	end
+	Core._promptHold = nil
+	local T = Core.timers()
+	T.promptHoldLeft = 0
+	local label = Core.promptLabel(p)
+	pcall(function()
+		p:InputHoldEnd()
+	end)
+	Core.log("自动交互：按住结束，已松开「" .. label .. "」" .. (reason and ("（" .. tostring(reason) .. "）") or ""))
+	return true
+end
+
 function Core.tickAutoPrompt(dt)
 	dt = tonumber(dt) or 0.1
 	local cfg = Core.cfg
@@ -45072,6 +45095,8 @@ function Core.tickAutoPrompt(dt)
 end
 
 function Core.stopAutoPrompt(reason)
+	-- v1.3.60：停自动交互时把还在按住中的提示立刻松开，不再等 tickPromptHold（窗口销毁后 tick 停掉不会 End）
+	Core.releasePromptHold(reason)
 	local AP = Core._autoPrompt
 	AP.phase = "idle"
 	AP.prompt = nil
@@ -62627,8 +62652,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.97（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.59）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.98（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.60）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.98：acore v1.3.60 修自动交互按住的提示在关开关 / 全部停下 / 恢复默认 / 读方案 / 文本导入 / 窗口销毁后不松手的问题——新增 Core.releasePromptHold，stopAutoPrompt 先立刻发 InputHoldEnd；dcore 保持 v1.0.24
 --   v2.0.97：acore v1.3.59 修自动破解关掉后还在后台跑完的 bug——新增 Core.setAutoHack（关掉立刻发 HackPhone Cancel）；tickHack busy 分支补 cfg.autoHack 检查；autoHack 进运行态快照 / 同步，读取方案 / 文本导入 / 恢复默认都会取消在途破解；窗口销毁也会立刻取正在进行的破解；boot 头部核心版本注释对齐；dcore 保持 v1.0.24
 --   v2.0.96：acore v1.3.58 修 lowPerf / toggleCrouch 恢复默认 / 方案 / 文本导入不发 Settings Set；aui 快捷键开关标题跟随刷新 + 激进全开说明修正；dcore 保持 v1.0.24
 --   v2.0.95：acore v1.3.57 修恢复默认两个小 bug——保留总暂停（不关暂停）；不值钱线滑块 0~500 步长 5 让默认 20 对齐；dcore 保持 v1.0.24
@@ -62704,7 +62730,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.97"
+local MERGED_VERSION = "2.0.98"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
