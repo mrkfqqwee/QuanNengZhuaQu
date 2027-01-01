@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.139  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.140  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.100（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.101（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.100 和 1.0.24），
-      外层合并版号 v2.0.139，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.101 和 1.0.24），
+      外层合并版号 v2.0.140，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.100 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.101 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.139 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.140 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.140（修 FPS 显示关掉时先把 F.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也销毁界面、把 cfg.showFps 置 false 并返回 true，旧 RenderStepped 连接还活着、再开又接第二条连接；现在先用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），失败保留 conn / gui / label、cfg.showFps 保持 true、写「FPS 显示：关失败（RenderStepped 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；_fpsFrame 在 cfg.showFps 不是 true 时直接 return；aui 全部停下失败 toast 把 FPS 显示算进没关掉还开着；核心 1.3.100 → 1.3.101，dcore 保持 1.0.24）
   v2.0.139（修玩家进出提示关掉时两条 PlayerAdded / PlayerRemoving 连接只 pcall Disconnect 后立刻清引用、把 cfg.playerNotify 置 false 并返回 true，Disconnect 抛错 / 静默不断开时旧连接还活着继续写日志 / 弹 toast / 涨计数，再开又接两条重复提示；现在新增 Core._connDisconnect(c) 断开后用 Connected 读回确认（没字段判 Disconnect 是否抛错），失败保留两条引用、cfg.playerNotify 保持 true、写「玩家进出提示：关失败（PlayerAdded / PlayerRemoving 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；playerNotice 在 cfg.playerNotify 不是 true 时直接 return；半连接残留重开和 PlayerRemoving 失败回滚也走确认，断不开就留着下次清；aui 全部停下失败 toast 把玩家进出提示算进没关掉还开着；核心 1.3.99 → 1.3.100，dcore 保持 1.0.24）
   v2.0.138（修秒开交互关掉时先清 T.quickConn 再 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默没断开也把 cfg.quickPrompt 置 false、清连接引用、继续还原提示 HoldDuration 并返回 true，旧 PromptButtonHoldBegan 连接还活着继续把新提示归 0、再开又接第二条连接；现在断开前保留引用，Disconnect 后用 Connected 布尔字段读回（无字段就判是否抛错），失败保留 quickConn / cfg.quickPrompt=true / 提示原值快照，写「秒开交互：关失败（PromptButtonHoldBegan 连接断不开）」返回 false，下次关 / 全部停下 / syncTools 能重试；quickPromptFire 在 cfg.quickPrompt 不是 true 时直接 return 不改提示不记命中；aui 全部停下失败 toast 把秒开交互算进没关掉还开着；mock_roblox 的 Disconnect 同步把 Connected 置 false；核心 1.3.98 → 1.3.99，dcore 保持 1.0.24）
   v2.0.137（修自动交互按住提示松开失败：tickPromptHold 到点 / releasePromptHold 手动关 / firePrompt 新提示接管 / HoldDuration=0 立刻 End 只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写已松开并返回 true，旧提示还按着却丢引用没法重试；现在 End 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」返回 false；tickPromptHold 每 tick 重试且连续失败只记一条日志，releasePromptHold 失败返回 false，stopAutoPrompt 失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败不接管新提示，0 秒提示 End 失败也留快照等重试；核心 1.3.97 → 1.3.98，dcore 保持 1.0.24）
@@ -41159,6 +41160,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.140（合并版）：修 FPS 显示关掉时先把 F.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也销毁界面、把 cfg.showFps 置 false 并返回 true，旧 RenderStepped 连接还活着、再开又接第二条连接；现在先用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），失败保留 conn / gui / label、cfg.showFps 保持 true、写「FPS 显示：关失败（RenderStepped 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；_fpsFrame 在 cfg.showFps 不是 true 时直接 return；aui 全部停下失败 toast 把 FPS 显示算进没关掉还开着
 -- v2.0.139（合并版）：修玩家进出提示关掉时两条 PlayerAdded / PlayerRemoving 连接只 pcall Disconnect 后立刻清引用、把 cfg.playerNotify 置 false 并返回 true，Disconnect 抛错 / 静默不断开时旧连接还活着继续写日志 / 弹 toast / 涨计数，再开又接两条重复提示；现在新增 Core._connDisconnect(c) 断开后用 Connected 读回确认（没字段判 Disconnect 是否抛错），失败保留两条引用、cfg.playerNotify 保持 true、写「玩家进出提示：关失败（PlayerAdded / PlayerRemoving 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；playerNotice 在 cfg.playerNotify 不是 true 时直接 return；半连接残留重开和 PlayerRemoving 失败回滚也走确认，断不开就留着下次清；aui 全部停下失败 toast 把玩家进出提示算进没关掉还开着
 -- v2.0.138（合并版）：修秒开交互关掉时先清 T.quickConn 再 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默没断开也把 cfg.quickPrompt 置 false、清连接引用、继续还原提示 HoldDuration 并返回 true，旧 PromptButtonHoldBegan 连接还活着继续把新提示归 0、再开又接第二条连接；现在断开前保留引用，Disconnect 后用 Connected 布尔字段读回（无字段就判是否抛错），失败保留 quickConn / cfg.quickPrompt=true / 提示原值快照，写「秒开交互：关失败（PromptButtonHoldBegan 连接断不开）」返回 false，下次关 / 全部停下 / syncTools 能重试；quickPromptFire 在 cfg.quickPrompt 不是 true 时直接 return 不改提示不记命中；aui 全部停下失败 toast 把秒开交互算进没关掉还开着；mock_roblox 的 Disconnect 同步把 Connected 置 false
 -- v2.0.137（合并版）：修自动交互按住提示松开失败（tickPromptHold 到点 / releasePromptHold 手动关 / 新提示接管 / 0 秒提示立刻 End）只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写「已松开」并返回 true，旧提示还按着却丢了引用没法重试；现在 InputHoldEnd 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」并返回 false；tickPromptHold 每 tick 重试（连续失败只记一条日志，恢复后写已松开），releasePromptHold 失败返回 false，stopAutoPrompt 松开失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败就不接管新提示，0 秒提示 End 失败也留快照等重试
@@ -41562,7 +41564,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.100"
+Core.VERSION = "1.3.101"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -56022,6 +56024,10 @@ end
 
 -- FPS 显示：CoreGui 小字 + RenderStepped 每 0.5 秒算一次
 function Core._fpsFrame(dt)
+	-- v1.3.101：开关不是 true 时旧 RenderStepped 连接回调不再计时 / 改 FPS 文字
+	if Core.cfg.showFps ~= true then
+		return
+	end
 	local F = Core.TOOLS.fps
 	if not F or not F.label then
 		return
@@ -56118,12 +56124,19 @@ function Core.setShowFps(on)
 		toolsMsg("FPS 显示：开")
 		return true
 	end
-	cfg.showFps = false
+	-- v1.3.101：先确认 RenderStepped 连接断开（Connected 读回，没字段判 Disconnect 是否抛错）再清引用 / 销毁界面；
+	-- 断不开就保留 conn / gui / label、cfg.showFps 保持 true、写关失败日志并返回 false，下次关 / 全部停下 / syncTools 还能重试；
+	-- 以前先清 F.conn 再 pcall Disconnect，抛错 / 静默没断开也销毁界面并把 cfg 置 false，旧连接还活着、再开又接第二条连接
 	if F.conn then
 		local c = F.conn
+		if not Core._connDisconnect(c) then
+			cfg.showFps = true
+			toolsMsg("FPS 显示：关失败（RenderStepped 连接断不开）")
+			return false
+		end
 		F.conn = nil
-		pcall(function() c:Disconnect() end)
 	end
+	cfg.showFps = false
 	if F.label then
 		local lb = F.label
 		F.label = nil
@@ -57463,6 +57476,9 @@ local function buildUI(Core, WindUI)
 			end
 			if cfg.playerNotify == true then
 				leftParts[#leftParts + 1] = "玩家进出提示"
+			end
+			if cfg.showFps == true then
+				leftParts[#leftParts + 1] = "FPS 显示"
 			end
 			if #leftParts > 0 then
 				toast("全部停下", "其余已关；" .. table.concat(leftParts, "、") .. " 没关掉还开着（看日志）", "solar:siren-bold", 4)
@@ -63989,8 +64005,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.139（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.100）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.140（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.101）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.140：acore v1.3.101 修 FPS 显示关掉时先把 F.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也销毁界面、把 cfg.showFps 置 false 并返回 true，旧 RenderStepped 连接还活着、再开又接第二条连接；现在先用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），失败保留 conn / gui / label、cfg.showFps 保持 true、写「FPS 显示：关失败（RenderStepped 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；_fpsFrame 在 cfg.showFps 不是 true 时直接 return；aui 全部停下失败 toast 把 FPS 显示算进没关掉还开着；dcore 保持 v1.0.24
 --   v2.0.139：acore v1.3.100 修玩家进出提示关掉时两条 PlayerAdded / PlayerRemoving 连接只 pcall Disconnect 后立刻清引用、把 cfg.playerNotify 置 false 并返回 true，Disconnect 抛错 / 静默不断开时旧连接还活着继续写日志 / 弹 toast / 涨计数，再开又接两条重复提示；现在新增 Core._connDisconnect(c) 断开后用 Connected 读回确认（没字段判 Disconnect 是否抛错），失败保留两条引用、cfg.playerNotify 保持 true、写「玩家进出提示：关失败（PlayerAdded / PlayerRemoving 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；playerNotice 在 cfg.playerNotify 不是 true 时直接 return；半连接残留重开和 PlayerRemoving 失败回滚也走确认，断不开就留着下次清；aui 全部停下失败 toast 把玩家进出提示算进没关掉还开着；dcore 保持 v1.0.24
 --   v2.0.138：acore v1.3.99 修秒开交互关掉时先清 T.quickConn 再 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默没断开也把 cfg.quickPrompt 置 false、清连接引用、继续还原提示 HoldDuration 并返回 true，旧 PromptButtonHoldBegan 连接还活着继续把新提示归 0、再开又接第二条连接；现在断开前保留引用，Disconnect 后用 Connected 布尔字段读回（无字段就判是否抛错），失败保留 quickConn / cfg.quickPrompt=true / 提示原值快照，写「秒开交互：关失败（PromptButtonHoldBegan 连接断不开）」返回 false，下次关 / 全部停下 / syncTools 能重试；quickPromptFire 在 cfg.quickPrompt 不是 true 时直接 return 不改提示不记命中；aui 全部停下失败 toast 把秒开交互算进没关掉还开着；mock_roblox 的 Disconnect 同步把 Connected 置 false；dcore 保持 v1.0.24
 --   v2.0.137：acore v1.3.98 修自动交互按住提示松开失败（tickPromptHold 到点 / releasePromptHold 手动关 / 新提示接管 / 0 秒提示立刻 End）只 pcall InputHoldEnd 不检查，报错也先清 _promptHold、计时归 0、写「已松开」并返回 true，旧提示还按着却丢了引用没法重试；现在 InputHoldEnd 报错保留 _promptHold、计时归 0、写「自动交互：松开失败（InputHoldEnd 报错，「…」还按着）」并返回 false；tickPromptHold 每 tick 重试（连续失败只记一条日志，恢复后写已松开），releasePromptHold 失败返回 false，stopAutoPrompt 松开失败也返回 false（AP 状态照清），firePrompt 旧提示松开失败就不接管新提示，0 秒提示 End 失败也留快照等重试；dcore 保持 v1.0.24
@@ -64108,7 +64125,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.139"
+local MERGED_VERSION = "2.0.140"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
