@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.124  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.125  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.85（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.86（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.85 和 1.0.24），
-      外层合并版号 v2.0.124，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.86 和 1.0.24），
+      外层合并版号 v2.0.125，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.85 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.86 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.124 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.125 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.125（修超远镜头写 CameraMaxZoomDistance 后不读回：静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true，关掉还原写不进也写已还原并丢快照；现在开关都写后读回，开失败回 cfg=false 并尽量还原原值、确认回到原值才清 zoomSaved，关还原失败保留 zoomSaved 等下次重试；核心 1.3.85 → 1.3.86，aui 未动，dcore 保持 1.0.24）
   v2.0.124（修秒开交互 / FPS 显示 Connect 静默返回 nil 时仍设 cfg 开 / 写开日志 / 返回 true：ok 且 conn 才算接上，接不上回 cfg=false、FPS 销毁界面清字段、写连接失败日志并返回 false；核心 1.3.84 → 1.3.85，aui 未动，dcore 保持 1.0.24）
   v2.0.123（修全亮夜视五个 Lighting 属性写不进时仍设 cfg 开 / 写开日志 / 返回 true：逐个写后读回确认，任一失败就还原原值、清快照、cfg=false、写「开失败」日志并返回 false；核心 1.3.83 → 1.3.84，aui 未动，dcore 保持 1.0.24）
   v2.0.122（修无限冲刺条在本机 EnergyUntil 写不进时仍设 cfg 开 / 记补写次数 / 缓存写 4000000000 / 界面显示开：写后读回确认，失败不记次数不写假缓存，手动开恢复关闭并写「开失败」日志，tick 补写失败不累计次数；核心 1.3.82 → 1.3.83，aui 未动，dcore 保持 1.0.24）
@@ -41144,6 +41145,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.125（合并版）：修超远镜头写本机 CameraMaxZoomDistance 后不读回、关掉还原也不读回，属性静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true 或仍写已还原；现在开和关都写入后读回确认，开失败回 cfg=false 并尽量还原原值（确认回到原值才清 zoomSaved）、写开失败日志返回 false，关还原失败保留 zoomSaved 等下次重试、写关失败日志返回 false
 -- v2.0.124（合并版）：修秒开交互 / FPS 显示连接事件时只判 pcall 是否报错、不判 Connect 有没有真的返回连接对象，Connect 静默返回 nil 也设 cfg 开、写开日志、返回 true（FPS 还会留下建好的界面但没有每帧回调）；现在 ok 且 conn 才算接上，接不上回 cfg=false / 清界面 / 写连接失败日志并返回 false
 -- v2.0.123（合并版）：修全亮夜视五个 Lighting 属性写入用 pcall 但完全不看结果，写不进也设 cfg.nightVision=true、日志写「开（全亮 + 去雾 + 无阴影）」并返回 true；现在逐个写后读回确认，任一失败就还原原值、清快照、cfg=false、写「开失败（Lighting 属性写不进）」并返回 false
 -- v2.0.122（合并版）：修无限冲刺条在本机 EnergyUntil 写不进（SetAttribute 报错 / 静默失败 / 写完读回来不是 4000000000）时仍设 cfg.infSprint=true、记补写次数、把缓存写成 4000000000、界面显示开；现在写后读回确认，失败不记次数不写假缓存，手动开直接恢复关闭并写「开失败」日志
@@ -41531,7 +41533,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.85"
+Core.VERSION = "1.3.86"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -55375,6 +55377,8 @@ function Core.setNightVision(on)
 end
 
 -- 超远镜头：只改本机 CameraMaxZoomDistance
+-- v1.3.86：写入后读回确认，写不进 / 被夹成别的值时不设 cfg、不清快照乱丢原值、写开失败日志并返回 false；
+--          关掉还原后同样读回确认，还原失败保留 zoomSaved 等下次再试并返回 false
 function Core.setFarZoom(on)
 	local cfg = Core.cfg
 	local T = Core.TOOLS
@@ -55395,22 +55399,39 @@ function Core.setFarZoom(on)
 			local ok, v = pcall(function() return lp.CameraMaxZoomDistance end)
 			T.zoomSaved = (ok and tonumber(v)) or 128
 		end
-		cfg.farZoom = true
-		local ok = pcall(function() lp.CameraMaxZoomDistance = 2000 end)
-		if not ok then
+		local orig = T.zoomSaved
+		local okW = pcall(function() lp.CameraMaxZoomDistance = 2000 end)
+		local okR, after = pcall(function() return lp.CameraMaxZoomDistance end)
+		if not (okW and okR and tonumber(after) == 2000) then
+			-- 写一半 / 被夹成别的值：尽量把原缩放写回去；确认回到原值才清快照，否则留着让关 / 校准再试
+			local restored = okR and tonumber(after) == tonumber(orig)
+			if not restored then
+				local okB = pcall(function() lp.CameraMaxZoomDistance = orig end)
+				local okA, now = pcall(function() return lp.CameraMaxZoomDistance end)
+				restored = okB and okA and tonumber(now) == tonumber(orig)
+			end
+			if restored then
+				T.zoomSaved = nil
+			end
 			cfg.farZoom = false
-			T.zoomSaved = nil
-			toolsMsg("超远镜头：写 CameraMaxZoomDistance 失败")
+			toolsMsg("超远镜头：开失败（CameraMaxZoomDistance 写不进）")
 			return false
 		end
+		cfg.farZoom = true
 		toolsMsg("超远镜头：开（最大缩放 2000）")
 		return true
 	end
 	cfg.farZoom = false
 	if T.zoomSaved ~= nil then
 		local v = T.zoomSaved
+		local okW = pcall(function() lp.CameraMaxZoomDistance = v end)
+		local okR, after = pcall(function() return lp.CameraMaxZoomDistance end)
+		if not (okW and okR and tonumber(after) == tonumber(v)) then
+			-- 还原写不进：原值留着，下次关 / syncTools / stopTools 还能再试，不假装已还原
+			toolsMsg("超远镜头：关失败（还原 " .. tostring(v) .. " 写不进，原值先留着）")
+			return false
+		end
 		T.zoomSaved = nil
-		pcall(function() lp.CameraMaxZoomDistance = v end)
 		toolsMsg("超远镜头：关（已还原 " .. tostring(v) .. "）")
 	end
 	return true
@@ -63286,8 +63307,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.124（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.85）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.125（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.86）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.125：acore v1.3.86 修超远镜头写 CameraMaxZoomDistance 后不读回，属性静默写不进 / 被夹成别的值时仍设 cfg 开、写开日志、返回 true，关掉还原写不进也仍写已还原并丢快照；现在开和关都写后读回，开失败回 cfg=false 并尽量还原原值（确认回到原值才清 zoomSaved）、写开失败日志返回 false，关还原失败保留 zoomSaved 等下次重试、写关失败日志返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.124：acore v1.3.85 修秒开交互 / FPS 显示连接事件时只判 pcall 是否报错、不判 Connect 有没有真的返回连接对象，Connect 静默返回 nil 也设 cfg 开、写开日志、返回 true（FPS 还会留下建好的界面但没有每帧回调）；现在 ok 且 conn 才算接上，接不上回 cfg=false、FPS 销毁界面清字段、写连接失败日志并返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.123：acore v1.3.84 修全亮夜视五个 Lighting 属性（Ambient / OutdoorAmbient / Brightness / FogEnd / GlobalShadows）写入全用 pcall 吞掉错误、不看有没有生效，写不进也设 cfg.nightVision=true、写「开（全亮 + 去雾 + 无阴影）」日志并返回 true；现在逐个写后读回确认，任一写失败 / 读回不对就还原原值、清 T.lightingSaved、cfg.nightVision=false、写「开失败（Lighting 属性写不进）」并返回 false；aui 未动；dcore 保持 v1.0.24
 --   v2.0.122：acore v1.3.83 修无限冲刺条在本机 EnergyUntil 写不进时（SetAttribute 报错 / 静默失败 / 写完读回来不是假值）仍设 cfg 开、补写次数 +1、缓存写成 4000000000、界面显示开还打日志「开」；现在写完读回确认，失败不记次数不写假缓存并保留当前真实值，手动开直接恢复关闭并写「开失败（本机 EnergyUntil 写不进）」，tick 补写失败也不再累计次数；aui 未动；dcore 保持 v1.0.24
@@ -63390,7 +63412,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.124"
+local MERGED_VERSION = "2.0.125"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
