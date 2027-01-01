@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.102  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.103  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.63（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.64（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.63 和 1.0.24），
-      外层合并版号 v2.0.102，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.64 和 1.0.24），
+      外层合并版号 v2.0.103，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.63 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.64 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,8 +30,13 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.102 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.103 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.103（修自动交互 / 自动装车卖货在主接管位或防守瞬移让路窗口内还继续传送 / 触发；核心 1.3.63 → 1.3.64，dcore 保持 1.0.24）
+    1) Core.tickAutoPrompt：主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击 / 自动丢进车里）开着或防守瞬移让路窗口内暂停，不扫描 / 不传送 / 不触发，AP.phase 保留
+    2) Core.tickTruckCargo：防守瞬移让路窗口 / 更高优先级主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击）期间暂停，阶段与 pending 保留；takeover=autoCarDrop 不算让路（自动丢进车里本来就给装车卖货让路，避免互等）
+    3) Core.relationText：防守瞬移让路窗口内追加「（自动装车卖货 / 自动交互也暂停）」
+    4) 新增 test_acore T124、test_built_helper B85 覆盖
   v2.0.102（修关静步不减速把别的潜行保持功能的客户端潜行一起按掉；核心 1.3.62 → 1.3.63，dcore 保持 1.0.24）
     1) Core.setQuietWalk(false)：还有自动潜行 / 不惊动警察 / 不被房客发现保持潜行时，不再按 SprintClient 的 Toggle 把客户端潜行切回不潜行；客户端碰巧不在潜行会 quietPushClient 按回去；只有最后一个潜行保持功能退出才切回不潜行并发 Sneak(false)
     2) quietClientTxt 在还有别的保持时写「关（别的功能保持潜行）」
@@ -41068,6 +41073,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.103（合并版）：功能关系补漏——自动交互 / 自动装车卖货遇到主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击 / 自动丢进车里）或防守瞬移让路窗口时暂停（不传送 / 不触发 / 不推进阶段），让路结束从原阶段继续；自动装车卖货不因自动丢进车里开关卡住；relationText 让路窗口注明
 -- v1.1.0：在 v1.0.0 基础上新增 100 种功能（信息读数 / 自动+ / 抢劫商店 / 快捷 / 提醒）
 -- v1.2.0：再新增 100 种功能（统计 / 挂机 / 搜索 / 预设 / 杂项）
 -- v1.3.0（合并版 v2.0.35）：把剩下能接的远程全接上（AimPitch / AxeHit / Blowtorch / TaserFire / RemoteHack / Travel /
@@ -41433,7 +41439,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.63"
+Core.VERSION = "1.3.64"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44472,6 +44478,20 @@ function Core.tickTruckCargo(dt)
 	if not (Core.TRUCK_TRAVEL.hooked and Core.TRUCK_TRAVEL.conn) then
 		Core._ensureTravelHook()
 	end
+	-- v1.3.64：防守瞬移让路 / 更高优先级主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击）期间暂停，阶段 / 排队保留
+	local holdLeft = Core.defenseHoldLeft and Core.defenseHoldLeft() or 0
+	if holdLeft > 0 then
+		st.lastWhy = string.format("防守瞬移让路中（还剩 %.1f 秒），自动装车卖货先让路", holdLeft)
+		return
+	end
+	local takeover = Core.takeoverMode and Core.takeoverMode() or ""
+	if takeover == "autoCarDrop" then
+		takeover = "" -- 自动丢进车里优先级更低：它开着时自动装车卖货照旧，否则两边互等
+	end
+	if takeover ~= "" then
+		st.lastWhy = (Core.FEATURE_LABELS[takeover] or takeover) .. "接管中，自动装车卖货先让路"
+		return
+	end
 	if st.cool > 0 then
 		st.cool = st.cool - dt
 		if st.cool < 1e-6 then
@@ -45046,6 +45066,17 @@ function Core.tickAutoPrompt(dt)
 	-- v1.3.61：按住中的提示没松手前不再扫描 / 靠近 / 触发下一个，等 tickPromptHold 到点松开再继续
 	if Core._promptHold then
 		AP.lastWhy = "提示按住中，等松开再继续"
+		return
+	end
+	-- v1.3.64：主接管位 / 防守瞬移让路窗口内暂停，不扫描 / 不传送 / 不触发，阶段保留
+	local holdLeft = Core.defenseHoldLeft and Core.defenseHoldLeft() or 0
+	if holdLeft > 0 then
+		AP.lastWhy = string.format("防守瞬移让路中（还剩 %.1f 秒），自动交互先让路", holdLeft)
+		return
+	end
+	local takeover = Core.takeoverMode and Core.takeoverMode() or ""
+	if takeover ~= "" then
+		AP.lastWhy = (Core.FEATURE_LABELS[takeover] or takeover) .. "接管中，自动交互先让路"
 		return
 	end
 	if next(AP.cd) ~= nil then
@@ -46664,6 +46695,7 @@ function Core.relationText()
 	lines[#lines + 1] = "主接管位（互斥）：" .. (takeover ~= "" and (lab[takeover] or takeover) or "无")
 		.. (holdLeft > 0 and string.format("（防守瞬移让路中，还剩 %.1f 秒）", holdLeft) or "")
 		.. (takeover ~= "" and cfg.autoSwipe and "（自动刷卡暂停）" or "")
+		.. (holdLeft > 0 and "（自动装车卖货 / 自动交互也暂停）" or "")
 	local cTxt
 	if exec ~= "" then
 		cTxt = lab[exec] or exec
@@ -62746,8 +62778,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.102（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.63）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.103（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.64）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.103：acore v1.3.64 修自动交互 / 自动装车卖货在主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击 / 自动丢进车里）或防守瞬移让路窗口内还继续传送 / 触发、把玩家拉回危险点 / 打断接管的问题——两类都暂停并保留阶段，让路结束继续；自动装车卖货不因自动丢进车里开关卡住（自动丢进车里本来就给它让路）；relationText 让路窗口注明；dcore 保持 v1.0.24
 --   v2.0.102：acore v1.3.63 修关静步不减速把别的潜行保持功能（自动潜行 / 不惊动警察 / 不被房客发现）的客户端潜行一起按掉——还有别的保持时不按 SprintClient Toggle、客户端掉潜行就按回去，只有最后一个退出才切回不潜行并发 Sneak(false)，批量同步不再重复补发 Sneak(true)；dcore 保持 v1.0.24
 --   v2.0.101：acore v1.3.62 修工具类开关失败状态 bug——反挂机先连自己的 Idled 再禁旧回调（接不上回滚 cfg=false）；玩家进出提示两条连接都成功才算开（半条失败断开前一条）；自动屏息 Breathing 发不出去时 cfg 回 false；超远镜头本机玩家不在时关掉也清 zoomSaved；dcore 保持 v1.0.24
 --   v2.0.100：acore v1.3.61 修自动交互按住中的提示被新提示覆盖后旧提示不松手的 bug——firePrompt 先松开旧提示再按住新提示，tickAutoPrompt 按住中不扫描 / 不靠近 / 不触发下一个，等松开再继续；dcore 保持 v1.0.24
@@ -62828,7 +62861,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.102"
+local MERGED_VERSION = "2.0.103"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
