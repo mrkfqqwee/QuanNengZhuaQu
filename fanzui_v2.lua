@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.183  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.184  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.140（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.141（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.140 和 1.0.24），
-      外层合并版号 v2.0.183，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.141 和 1.0.24），
+      外层合并版号 v2.0.184，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.183 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.184 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字：Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24）
   v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24)
   v2.0.182（acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮：findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24）
   v2.0.181（acore v1.3.138 修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错打断 Core.tick（两段都在总暂停判断前，一报错整轮自动拾取 / 战斗 / 破解全停）：tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常；核心 1.3.137 → 1.3.138，aui / dcore 不动，dcore v1.0.24）
@@ -41197,6 +41198,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.184（合并版）：修 Humanoid 属性直接读报错（上一轮清完 GetAttribute，剩下 Health / MaxHealth / WalkSpeed 还有一批直接读）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错吞掉不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常
 -- v2.0.183（合并版）：修最后一轮直接 GetAttribute 读报错抛异常——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame（Stepped 每帧）/ setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；另外 heldCard 的 Kind（自动刷卡 / 按钮）、tryPin 的 Template（自动输 PIN / 按钮）、hasMedKit 的 Template（自动复活）、titleText 的 Title / Titles（称号状态，读不到显示「读不到」）改 pcall；恢复后照常
 -- v2.0.182（合并版）：修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错抛异常打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常
 -- v2.0.181（合并版）：修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错抛异常打断 Core.tick（这两段都在总暂停判断前面，一报错整轮自动拾取 / 战斗 / 破解全停）——tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常
@@ -41646,7 +41648,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.140"
+Core.VERSION = "1.3.141"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -41989,6 +41991,23 @@ end
 local function readAttr(inst, name)
 	return inst:GetAttribute(name)
 end
+-- v2.0.184：Humanoid 属性（Health / MaxHealth / WalkSpeed 等普通属性，不是 Attribute）读 / 写报错也要兜住；
+-- 普通属性走 pcall(Core._readField, 对象, 键) / pcall(Core._writeField, 对象, 键, 值)，不每帧新建闭包；
+-- 挂到 Core 表上，不新增主 chunk 顶层 local（luac5.3 上限 200，之前已经顶满）
+function Core._readField(inst, name)
+	return inst[name]
+end
+function Core._writeField(inst, name, val)
+	inst[name] = val
+end
+-- v2.0.184：取自己 Humanoid；Core.hum 自己读报错也不能抛出去（返回 nil 当没有 / 读不到）
+function Core._safeHum()
+	local ok, h = pcall(Core.hum)
+	if ok then
+		return h
+	end
+	return nil
+end
 
 -- v2.0.8：一轮界面刷新里的属性读取改批量——Core.beginAttrSnap() 时对 Player / ReplicatedStorage / workspace
 --   各调一次 GetAttributes() 存快照，快照开着时 Core.attr / rsAttr / wsAttr 直接查表（少几十次 pcall）；
@@ -42192,8 +42211,16 @@ function Core.hum()
 end
 
 function Core.alive()
-	local h = Core.hum()
-	return h ~= nil and (h.Health or 0) > 0
+	-- v2.0.184：Health 读报错不能抛到 Core.tick / 状态文字——当作不在 / 血量 0（自动动作先等下一轮恢复）
+	local h = Core._safeHum()
+	if not h then
+		return false
+	end
+	local ok, v = pcall(Core._readField, h, "Health")
+	if not ok then
+		return false
+	end
+	return (tonumber(v) or 0) > 0
 end
 
 -- 倒地 / 被捕 / 眩晕 等动不了的状态
@@ -50112,22 +50139,39 @@ function Core._quietWalkFrame()
 	if cfg.charParams then
 		return
 	end
-	local h = Core.hum()
-	if not h or (h.Health or 0) <= 0 then
+	-- v2.0.184：Health / WalkSpeed / Parent 读报错、WalkSpeed 写报错都不能抛到 RunService.Stepped 每帧回调
+	local h = Core._safeHum()
+	if not h then
+		return
+	end
+	local okHp, hpv = pcall(Core._readField, h, "Health")
+	if not okHp or (tonumber(hpv) or 0) <= 0 then
 		return
 	end
 	-- 找到 SprintClient 但它现在不在潜行（刚被按 C 关掉 / 角色重生的那一瞬间）：别抢它的速度，冲刺照常
 	-- v2.0.183：Sneak 读报错不能抛到 RunService.Stepped 每帧回调——这帧先不抢速度（跟没在潜行一样）
 	local sc = QW.sc
-	if sc and sc.Parent ~= nil then
-		local okS, sneak = pcall(readAttr, sc, "Sneak")
-		if not okS or sneak ~= true then
+	if sc then
+		local okP, scParent = pcall(Core._readField, sc, "Parent")
+		if not okP then
 			return
+		end
+		if scParent ~= nil then
+			local okS, sneak = pcall(readAttr, sc, "Sneak")
+			if not okS or sneak ~= true then
+				return
+			end
 		end
 	end
 	local target = Core.quietWalkTarget
-	if target ~= nil and h.WalkSpeed ~= target then
-		h.WalkSpeed = target
+	if target ~= nil then
+		local okW, cur = pcall(Core._readField, h, "WalkSpeed")
+		if not okW then
+			return
+		end
+		if cur ~= target then
+			pcall(Core._writeField, h, "WalkSpeed", target)
+		end
 	end
 end
 
@@ -50275,10 +50319,19 @@ end
 function Core.quietWalkText()
 	local on = Core.cfg.quietWalk
 	local t = Core.quietWalkTarget
-	local h = Core.hum()
-	local cur = h and tonumber(h.WalkSpeed) or 0
+	-- v2.0.184：人类读不到 / WalkSpeed 读报错不抛到 AUI.refresh（整轮文字刷新会被打断）——当前速度显示「-」
+	local h = Core._safeHum()
+	local cur, curOk = 0, true
+	if h then
+		local okW, v = pcall(Core._readField, h, "WalkSpeed")
+		if okW then
+			cur = tonumber(v) or 0
+		else
+			curOk = false
+		end
+	end
 	local targetTxt = t ~= nil and string.format("%.1f", t) or "-"
-	local curTxt = string.format("%.1f", cur)
+	local curTxt = curOk and string.format("%.1f", cur) or "-"
 	local ct = Core.quietClientTxt or (on and "检查中" or "关")
 	return "静步不减速：" .. (on and "开" or "关") .. " · 目标走路速度 " .. targetTxt .. "（正常走路速度） · 当前 WalkSpeed " .. curTxt
 		.. " · 客户端潜行：" .. ct .. " · 已补潜行 " .. tostring(Core.stats.quietWalkSneak or 0) .. " 次"
@@ -52130,15 +52183,28 @@ function Core.tickNotices(dt)
 	dt = tonumber(dt) or 0.1
 
 	if cfg.warnLowHealth then
-		local h = Core.hum()
-		local hp = h and (tonumber(h.Health) or 0) or 0
-		local maxhp = h and (tonumber(h.MaxHealth) or 0) or 0
-		if maxhp <= 0 then
-			maxhp = 100
+		-- v2.0.184：Health / MaxHealth 读报错不能抛到 Core.tick（这段在暂停 / 倒地判断前面，一报错整轮全停）——这轮先不判断，边沿状态留着
+		local h = Core._safeHum()
+		local canCheck = true
+		local hp, maxhp = 0, 100
+		if h then
+			local okH, hv = pcall(Core._readField, h, "Health")
+			local okM, mv = pcall(Core._readField, h, "MaxHealth")
+			if okH and okM then
+				hp = tonumber(hv) or 0
+				maxhp = tonumber(mv) or 0
+				if maxhp <= 0 then
+					maxhp = 100
+				end
+			else
+				canCheck = false
+			end
 		end
-		local low = hp > 0 and (hp / maxhp) < 0.3
-		if rising("lowhp", low) then
-			pushNotice("低血提醒", string.format("血量 %d / %d，快找急救包", math.floor(hp), math.floor(maxhp)))
+		if canCheck then
+			local low = hp > 0 and (hp / maxhp) < 0.3
+			if rising("lowhp", low) then
+				pushNotice("低血提醒", string.format("血量 %d / %d，快找急救包", math.floor(hp), math.floor(maxhp)))
+			end
 		end
 	else
 		-- v1.3.72：开关关着时清掉自己的边沿状态，关着期间条件恢复又出现，重新打开照常提醒
@@ -52813,12 +52879,21 @@ function Core.lowHpNow()
 	if not cfg.lowHpStop then
 		return false
 	end
-	local h = Core.hum()
+	local okCall, h = pcall(Core.hum)
+	if not okCall then
+		return true
+	end
 	if not h then
 		return false
 	end
-	local hp = tonumber(h.Health) or 0
-	local maxhp = tonumber(h.MaxHealth) or 0
+	-- v2.0.184：Health / MaxHealth 读报错不能抛到 Core.tick——读不到就当低血停手，这一轮先停攻击，下一轮再读
+	local okH, hv = pcall(Core._readField, h, "Health")
+	local okM, mv = pcall(Core._readField, h, "MaxHealth")
+	if not okH or not okM then
+		return true
+	end
+	local hp = tonumber(hv) or 0
+	local maxhp = tonumber(mv) or 0
 	if maxhp <= 0 then
 		maxhp = 100
 	end
@@ -58298,8 +58373,15 @@ end
 
 function Core.charParamsText()
 	local cfg = Core.cfg
-	local h = Core.hum()
-	local cur = h and tonumber(h.WalkSpeed)
+	-- v2.0.184：Core.hum / Humanoid.WalkSpeed 读报错不抛到 AUI.refresh——当前速度显示「-」
+	local h = Core._safeHum()
+	local cur = nil
+	if h then
+		local okW, v = pcall(Core._readField, h, "WalkSpeed")
+		if okW then
+			cur = tonumber(v)
+		end
+	end
 	local curTxt = cur ~= nil and string.format("%.1f", cur) or "-"
 	return "人物参数：" .. (cfg.charParams and "开" or "关")
 		.. " · 走路 " .. tostring(cfg.charWalkSpeed) .. "（当前 " .. curTxt .. "）"
@@ -65490,8 +65572,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.183（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.140）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.184（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.141）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24
 --   v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24
 --   v2.0.182：acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24
 --   v2.0.181：acore v1.3.138 修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错打断 Core.tick（这两段都在总暂停判断前面，一报错整轮自动拾取 / 战斗 / 破解全停）——tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常；核心 1.3.137 → 1.3.138，aui / dcore 不动，dcore v1.0.24
@@ -65653,7 +65736,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.183"
+local MERGED_VERSION = "2.0.184"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
