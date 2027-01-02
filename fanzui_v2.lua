@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.151  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.152  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.109（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.110（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.109 和 1.0.24），
-      外层合并版号 v2.0.151，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.110 和 1.0.24），
+      外层合并版号 v2.0.152，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.151 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.152 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.152（acore v1.3.110 修自动装车卖货关掉时没有松开自己按住的卖货拉杆提示：sell_go 里 Core.firePrompt 对 HoldDuration > 0 的拉杆走 InputHoldBegin 按住（没有 fireproximityprompt 的执行器），关开关 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁只清 st 阶段，_promptHold 不松开，拉杆还会被按到原计时结束甚至触发卖货；现在 sell_go 成功按住拉杆时记进 st.leverPrompt，stopTruckCargo 如果 _promptHold 还是它就立刻 releasePromptHold 松开（松开失败保留快照等 tickPromptPulse 重试），并清掉 leverPrompt；核心 1.3.109 → 1.3.110，dcore 保持 1.0.24）
   v2.0.151（aui 全部停下失败 toast 补上自动交互：自动交互按住中的提示松开失败（InputHoldEnd 报错）时 stopAutoPrompt 把 AP 状态清掉、cfg.autoPrompt 置 false，但 Core._promptHold 留着等 tickPromptPulse 重试，提示实际还按着；之前全部停下 leftParts 没看 _promptHold，会误弹「所有自动开关都关了」；现在 _promptHold 还在就把自动交互算进没关掉还开着；acore 仍 1.3.109，dcore 保持 1.0.24）
   v2.0.150（aui 全部停下失败 toast 补上全亮夜视 / 超远镜头 / 秒开交互：这三项关的时候即使 cfg 已变 false，原值还原写不进（Lighting / CameraMaxZoomDistance / 提示 HoldDuration）核心会保留原值快照，实际还停在全亮 / 2000 格 / 提示 0 秒；之前全部停下「没关掉还开着」清单只看 cfg，会误弹「所有自动开关都关了」；现在有快照没还原完的也提对应名字；acore 仍 1.3.109，dcore 保持 1.0.24）
   v2.0.149（aui 全部停下失败 toast 补上自动屏息：Breathing(false) 发不出去时核心把 cfg.autoBreath 恢复成 true 保持开着，之前全部停下「没关掉还开着」清单漏算它，会误弹「所有自动开关都关了」；现在 cfg.autoBreath 还开着就提自动屏息；acore 仍 1.3.109，dcore 保持 1.0.24）
@@ -41171,6 +41172,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.152（合并版）：修自动装车卖货关掉（关开关 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁）时没有松开自己按住的卖货拉杆提示——sell_go 里 Core.firePrompt 对 HoldDuration > 0 的拉杆走 InputHoldBegin 按住（没有 fireproximityprompt 的执行器），idle 换阶段后 _promptHold 还在，关掉自动装车卖货只清 st 阶段不松开，拉杆还会被按到原计时结束甚至触发卖货；现在 sell_go 成功按住拉杆时把提示记进 st.leverPrompt，stopTruckCargo 如果当前 _promptHold 还是它就立刻 releasePromptHold("自动装车卖货：关" / 传入原因) 松开（松开失败仍由 tickPromptPulse 重试），并清掉 leverPrompt
 -- v2.0.148（合并版）：修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错——Disable 静默没生效（Enabled 读回仍是 true）也把旧回调记进 idleDisabled、开日志写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调也被记进快照，关掉时 Enable 反而把它打开。现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照；有 Enabled 可读的 Disable 后读回 Enabled==false 才算禁成功并记快照，静默没禁成功的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断
 -- v2.0.147（合并版）：修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）
 -- v2.0.146（合并版）：修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
@@ -41583,7 +41585,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.109"
+Core.VERSION = "1.3.110"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44333,6 +44335,7 @@ Core._truckCargo = {
 	itemName = "",
 	cargoBox = nil,
 	sellBox = nil,
+	leverPrompt = nil,
 	wait = 0,
 	cool = 0,
 	loads = 0,
@@ -44556,6 +44559,12 @@ function Core.stopTruckCargo(reason)
 	local st = Core._truckCargo
 	if not st then
 		return false
+	end
+	-- v2.0.152：卖货拉杆按住中关掉自动装车卖货，立刻松开自己按住的拉杆提示（松开失败保留 _promptHold 给 tickPromptPulse 重试）
+	local lp = st.leverPrompt
+	st.leverPrompt = nil
+	if lp ~= nil and Core._promptHold == lp then
+		Core.releasePromptHold(reason and ("自动装车卖货：" .. tostring(reason)) or "自动装车卖货：关")
 	end
 	st.phase = "idle"
 	st.pending = nil
@@ -45018,6 +45027,8 @@ function Core.tickTruckCargo(dt)
 			return
 		end
 		if Core.firePrompt(p) then
+			-- v2.0.152：拉杆 HoldDuration > 0 走 InputHoldBegin 时记下这个提示，关自动装车卖货时 stopTruckCargo 要松开它
+			st.leverPrompt = Core._promptHold == p and p or nil
 			st.sells = (st.sells or 0) + 1
 			Core.stats.truckSell = (Core.stats.truckSell or 0) + 1
 			st.phase = "sell_wait"
@@ -64222,8 +64233,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.151（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.109）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.152（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.110）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.152：acore v1.3.110 修自动装车卖货关掉时没有松开自己按住的卖货拉杆提示——sell_go 里 Core.firePrompt 对 HoldDuration > 0 的拉杆走 InputHoldBegin 按住（没有 fireproximityprompt 的执行器），关开关 / 全部停下只清 st 阶段，_promptHold 不松开，拉杆还会被按到原计时结束甚至触发卖货；现在 sell_go 成功按住拉杆时记进 st.leverPrompt，stopTruckCargo 如果 _promptHold 还是它就立刻 releasePromptHold 松开（松开失败保留快照等 tickPromptPulse 重试），并清掉 leverPrompt（dcore 保持 v1.0.24）
 --   v2.0.151：aui 全部停下失败 toast 补上自动交互——自动交互按住中的提示松开失败（InputHoldEnd 报错）时 stopAutoPrompt 把 AP 状态清掉、cfg.autoPrompt 置 false，但 Core._promptHold 留着等 tickPromptPulse 重试，提示实际还按着；之前 leftParts 没看 _promptHold，会误弹「所有自动开关都关了」；现在 _promptHold 还在就把自动交互算进没关掉还开着（acore 仍 v1.3.109，dcore 保持 v1.0.24）
 --   v2.0.150：aui 全部停下失败 toast 补上全亮夜视 / 超远镜头 / 秒开交互——这三项关的时候即使 cfg 已变 false，原值还原写不进（Lighting / CameraMaxZoomDistance / 提示 HoldDuration）核心会保留原值快照，实际还停在全亮 / 2000 格 / 提示 0 秒；全部停下的「没关掉还开着」清单之前只看 cfg，会误弹「所有自动开关都关了」；现在有快照没还原完的也提对应名字（acore 仍 v1.3.109，dcore 保持 v1.0.24）
 --   v2.0.149：aui 全部停下失败 toast 补上自动屏息——自动屏息关掉时 Breathing(false) 发不出去核心会把 cfg.autoBreath 恢复成 true 保持开着，界面开关回弹成开，但全部停下的「没关掉还开着」清单之前漏了它，会误弹「所有自动开关都关了」；现在 cfg.autoBreath 还开着就算进 leftParts 提自动屏息（acore 仍 v1.3.109，dcore 保持 v1.0.24）
@@ -64353,7 +64365,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.151"
+local MERGED_VERSION = "2.0.152"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
