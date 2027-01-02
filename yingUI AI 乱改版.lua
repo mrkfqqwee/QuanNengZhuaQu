@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 
+-- v4.1.20 切页去弹窗：SetTab 不再触发 MegaBurst——切换导航时不再弹出全屏「全量魔改」三色巨字 / 闪白 / 冲击波；保留毒素过载、页面扫光与卡片错峰入场；1050 项断言全过
 -- v4.1.19 街机第 20 弹：炼金靶「炼」（LV.14 起 3% 刷新古铜金「炼」：+15 基础分 / +0.4s 加时 / 充能 +12 / 寿命 1.20s；命中后优先把场上 1 个存活「毒」靶原地炼成满寿命「金」靶，否则把场上首个存活正向靶原地炼成满寿命「金」靶，场上无靶时在命中槽位炼出 1 个满寿命「金」靶；累计 alchemyHits/alchemyGolds/alchemyPoison/alchemyFallback，结算第二行新增「炼 X/金 Y」· 1050 项断言全过）
 -- v4.1.18 街机第 19 弹：镜像靶「镜」（LV.13 起 3% 刷新粉紫「镜」：+20 基础分 / +0.3s 加时 / 充能 +10 / 寿命 1.10s；命中后复制上一枚命中的正向靶到随机空槽，复制体寿命 ×0.75（下限 0.45s）——「咒→镜→咒」「盾→镜→盾」「狂→镜→狂」可叠连锁；累计 mirrorHits/mirrorCopies，结算第二行新增「镜 X/复 Y」· 1040 项断言全过）
 -- v4.1.17 街机第 18 弹：诅咒靶「咒」（LV.12 起 3% 刷新暗紫「咒」：+70 基础分 / +0.8s 加时 / 充能 +10 / 寿命 1.15s；命中后原地降下 1 个「毒」靶（不扣分不失误，可被护盾抵挡或用「爆」清毒 +10 分）——高风险高回报并给爆裂靶/护盾创造联动；累计 curseHits/cursePoisons，结算第二行新增「咒 X/毒 Y」· 1030 项断言全过）
@@ -6592,7 +6593,7 @@ local function build()
 		corner(heroRail, 2)
 		app.neo.heroRail = heroRail
 		label(hero, "MEGA", 78, Color3.fromRGB(46, 28, 20), Enum.Font.GothamBold, { Position = _YUD(0, 418, 0, 42), Size = _YUD(0, 230, 0, 88) })
-		label(hero, "OVERDRIVE  //  FULL-MOD REBUILD v4.1.19", 10, NC.lime, Enum.Font.GothamBold, { Position = _YUD(0, 24, 0, 20), Size = _YUD(0, 430, 0, 14) })
+		label(hero, "OVERDRIVE  //  FULL-MOD REBUILD v4.1.20", 10, NC.lime, Enum.Font.GothamBold, { Position = _YUD(0, 24, 0, 20), Size = _YUD(0, 430, 0, 14) })
 		label(hero, "YING // MEGA", 32, NC.text, Enum.Font.GothamBold, { Position = _YUD(0, 22, 0, 40), Size = _YUD(0, 380, 0, 42) })
 		label(hero, "全量魔改版 · 每个窗口、控件与动效都重做了一遍", 12, NC.sub, Enum.Font.Gotham, { Position = _YUD(0, 25, 0, 86), Size = _YUD(0, 440, 0, 18) })
 		nTag(hero, "m1", "07 模块", 24, 122, 92, 26, NC.lime)
@@ -7069,7 +7070,7 @@ local function build()
 		corner(termBox, 12)
 		stroke(termBox, NC.line, 1)
 		local termLines = {
-			{ "> boot ying_mega --build 4.1.19", NC.lime },
+			{ "> boot ying_mega --build 4.1.20", NC.lime },
 			{ "> loading self-designed windows ... ok", NC.sub },
 			{ "[ok] 7 panels mounted  (7/7 self-designed)", NC.cyan },
 			{ "[ok] tickers 6 active | sparks 26 | magma 100%", NC.sub },
@@ -7106,7 +7107,7 @@ local function build()
 		label(term, "Ying MEGA 全量魔改终端 · 与复刻页共用外壳骨架", 10, NC.sub, Enum.Font.Gotham, { Position = _YUD(0, 20, 0, 510), Size = _YUD(1, -40, 0, 16) })
 		local runp = nPanel(nSys, "sys_run", 436, 8, 244, 595, NC.cyan, "运行时", "RUNTIME")
 		local runRows = {
-			{ "构建模式", "MEGA 4.1.19", NC.lime },
+			{ "构建模式", "MEGA 4.1.20", NC.lime },
 			{ "功能窗口", "07 / 07", NC.cyan },
 			{ "环境动效", "ON", NC.amber },
 			{ "命中率", "99.9%", NC.pink },
@@ -7122,7 +7123,7 @@ local function build()
 		avatar.ClipsDescendants = true
 		app.neo.avatarStroke = stroke(avatar, NC.cyan, 1.2, 0.45)
 		label(runp, "mega@local", 13, NC.text, Enum.Font.GothamBold, { Position = _YUD(0, 76, 0, 270), Size = _YUD(0, 140, 0, 20) })
-		label(runp, "全量魔改控制台 v4.1.19", 10, NC.sub, Enum.Font.Gotham, { Position = _YUD(0, 76, 0, 292), Size = _YUD(0, 150, 0, 14) })
+		label(runp, "全量魔改控制台 v4.1.20", 10, NC.sub, Enum.Font.Gotham, { Position = _YUD(0, 76, 0, 292), Size = _YUD(0, 150, 0, 14) })
 		local scpBtn = button(runp, { Name = "N_SysGoScp", BackgroundTransparency = 0, BackgroundColor3 = NC.card2, Position = _YUD(0, 16, 0, 346), Size = _YUD(0, 212, 0, 50) })
 		corner(scpBtn, 11)
 		app.neo.sysBtns[#app.neo.sysBtns + 1] = { btn = scpBtn, ic = icon(scpBtn, "rotate-ccw", 18, NC.sub, { Position = _YUD(0, 14, 0, 16) }), st = stroke(scpBtn, NC.line, 1), ph = 1.7 }
@@ -7493,7 +7494,7 @@ local function build()
 			return
 		end
 		if self.PoisonBurst then self:PoisonBurst(0.8) end
-		if self.MegaBurst then self:MegaBurst(0.75) end
+		-- v4.1.20：切页不再触发 MegaBurst（不再弹出全屏「全量魔改」巨字 / 闪白 / 冲击波）
 		id = id or "home"
 		self.activeTab = id
 		self._pageId = nil
@@ -7759,7 +7760,7 @@ local function build()
 			self.brandLabel.TextSize = 17
 			self.brandLabel.Position = _YUD(0, 73, 0, 20)
 			self.brandLabel.Size = _YUD(0, 120, 0, 22)
-			self.versionLabel.Text = "v4.1.19"
+			self.versionLabel.Text = "v4.1.20"
 			self.versionLabel.Position = _YUD(0, 75, 0, 43)
 			self.userName.Text = "mega@local"
 			self.userSub.Text = "全量魔改 · 熔金裂变"
@@ -10070,7 +10071,7 @@ local function build()
 
 		-- 顶栏
 		ui.title = label(root, "幻觉街机", 25, GOLD, Enum.Font.GothamBold, { Name = "N_ArcadeTitle", Position = _YUD(0, 24, 0, 10), Size = _YUD(0, 240, 0, 32) })
-		label(root, "GLITCH HUNTER // MEGA ARCADE v4.1.19", 9, CYAN, Enum.Font.GothamBold, { Name = "N_ArcadeSub", Position = _YUD(0, 25, 0, 41), Size = _YUD(0, 320, 0, 14) })
+		label(root, "GLITCH HUNTER // MEGA ARCADE v4.1.20", 9, CYAN, Enum.Font.GothamBold, { Name = "N_ArcadeSub", Position = _YUD(0, 25, 0, 41), Size = _YUD(0, 320, 0, 14) })
 		ui.best = label(root, "BEST 0000", 12, CYAN, Enum.Font.GothamBold, { Name = "N_ArcadeBest", Position = _YUD(0, 430, 0, 18), Size = _YUD(0, 140, 0, 18), TextXAlignment = Enum.TextXAlignment.Right })
 		-- v4.1.1：连击护盾读数（每 10 连击 +1 层，最多 3 层，抵消一次毒瘤；盾量 >0 时亮 CYAN）
 		ui.shield = label(root, "护盾 0/3", 11, SUB, Enum.Font.GothamBold, { Name = "N_ArcadeShield", Position = _YUD(0, 300, 0, 18), Size = _YUD(0, 120, 0, 18), TextXAlignment = Enum.TextXAlignment.Right })
