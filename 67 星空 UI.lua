@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.75
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.76
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.75" -- 2027-01-02 修复：OpenPreview 仅在主界面展开态允许弹出，收回/展开/过渡/开场等待态直接拒绝，避免原画悬空弹出及收回后残留遮罩
+Config.VERSION = "1.0.76" -- 2027-01-02 修复：后台页 applyScroll 不再污染当前页共享滚动条；视口缩放/转屏时正在拖动的滑块与页面滚动按新轨道/比例重新锚定，不再跳值
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2461,9 +2461,34 @@ function Widgets.newSlider(app, parent, spec)
 		if not self.drag.active then
 			return
 		end
-		local scale = app.s or 1
-		local dpct = (sx - self.drag.startX) / (trackW * scale)
-		self:setPct(self.drag.startPct + dpct, true, false)
+		-- v1.0.76：拖拽中视口缩放/转屏/页面横向移动会改变轨道宽度与左边界；旧起点像素差套新宽度会跳值。
+		-- 记录按下时的轨道左边界与宽度，发现几何变化时用当前指针和当前值重新锚定，本次只锚定不赋值。
+		local leftPx, scale = nil, app.s or 1
+		if type(spec.getTrackRect) == "function" then
+			leftPx, scale = spec.getTrackRect()
+		end
+		if not scale or scale <= 0 then
+			scale = app.s or 1
+		end
+		local curW = trackW * scale
+		local d = self.drag
+		if d.startW == nil then
+			d.startLeft = leftPx
+			d.startW = curW
+		else
+			local changedLayout = math.abs(curW - d.startW) > 1e-6
+				or (d.startLeft ~= nil and leftPx ~= nil and math.abs(leftPx - d.startLeft) > 1e-3)
+				or ((d.startLeft == nil) ~= (leftPx == nil))
+			if changedLayout then
+				d.startX = sx
+				d.startPct = self.pct
+				d.startLeft = leftPx
+				d.startW = curW
+				return
+			end
+		end
+		local dpct = (sx - (d.startX or sx)) / curW
+		self:setPct((d.startPct or 0) + dpct, true, false)
 	end
 
 	-- 填充流光（v1.0.3）：高光沿填充扫动 + 拖动时滑钮光晕增强；非展开态跳过，避免和收放淡出打架
@@ -2573,7 +2598,7 @@ function Widgets.newSlider(app, parent, spec)
 		end)
 		sx = tonumber(sx) or 0
 		-- 点击轨道直接跳值（落在轨道附近才跳，避免误判）
-		local pct = widget:screenXToPct(sx)
+		local pct, rectLeft, rectScale = widget:screenXToPct(sx)
 		if pct ~= nil and pct >= -0.2 and pct <= 1.2 then
 			widget:setPct(pct, true, false)
 		end
@@ -2581,6 +2606,9 @@ function Widgets.newSlider(app, parent, spec)
 		widget.drag.input = input
 		widget.drag.startX = sx
 		widget.drag.startPct = widget.pct
+		-- v1.0.76：记录按下时的轨道几何，供 updateDrag 检测拖拽途中视口/布局变化（见上）
+		widget.drag.startLeft = rectLeft
+		widget.drag.startW = (rectLeft ~= nil and rectScale ~= nil and rectScale > 0) and (trackW * rectScale) or nil
 		addActiveDrag(app, widget)
 		-- v1.0.38：抬起已由 Motion.attachLift 在 hit.InputBegan 上触发，这里不再重复 press（旧版每次按下抬起动效启动两次）
 	end)
@@ -5813,7 +5841,11 @@ function Runtime:applyScroll(tab)
 		px = pos.X.Scale or 0
 	end
 	tab.page.Position = UDim2.fromScale(px, -sy / H)
-	self:_updateScrollBar(tab)
+	-- v1.0.76：共享滚动条只属于当前显示的页签。对后台页（写 scrollY 后调 applyScroll）只更新页面本身位置，
+	-- 不改当前页滚动条的显隐/拇指位置；旧版会把后台页的 maxScroll/scrollY 写进当前页滚动条甚至把当前页滚动条藏掉
+	if self.tabId == tab.id then
+		self:_updateScrollBar(tab)
+	end
 end
 
 function Runtime:_updateScrollBar(tab)
@@ -6147,6 +6179,8 @@ function Runtime:_bindInput()
 					sd.lastT = app.ticker.time
 					sd.vel = 0
 					sd.tab = tab
+					-- v1.0.76：记录本会话启动时的视口缩放；拖拽途中缩放变化后据此提示按新比例重新锚定起点
+					sd.scale = app.s or 1
 				end
 			end
 		end
@@ -6229,6 +6263,19 @@ function Runtime:_bindInput()
 		if sd.tracking and scrollSameInput and not sliderBusy() then
 			local tab = sd.tab
 			if tab and tab.id == app.tabId and tab.page then
+				local s = app.s or 1
+				if sd.scale ~= s then
+					-- v1.0.76：拖拽途中视口缩放/转屏后，旧 startY/startScroll 不能套新比例继续算；先用当前指针位置与当前滚动值
+					-- 重新锚定（不改 scrollY、不产生速度），下一次移动再按新比例滚动，避免页面突然跳一大截或松手甩飞
+					sd.scale = s
+					sd.startX = x
+					sd.startY = y
+					sd.startScroll = tab.scrollY or 0
+					sd.lastY = y
+					sd.lastT = app.ticker.time
+					sd.vel = 0
+					return
+				end
 				local dy = y - sd.startY
 				local dx = x - sd.startX
 				if not sd.active then
@@ -6247,7 +6294,6 @@ function Runtime:_bindInput()
 					end
 				end
 				if sd.active then
-					local s = app.s or 1
 					local ns = sd.startScroll - (y - sd.startY) / s
 					if ns < 0 then
 						ns = 0
@@ -6325,6 +6371,10 @@ function Runtime:_bindInput()
 			-- v1.0.45：松手前手指已静止一段时间时，旧速度作废，不再拿着停住前的速度把页面甩出去
 			local nowT = app.ticker.time
 			if sd.lastT == nil or (nowT - sd.lastT) > SD.holdStill then
+				sd.vel = 0
+			end
+			-- v1.0.76：拖拽途中视口缩放/转屏且松手前没有新移动事件时，旧缩放下的速度作废，避免按旧速度把新布局页面甩飞
+			if sd.scale ~= nil and sd.scale ~= (app.s or 1) then
 				sd.vel = 0
 			end
 			-- v1.0.65：弹层遮挡期间不启动惯性滚动
@@ -9477,7 +9527,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.75",
+	version = "1.0.76",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
