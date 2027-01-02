@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.44
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.45
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.44"
+Config.VERSION = "1.0.45"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -156,6 +156,7 @@ Config.SCROLL = {
 	inertiaDamp = 5.5,-- 惯性衰减系数（1/s）
 	minInertia = 90,  -- 松手速度低于该值不启动惯性（页面局部 px/s）
 	stopVel = 14,     -- 惯性低于该值停止
+	holdStill = 0.08, -- v1.0.45：松手前静止超过该秒数视为已停住，不拿旧速度触发惯性（秒）
 	barMin = 48,      -- maxScroll 达到该值才显示滚动条
 }
 
@@ -4062,12 +4063,18 @@ function Pages.buildHome(app, tab)
 	end
 
 	-- 定位条目（快捷开关 / 按钮）
+	-- v1.0.45：预置带显式 y 的条目若伸到 992 以下，游标要跟着记到它的底边，否则下方条目建出来却滚不到
+	local bottomY = 992
 	for _, item in ipairs(tab.items) do
 		if not item._built and item.y then
 			app:_buildItem(tab, item, item.y)
+			local b = item.y + app:_flowHeight(tab, item) / 2
+			if b > bottomY then
+				bottomY = b
+			end
 		end
 	end
-	tab.cursorY = 992
+	tab.cursorY = bottomY
 	tab.contentBottom = Config.CONTENT.H
 	app:_updateScrollBounds(tab)
 	app:_refreshLogs()
@@ -4140,12 +4147,18 @@ function Pages.buildAbout(app, tab)
 	end
 
 	-- 按钮条目（复制库信息 / 运行自检 / 销毁界面）
+	-- v1.0.45：同主页，预置显式 y 条目伸到 992 以下时把底边写入游标并扩大滚动范围
+	local bottomY = 992
 	for _, item in ipairs(tab.items) do
 		if not item._built and item.y then
 			app:_buildItem(app.tabById[tab.id], item, item.y)
+			local b = item.y + app:_flowHeight(tab, item) / 2
+			if b > bottomY then
+				bottomY = b
+			end
 		end
 	end
-	tab.cursorY = 992
+	tab.cursorY = bottomY
 	tab.contentBottom = Config.CONTENT.H
 	app:_updateScrollBounds(tab)
 end
@@ -5531,6 +5544,11 @@ function Runtime:_bindInput()
 			sd.tracking = false
 			app.counters.scroll = (app.counters.scroll or 0) + 1
 			local tab = sd.tab
+			-- v1.0.45：松手前手指已静止一段时间时，旧速度作废，不再拿着停住前的速度把页面甩出去
+			local nowT = app.ticker.time
+			if sd.lastT == nil or (nowT - sd.lastT) > SD.holdStill then
+				sd.vel = 0
+			end
 			if tab and tab.id == app.tabId and math.abs(sd.vel) >= SD.minInertia then
 				app:_startScrollInertia(tab, sd.vel)
 			end
@@ -6611,6 +6629,29 @@ function Runtime:_itemHeight(tab, item)
 	return self:_flowHeight(tab, item)
 end
 
+-- v1.0.45：功能页后加条目（含显式 y）挤到应用按钮时，统一把应用按钮下移让出 16px 间距
+local function ensureFeatureApplyBelow(tab, itemBottom)
+	if tab.layoutStyle ~= "feature" or not tab.applyWidget then
+		return
+	end
+	local FL = Config.FEATURE_LAYOUT
+	local ap = tab.applyWidget
+	local gap = 16
+	local applyCy = ap.cy or FL.apply.cy
+	local applyTop = applyCy - FL.apply.h / 2
+	if itemBottom + gap > applyTop then
+		local newCy = itemBottom + gap + FL.apply.h / 2
+		-- v1.0.38：走按钮 setCenter，位置/抬起基准/爆裂坐标一起更新；旧版只挪 root，
+		-- 按下抬起会把「应用」按钮拉回旧位置，点击星芒也还炸在旧坐标
+		if ap.setCenter then
+			ap:setCenter(FL.apply.cx, newCy)
+		else
+			ap.cy = newCy
+			Util.placeFrac(ap.root, FL.apply.cx, newCy, FL.apply.w, FL.apply.h, Config.CONTENT.W, Config.CONTENT.H)
+		end
+	end
+end
+
 function Runtime:_placeLateItem(tab, item)
 	local h = self:_itemHeight(tab, item)
 	local flowH = self:_flowHeight(tab, item)
@@ -6623,30 +6664,14 @@ function Runtime:_placeLateItem(tab, item)
 		if bottom > cur then
 			tab.cursorY = bottom
 		end
+		-- v1.0.45：显式 y 条目落在应用按钮区域时同样让按钮下移，避免按钮被条目压住/点不到
+		ensureFeatureApplyBelow(tab, bottom)
 	else
 		local base = tab.cursorY or Config.LIST_LAYOUT.top
 		cy = base + h / 2
 		tab.cursorY = base + h
 		-- 功能页：后加的条目排在示例功能之后、应用按钮之前，应用按钮自动下移让位
-		if tab.layoutStyle == "feature" and tab.applyWidget then
-			local FL = Config.FEATURE_LAYOUT
-			local ap = tab.applyWidget
-			local gap = 16
-			local itemBottom = cy + h / 2
-			local applyCy = ap.cy or FL.apply.cy
-			local applyTop = applyCy - FL.apply.h / 2
-			if itemBottom + gap > applyTop then
-				local newCy = itemBottom + gap + FL.apply.h / 2
-				-- v1.0.38：走按钮 setCenter，位置/抬起基准/爆裂坐标一起更新；旧版只挪 root，
-				-- 按下抬起会把「应用」按钮拉回旧位置，点击星芒也还炸在旧坐标
-				if ap.setCenter then
-					ap:setCenter(FL.apply.cx, newCy)
-				else
-					ap.cy = newCy
-					Util.placeFrac(ap.root, FL.apply.cx, newCy, FL.apply.w, FL.apply.h, Config.CONTENT.W, Config.CONTENT.H)
-				end
-			end
-		end
+		ensureFeatureApplyBelow(tab, cy + h / 2)
 	end
 	self:_buildItem(tab, item, cy)
 	self:_refreshAllDots()
@@ -7431,6 +7456,8 @@ function Runtime:_runPanelAnim(toCollapsed)
 				Util.applyFade(stores.shadow, 0)
 				app._fadeStores = nil
 				app:_resyncPanelFlow()
+				-- v1.0.45：收回期间滚动条可能因隐藏/切页被关掉，展开落位后按当前页恢复显示
+				app:_updateScrollBar()
 			end
 		end)
 		if not okF then
@@ -7454,6 +7481,9 @@ function Runtime:_runPanelAnim(toCollapsed)
 				end)
 				pcall(function()
 					app:_resyncPanelFlow()
+				end)
+				pcall(function()
+					app:_updateScrollBar()
 				end)
 			end
 		end
@@ -7546,6 +7576,8 @@ function Runtime:_runPanelAnim(toCollapsed)
 			Util.applyFade(stores.shadow, 0)
 			app._fadeStores = nil
 			app:_resyncPanelFlow()
+			-- v1.0.45：无动效展开同样恢复当前页滚动条
+			app:_updateScrollBar()
 		end
 		-- v1.0.44：关闭补间动效时同样执行收尾自动保存，与有动效路径保持一致
 		app:_saveIfAuto()
@@ -8184,7 +8216,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.44",
+	version = "1.0.45",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
