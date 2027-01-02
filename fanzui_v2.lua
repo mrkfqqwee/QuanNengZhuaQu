@@ -1,22 +1,22 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.141  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.142  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.102（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.103（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.102 和 1.0.24），
-      外层合并版号 v2.0.141，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.103 和 1.0.24），
+      外层合并版号 v2.0.142，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
     13-17 绘制：总控 / 玩家 / NPC与动物 / 载具与赃物 / 交互与特殊
 
   窗口：标题「犯罪模拟器助手+绘制」，Folder CriminalSimulatorMerged，图标 solar:layers-minimalistic-bold，
-        悬浮球「助手绘制」。顶部两个版本标签（v1.3.102 / v1.0.24）分别来自两套界面。
+        悬浮球「助手绘制」。顶部两个版本标签（v1.3.103 / v1.0.24）分别来自两套界面。
         助手 12 个页签的功能说明见根目录「使用说明.md」「新增100种功能清单.md」「新增100种功能清单_v1.2.0.md」；
         绘制 5 个页签的说明见「绘制/绘制说明.md」「绘制/绘制清单.md」。
 
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.141 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.142 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.142（修关快捷键监听时 Core.disableHotkeys() 先把 MV.hotkeyConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、清 hook 并返回 true，旧 InputBegan 监听还活着继续按 N / H 改开关，新窗口再 ensureHotkeys 又接第二条监听按一次切两下；现在用 Core._connDisconnect(c) 确认断开，断不开保留 hotkeyConn、清 hotkeyHook（_onMoveHotkey 开头 hook 为空直接 return 挡住旧监听）、写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条；核心 1.3.102 → 1.3.103，dcore 保持 1.0.24）
   v2.0.141（修反挂机关掉时先把 T.idleConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、把 cfg.antiAfk 置 false 并返回 true，旧 Idled 连接还活着继续模拟点击 / 涨命中，再开又接第二条连接；现在自己的 Idled 连接也走 Core._connDisconnect(c) 确认断开，断不开保留 idleConn / cfg.antiAfk 保持 true / 写「反挂机：关失败（自己的 Idled 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；antiAfkFire 开头 cfg.antiAfk 不是 true 直接 return；旧回调恢复成功才清 idleDisabled，cfg.antiAfk 等旧回调和 Idled 断开都确认后才置 false；核心 1.3.101 → 1.3.102，dcore 保持 1.0.24）
   v2.0.140（修 FPS 显示关掉时先把 F.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也销毁界面、把 cfg.showFps 置 false 并返回 true，旧 RenderStepped 连接还活着、再开又接第二条连接；现在先用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），失败保留 conn / gui / label、cfg.showFps 保持 true、写「FPS 显示：关失败（RenderStepped 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；_fpsFrame 在 cfg.showFps 不是 true 时直接 return；aui 全部停下失败 toast 把 FPS 显示算进没关掉还开着；核心 1.3.100 → 1.3.101，dcore 保持 1.0.24）
   v2.0.139（修玩家进出提示关掉时两条 PlayerAdded / PlayerRemoving 连接只 pcall Disconnect 后立刻清引用、把 cfg.playerNotify 置 false 并返回 true，Disconnect 抛错 / 静默不断开时旧连接还活着继续写日志 / 弹 toast / 涨计数，再开又接两条重复提示；现在新增 Core._connDisconnect(c) 断开后用 Connected 读回确认（没字段判 Disconnect 是否抛错），失败保留两条引用、cfg.playerNotify 保持 true、写「玩家进出提示：关失败（PlayerAdded / PlayerRemoving 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；playerNotice 在 cfg.playerNotify 不是 true 时直接 return；半连接残留重开和 PlayerRemoving 失败回滚也走确认，断不开就留着下次清；aui 全部停下失败 toast 把玩家进出提示算进没关掉还开着；核心 1.3.99 → 1.3.100，dcore 保持 1.0.24）
@@ -41161,6 +41162,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.142（合并版）：修关快捷键监听时 Core.disableHotkeys() 先把 MV.hotkeyConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、清 hook 并返回 true，旧 InputBegan 监听还活着继续按 N / H 改开关，新窗口再 ensureHotkeys 又接第二条监听按一次切两下；现在用 Core._connDisconnect(c) 确认断开，断不开保留 hotkeyConn、清 hotkeyHook（_onMoveHotkey 开头 hook 为空直接 return 挡住旧监听）、写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条
 -- v2.0.141（合并版）：修反挂机关掉时先把 T.idleConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、把 cfg.antiAfk 置 false 并返回 true，旧 Idled 连接还活着继续模拟点击 / 涨命中，再开又接第二条连接；现在用自己的 Idled 连接也走 Core._connDisconnect(c) 确认断开，断不开保留 idleConn / cfg.antiAfk 保持 true / 写「反挂机：关失败（自己的 Idled 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；antiAfkFire 开头 cfg.antiAfk 不是 true 直接 return；旧回调恢复成功才清 idleDisabled，cfg.antiAfk 等旧回调恢复和 Idled 断开都确认后才置 false
 -- v2.0.140（合并版）：修 FPS 显示关掉时先把 F.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也销毁界面、把 cfg.showFps 置 false 并返回 true，旧 RenderStepped 连接还活着、再开又接第二条连接；现在先用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），失败保留 conn / gui / label、cfg.showFps 保持 true、写「FPS 显示：关失败（RenderStepped 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；_fpsFrame 在 cfg.showFps 不是 true 时直接 return；aui 全部停下失败 toast 把 FPS 显示算进没关掉还开着
 -- v2.0.139（合并版）：修玩家进出提示关掉时两条 PlayerAdded / PlayerRemoving 连接只 pcall Disconnect 后立刻清引用、把 cfg.playerNotify 置 false 并返回 true，Disconnect 抛错 / 静默不断开时旧连接还活着继续写日志 / 弹 toast / 涨计数，再开又接两条重复提示；现在新增 Core._connDisconnect(c) 断开后用 Connected 读回确认（没字段判 Disconnect 是否抛错），失败保留两条引用、cfg.playerNotify 保持 true、写「玩家进出提示：关失败（PlayerAdded / PlayerRemoving 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；playerNotice 在 cfg.playerNotify 不是 true 时直接 return；半连接残留重开和 PlayerRemoving 失败回滚也走确认，断不开就留着下次清；aui 全部停下失败 toast 把玩家进出提示算进没关掉还开着
@@ -41566,7 +41568,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.102"
+Core.VERSION = "1.3.103"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -49235,6 +49237,7 @@ Core.MOVE = {
 	-- v1.3.53：穿墙·反检测 / 踏空·反检测 / 快捷键
 	hotkeyConn = nil,
 	hotkeyHook = nil,
+	hotkeysActive = false,
 	stealthChar = nil,
 	stealthParams = nil,
 	stealthCooldown = 0,
@@ -49677,6 +49680,10 @@ function Core._hotkeyInputName(input)
 end
 
 function Core._onMoveHotkey(input, processed)
+	-- v1.3.103：关快捷键监听时先把 hotkeysActive 置 false，旧 InputBegan 连接就算断不开也不再改开关（ensureHotkeys 重新接上 / 复用旧连接时再置 true）
+	if Core.MOVE.hotkeysActive ~= true then
+		return
+	end
 	if processed == true then
 		return
 	end
@@ -49727,6 +49734,7 @@ end
 function Core.ensureHotkeys()
 	local MV = Core.MOVE
 	if MV.hotkeyConn then
+		MV.hotkeysActive = true
 		return true
 	end
 	local ok, conn = pcall(function()
@@ -49737,19 +49745,30 @@ function Core.ensureHotkeys()
 	end)
 	if ok and conn then
 		MV.hotkeyConn = conn
+		MV.hotkeysActive = true
 		return true
 	end
+	MV.hotkeysActive = false
 	return false
 end
 
 function Core.disableHotkeys()
 	local MV = Core.MOVE
+	-- v1.3.103：InputBegan 连接断开也要确认（Connected 读回，没字段判 Disconnect 是否抛错）；
+	-- 以前先清 hotkeyConn 再只 pcall Disconnect 不检查，抛错 / 静默不断开也清引用、清 hook 并返回 true，
+	-- 旧监听还在按 N / H 改开关，新窗口又接一条监听按一次切两下；现在断不开就保留 hotkeyConn、清 hook（旧监听被 hook 守卫挡住）、
+	-- 写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条
+	MV.hotkeysActive = false
 	if MV.hotkeyConn then
 		local c = MV.hotkeyConn
+		MV.hotkeyHook = nil
+		if not Core._connDisconnect(c) then
+			Core.log("快捷键监听：关失败（InputBegan 连接断不开）")
+			return false
+		end
 		MV.hotkeyConn = nil
-		pcall(function()
-			c:Disconnect()
-		end)
+		MV.hotkeyHook = nil
+		return true
 	end
 	MV.hotkeyHook = nil
 	return true
@@ -64018,8 +64037,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.141（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.102）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.142（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.103）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.142：acore v1.3.103 修关快捷键监听时 Core.disableHotkeys() 先把 MV.hotkeyConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、清 hook 并返回 true，旧 InputBegan 监听还活着继续按 N / H 改开关，新窗口再 ensureHotkeys 又接第二条监听按一次切两下；现在用 Core._connDisconnect(c) 确认断开，断不开保留 hotkeyConn、清 hotkeyHook（_onMoveHotkey 开头 hook 为空直接 return 挡住旧监听）、写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条；dcore 保持 v1.0.24
 --   v2.0.141：acore v1.3.102 修反挂机关掉时先把 T.idleConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、把 cfg.antiAfk 置 false 并返回 true，旧 Idled 连接还活着继续模拟点击 / 涨命中，再开又接第二条连接；现在自己的 Idled 连接也走 Core._connDisconnect(c) 确认断开，断不开保留 idleConn / cfg.antiAfk 保持 true / 写「反挂机：关失败（自己的 Idled 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；antiAfkFire 开头 cfg.antiAfk 不是 true 直接 return；旧回调恢复成功才清 idleDisabled，cfg.antiAfk 等旧回调和 Idled 断开都确认后才置 false；dcore 保持 v1.0.24
 --   v2.0.140：acore v1.3.101 修 FPS 显示关掉时先把 F.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也销毁界面、把 cfg.showFps 置 false 并返回 true，旧 RenderStepped 连接还活着、再开又接第二条连接；现在先用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），失败保留 conn / gui / label、cfg.showFps 保持 true、写「FPS 显示：关失败（RenderStepped 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；_fpsFrame 在 cfg.showFps 不是 true 时直接 return；aui 全部停下失败 toast 把 FPS 显示算进没关掉还开着；dcore 保持 v1.0.24
 --   v2.0.139：acore v1.3.100 修玩家进出提示关掉时两条 PlayerAdded / PlayerRemoving 连接只 pcall Disconnect 后立刻清引用、把 cfg.playerNotify 置 false 并返回 true，Disconnect 抛错 / 静默不断开时旧连接还活着继续写日志 / 弹 toast / 涨计数，再开又接两条重复提示；现在新增 Core._connDisconnect(c) 断开后用 Connected 读回确认（没字段判 Disconnect 是否抛错），失败保留两条引用、cfg.playerNotify 保持 true、写「玩家进出提示：关失败（PlayerAdded / PlayerRemoving 连接断不开）」并返回 false，界面开关回弹，下次关 / 全部停下 / syncTools 还能重试；playerNotice 在 cfg.playerNotify 不是 true 时直接 return；半连接残留重开和 PlayerRemoving 失败回滚也走确认，断不开就留着下次清；aui 全部停下失败 toast 把玩家进出提示算进没关掉还开着；dcore 保持 v1.0.24
@@ -64139,7 +64159,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.141"
+local MERGED_VERSION = "2.0.142"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
