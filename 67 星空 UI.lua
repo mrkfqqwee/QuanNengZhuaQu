@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.57
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.58
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.57" -- 2027-01-02 Bug 修复：快速连续切页打断上一次过渡时，退场旧页降为背景层垫底，不再瞬隐露出空白面板
+Config.VERSION = "1.0.58" -- 2027-01-02 Bug 修复：切页过渡中被降为背景层或在滑出的旧页禁用交互，点击不再穿透触发旧页控件
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -6640,6 +6640,7 @@ function Runtime:SetTab(id, opts)
 	local page = tab.page
 	-- v1.0.57：切页过渡被打断时不再把上一张退场旧页瞬隐（会露出空白面板）；
 	-- 改为把它降为背景层 ZIndex=0 继续垫在底下，等新过渡收尾时再统一隐藏。
+	-- v1.0.58：背景层与正在滑出的旧页关闭 Interactable，避免点击穿透触发旧页上的按钮/开关/滑块。
 	local backdrops = self._tabfxBackdrops
 	if type(backdrops) ~= "table" then
 		backdrops = {}
@@ -6654,6 +6655,7 @@ function Runtime:SetTab(id, opts)
 		pcall(function()
 			if target then
 				target.ZIndex = 1
+				target.Interactable = true
 			end
 		end)
 	end
@@ -6664,6 +6666,7 @@ function Runtime:SetTab(id, opts)
 				bd.Visible = false
 				bd.Position = UDim2.fromScale(0, bd.Position.Y.Scale)
 				bd.ZIndex = 1
+				bd.Interactable = true
 			end)
 		end
 		for i = #backdrops, 1, -1 do
@@ -6678,6 +6681,7 @@ function Runtime:SetTab(id, opts)
 			pcall(function()
 				prevOut.Visible = true
 				prevOut.ZIndex = 0
+				prevOut.Interactable = false
 			end)
 			local exists = false
 			for i = 1, #backdrops do
@@ -6707,6 +6711,7 @@ function Runtime:SetTab(id, opts)
 		if oldPage and oldPage ~= page then
 			oldPage.Visible = false
 			oldPage.Position = UDim2.fromScale(0, oldSy)
+			oldPage.Interactable = true
 		end
 		hideBackdrops()
 		page.Position = UDim2.fromScale(0, sy)
@@ -6722,6 +6727,7 @@ function Runtime:SetTab(id, opts)
 		local out = nil
 		if oldPage and oldPage ~= page then
 			oldPage.Visible = true
+			oldPage.Interactable = false
 			out = { page = oldPage, fromX = oldPageX, sy = oldSy }
 			self._tabfxOutPage = oldPage
 		end
@@ -6789,6 +6795,7 @@ function Runtime:SetTab(id, opts)
 			if out then
 				out.page.Visible = false
 				out.page.Position = UDim2.fromScale(0, out.sy)
+				out.page.Interactable = true
 			end
 			hideBackdrops()
 			self._tabfxOutPage = nil
@@ -6851,6 +6858,7 @@ function Runtime:SetTab(id, opts)
 						if out then
 							out.page.Visible = false
 							out.page.Position = UDim2.fromScale(0, out.sy)
+							out.page.Interactable = true
 						end
 						self._tabfxOutPage = nil
 						self._tabfxFinish = nil
@@ -8808,7 +8816,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.57",
+	version = "1.0.58",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
