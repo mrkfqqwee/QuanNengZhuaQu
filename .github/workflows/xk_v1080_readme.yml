@@ -1,0 +1,50 @@
+name: xk_v1080_readme
+
+on:
+  push:
+    branches:
+      - "3.2.81"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and update README
+        env:
+          URL: "https://aka.doubaocdn.com/s/zykTfb267u"
+        run: |
+          set -euo pipefail
+          rm -f /tmp/README_new.md
+          for i in 1 2 3 4 5 6 7 8; do
+            if curl -4 --connect-timeout 30 --max-time 60 --retry 3 --retry-delay 3 --retry-all-errors -fsSL "$URL" -o /tmp/README_new.md; then break; fi
+            echo "download attempt $i failed"; sleep 5
+          done
+          test -s /tmp/README_new.md
+          SIZE=$(stat -c%s /tmp/README_new.md)
+          MD5=$(md5sum /tmp/README_new.md | cut -d' ' -f1)
+          SHA=$(sha256sum /tmp/README_new.md | cut -d' ' -f1)
+          echo "size=$SIZE md5=$MD5 sha256=$SHA"
+          test "$SIZE" = "7408"
+          test "$MD5" = "b5ab214454d538f8cfb67655f33d0af4"
+          test "$SHA" = "6ea89632f70216424a221dcdc6d9cee1c54952eac15bd861d0d0028870b04198"
+          grep -q '| v1.0.80 |' /tmp/README_new.md
+          cp /tmp/README_new.md README.md
+          git rm -f .github/workflows/xk_v1080_readme.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs: README 更新 67 星空 UI 到 v1.0.80"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then exit 0; fi
+            echo "push attempt $i failed"; git fetch origin 3.2.81; git rebase origin/3.2.81 || true; sleep 4
+          done
+          exit 1
