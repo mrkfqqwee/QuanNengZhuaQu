@@ -7,7 +7,7 @@ Roblox · 安卓 Delta（忍者）执行器单文件脚本合集。
 | [`11.lua`](./11.lua) | 全能抓取工具 · 离线单文件版（WindUI 界面） | 3.2.82 |
 | [`fanzui_v2.lua`](./fanzui_v2.lua) | 犯罪模拟器助手+绘制 · 合并版（21 个页签） | v2.0.89 |
 | [`yingUI AI 乱改版.lua`](./yingUI%20AI%20%E4%B9%B1%E6%94%B9%E7%89%88.lua) | yingUI · Ying UI 复刻 AI 乱改版 | v4.0.53 |
-| [`67 星空 UI.lua`](./67%20%E6%98%9F%E7%A9%BA%20UI.lua) | 星空UI库 · 3D 裸眼动效 UI 库（单文件） | v1.0.47 |
+| [`67 星空 UI.lua`](./67%20%E6%98%9F%E7%A9%BA%20UI.lua) | 星空UI库 · 3D 裸眼动效 UI 库（单文件） | v1.0.48 |
 
 用 Delta「本地文件 / 导入脚本」导入执行。
 
@@ -58,7 +58,7 @@ Roblox 通用客户端抓取工具 · 离线单文件版 · WindUI 界面 · 约
 
 ## 星空UI库（`67 星空 UI.lua`）
 
-- 星空主题的单文件 Delta 可注入 UI 库（v1.0.47）：主界面 + 灵动岛收起/展开（带回弹）、导航胶囊滑动切页、长按预览图弹出 67 原画、右下金箔 / 灵动岛 / 上边框三处流光、3D 裸眼视差 + 点哪哪抬起
+- 星空主题的单文件 Delta 可注入 UI 库（v1.0.48）：主界面 + 灵动岛收起/展开（带回弹）、导航胶囊滑动切页、长按预览图弹出 67 原画、右下金箔 / 灵动岛 / 上边框三处流光、3D 裸眼视差 + 点哪哪抬起
 - 自带功能页（开关 / 滑块 / 应用按钮 / 待生效徽标）与完整 UI 库 API（`AddTab` / `AddToggle` / `AddSlider` / `AddButton` / `SetValue` / `GetValue` / `Apply` / `SetTab` / `SetSetting` 等），演示功能可直接替换成自己的游戏逻辑
 - 约 7.30 MB，内嵌 52 张 PNG（真机按执行器文件系统条件落盘缓存）；注入后对象挂在 `getgenv().XingKongUI`
 - raw 链接：`https://raw.githubusercontent.com/mrkfqqwee/QuanNengZhuaQu/3.2.81/67%20%E6%98%9F%E7%A9%BA%20UI.lua`
