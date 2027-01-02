@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.159  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.160  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.116（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.117（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.116 和 1.0.24），
-      外层合并版号 v2.0.159，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.117 和 1.0.24），
+      外层合并版号 v2.0.160，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.159 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.160 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.160（acore v1.3.117 修秒开交互把 HoldDuration 写 0 只看 pcall 不看返回也不读回：写报错 / 静默没改也涨 quickPromptHits 并记原值快照，提示其实没变 0；现在写 0 后读回必须是 0 才算命中并记快照，失败不涨命中不记快照、写「秒开交互：这次归 0 没成功（提示按住时间写不进或读不回），不算命中」，写歪成非 0 值先尽量写回原值；核心 1.3.116 → 1.3.117，dcore 保持 1.0.24）
   v2.0.159（acore v1.3.116 修自动搬石头砸玻璃扔石头时 HandWeld 关不掉也照扔：Core.autoStoneThrow 对 part:FindFirstChild("HandWeld") 的 hw.Enabled=false 只用 pcall 包住不看返回也不读回，关了没生效照样设速度并发 LootRelease、统计 stoneAutoThrow+1、进 flying；石头还焊在手上没飞出去，服务端却可能放手，石头卡住 / 白费一次扔出；现在关完读回 hw.Enabled 必须等于 false，报错 / 静默没关 / 读回失败直接返回 false 和「石头手焊解不开（HandWeld 关不掉），没扔」，不设速度不发 LootRelease 不涨统计；tickAutoStone 的 aim 阶段拿到失败原因回 idle 冷却 1 秒、保留石头下轮换目标重试；核心 1.3.115 → 1.3.116，dcore 保持 1.0.24）
   v2.0.158（acore v1.3.115 修「清空已丢车里标记」失败也假装清空：Core.clearCarDropMarks 对 CSMCarDropped 的 SetAttribute(nil) 用 pcall 包住不看返回也不读回，失败 / 静默没清掉照样清本地弱键表、carDropCleared 计数 +1、日志写「清空 N 件」，物品属性还是 true，isCarDropMarked 继续过滤但界面说清掉了；现在写完读回确认属性不是 true 才算清掉，失败留在新的本地弱键表（仍算已标记）返回 (cleared, failed)，日志写成功 / 失败件数，下次再清会重试；aui「清空已丢车里标记」按钮按 failed 提示「清掉 N 件；M 件没清掉还标着（看日志）」；核心 1.3.114 → 1.3.115，dcore 保持 1.0.24）
   v2.0.157（aui 全部停下失败 toast 补上自动丢车里：停止时传回原位失败核心会留 Core._carDrop.retryBack 等补传，cfg.autoCarDrop 已关但角色还在车上 / 没回原位；之前全部停下 leftParts 没看 retryBack，会误弹「所有自动开关都关了」；现在 retryBack 还在就把「自动丢车里（待补传回原位）」算进没关掉还开着，恢复后再次全部停下传回成功就不提；acore 仍 1.3.114，dcore 保持 1.0.24）
@@ -41179,6 +41180,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.160（合并版）：修秒开交互触发时把 ProximityPrompt.HoldDuration 写 0 只用 pcall 包住、不看返回也不读回，写报错 / 静默没改也先加 quickPromptHits 计数并记下原值快照，提示按住时间其实还是原值、功能没生效还当成命中（读回被夹成别的非 0 值也发现不了）；现在写 0 后读回必须是 0 才算命中并记快照；写不进 / 静默没改 / 读不回都不涨命中、不记快照并写「秒开交互：这次归 0 没成功（提示按住时间写不进或读不回），不算命中」日志；写歪成别的非 0 值先尽量写回原值，写不回才记快照留给关掉时重试还原
 -- v2.0.159（合并版）：修自动搬石头砸玻璃扔石头时 HandWeld 关不掉也照扔——Core.autoStoneThrow 对 part:FindFirstChild("HandWeld") 的 hw.Enabled=false 只用 pcall 包住不看返回也不读回，关了没生效照样设 AssemblyLinearVelocity / AssemblyAngularVelocity 并发 LootRelease、统计 stoneAutoThrow+1、进 flying；石头还焊在手上没飞出去，服务端却可能放手，石头卡住 / 白费一次扔出；现在关完读回 hw.Enabled 必须等于 false，报错 / 静默没关 / 读回失败直接返回 false 和「石头手焊解不开（HandWeld 关不掉），没扔」，不设速度不发 LootRelease 不涨统计；tickAutoStone 的 aim 阶段拿到失败原因回 idle 冷却 1 秒、保留石头下轮换目标重试
 -- v2.0.158（合并版）：修「清空已丢车里标记」失败也假装清空——Core.clearCarDropMarks 对 CSMCarDropped 的 SetAttribute(nil) 用 pcall 包住不看返回也不读回，失败 / 静默没清掉照样清本地弱键表、carDropCleared 计数 +1、日志写「清空 N 件」，物品属性还是 true，isCarDropMarked 继续过滤但界面说清掉了；现在写完读回确认属性不是 true 才算清掉，失败留在新的本地弱键表（仍算已标记）返回 (cleared, failed)，日志写成功 / 失败件数，下次再清会重试；aui「清空已丢车里标记」按钮按 failed 提示「清掉 N 件；M 件没清掉还标着（看日志）」
 -- v2.0.156（合并版）：修自动丢进车里正常流程（不是手动取消）传回原位失败也清 origin——to_car 发现手里物品没了 / LootRelease 没发出去 / dropping 确实放下后这三条回原位调用都忽略 carDropBack 返回，失败仍走 back 0.12 秒后清空 origin，人留在车里、下一轮又继续；现在三处都检查返回，失败保留 origin + retryBack + retryFromStop=false + retryText 结果前缀，wait=0 由 tickCarDrop 开头补传（autoCarDrop 关着也补），成功写结果前缀 +「（已补传回原位）」并写日志、失败写结果前缀 +「；回原位失败，稍后重试」；carDropText 对非停止的 retryBack 显示「待补传回原位」；skipBack 回安全点分支照旧不重试原点；carDropCancel 成功 / 正常 back 清理 / carDropResetFlow / setAutoCarDrop 开时清 retryFromStop / retryText
@@ -41598,7 +41600,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.116"
+Core.VERSION = "1.3.117"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -56268,7 +56270,6 @@ function Core.quickPromptFire(prompt)
 		return
 	end
 	local T = Core.TOOLS
-	Core.stats.quickPromptHits = (Core.stats.quickPromptHits or 0) + 1
 	local map = T.promptHold
 	if not map then
 		return
@@ -56277,12 +56278,34 @@ function Core.quickPromptFire(prompt)
 	if not okH then
 		return
 	end
-	if map[prompt] == nil then
-		map[prompt] = hold
+	-- v1.3.117：写 0 后读回确认必须是 0 才计命中 / 记原值快照；
+	-- 写报错 / 静默没改 / 读不回不算命中，写歪成别的非 0 值先尽量写回原值，写不回才把原值记进快照留给关掉时重试还原
+	if tonumber(hold) == 0 then
+		if map[prompt] == nil then
+			map[prompt] = hold
+		end
+		Core.stats.quickPromptHits = (Core.stats.quickPromptHits or 0) + 1
+		return
 	end
-	if hold ~= 0 then
-		pcall(function() prompt.HoldDuration = 0 end)
+	local okW = pcall(function() prompt.HoldDuration = 0 end)
+	local okR, after = pcall(function() return prompt.HoldDuration end)
+	if okR and tonumber(after) == 0 then
+		if map[prompt] == nil then
+			map[prompt] = hold
+		end
+		Core.stats.quickPromptHits = (Core.stats.quickPromptHits or 0) + 1
+		return
 	end
+	if okR and tonumber(after) ~= tonumber(hold) then
+		pcall(function() prompt.HoldDuration = hold end)
+		local okB, back = pcall(function() return prompt.HoldDuration end)
+		if not (okB and tonumber(back) == tonumber(hold)) then
+			if map[prompt] == nil then
+				map[prompt] = hold
+			end
+		end
+	end
+	toolsMsg("秒开交互：这次归 0 没成功（提示按住时间写不进或读不回），不算命中")
 end
 
 function Core.setQuickPrompt(on)
@@ -64415,8 +64438,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.159（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.116）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.160（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.117）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.160：acore v1.3.117 修秒开交互触发时把 ProximityPrompt.HoldDuration 写 0 只用 pcall 包住、不看返回也不读回，写报错 / 静默没改也先加 quickPromptHits 计数并记下原值快照，提示按住时间其实还是原值、功能没生效还当成命中；现在写 0 后读回必须是 0 才算命中并记快照；写不进 / 静默没改 / 读不回都不涨命中、不记快照并写「秒开交互：这次归 0 没成功（提示按住时间写不进或读不回），不算命中」日志；写歪成别的非 0 值先尽量写回原值，写不回才记快照留给关掉时重试还原（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.159：acore v1.3.116 修自动搬石头砸玻璃扔石头时 HandWeld 关不掉也照扔——Core.autoStoneThrow 对 part:FindFirstChild("HandWeld") 的 hw.Enabled=false 只用 pcall 包住不看返回也不读回，关了没生效照样设 AssemblyLinearVelocity / AssemblyAngularVelocity 并发 LootRelease、统计 stoneAutoThrow+1、进 flying；石头还焊在手上没飞出去，服务端却可能放手，石头卡住 / 白费一次扔出；现在关完读回 hw.Enabled 必须等于 false，报错 / 静默没关 / 读回失败直接返回 false 和「石头手焊解不开（HandWeld 关不掉），没扔」，不设速度不发 LootRelease 不涨统计；tickAutoStone 的 aim 阶段拿到失败原因回 idle 冷却 1 秒、保留石头下轮换目标重试（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.158：acore v1.3.115 修「清空已丢车里标记」失败也假装清空——Core.clearCarDropMarks 对 CSMCarDropped 的 SetAttribute(nil) 用 pcall 包住不看返回也不读回，失败 / 静默没清掉照样清本地弱键表、carDropCleared 计数 +1、日志写「清空 N 件」，物品属性还是 true，isCarDropMarked 继续过滤但界面说清掉了；现在写完读回确认属性不是 true 才算清掉，失败留在新的本地弱键表（仍算已标记）返回 (cleared, failed)，日志写成功 / 失败件数，下次再清会重试；aui「清空已丢车里标记」按钮按 failed 提示「清掉 N 件；M 件没清掉还标着（看日志）」（dcore 保持 v1.0.24）
 --   v2.0.157：aui 全部停下失败 toast 补上自动丢车里——停止时传回原位失败核心会留 Core._carDrop.retryBack 等补传（cfg.autoCarDrop 已关但角色还在车上 / 没回原位），之前 leftParts 没看 retryBack，会误弹「所有自动开关都关了」；现在 retryBack 还在就把「自动丢车里（待补传回原位）」算进没关掉还开着，恢复后再次全部停下传回成功就不提（acore 仍 v1.3.114，dcore 保持 v1.0.24）
@@ -64554,7 +64578,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.159"
+local MERGED_VERSION = "2.0.160"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
