@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.179  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.180  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.136（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.137（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.136 和 1.0.24），
-      外层合并版号 v2.0.179，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.137 和 1.0.24），
+      外层合并版号 v2.0.180，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.179 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.180 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.180（acore v1.3.137 修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错打断 Core.tick 与按钮：lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件），findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分 Value / Weight 读不到按缺省 0 / 1），liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物），恢复后照常；核心 1.3.136 → 1.3.137，aui / dcore 不动，dcore v1.0.24）
   v2.0.179（acore v1.3.136 修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里剩下的直接 GetAttribute 读报错打断 AUI.refresh / Core.snapshot：HeldBy / Value 读报错记 e.bad 排除出没人拿 / 总值 / 最贵 / 搜索 / 全图最贵，HeldBy 读不到也不当手持；Kind 读报错显示 ?、Weight 读报错按缺省 1 且都不写缓存，恢复后照常；核心 1.3.135 → 1.3.136，aui / dcore 不动，dcore v1.0.24）
   v2.0.178（acore v1.3.135 修 Core.tick 手部位与自动破解、手持状态段落剩下的直接 GetAttribute 读报错打断整轮：handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮不发远程不涨统计；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，hackStash 读报错不入库；snapshot / statBagText / infoHeldText 坏项显示缺省或读不到，isStashable 读报错不写缓存；核心 1.3.134 → 1.3.135，aui / dcore 不动，dcore v1.0.24）
   v2.0.177（acore v1.3.134 修自动搬石头整条链路直接 GetAttribute 读报错抛异常打断 Core.tick：heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24）
@@ -41193,6 +41194,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.180（合并版）：修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错会抛异常打断 Core.tick 与按钮——lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件）、findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分用的 Value / Weight 读不到按缺省 0 / 1）、liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物）；恢复后照常
 -- v2.0.179（合并版）：修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里直接 GetAttribute 读报错会抛异常打断 AUI.refresh / Core.snapshot / 搜索 / 地图总览 / 全图最贵——HeldBy / Value 读报错记 e.bad 排除出汇总 / 搜索 / 最贵，HeldBy 读不到也不当手持；Kind 读报错返回 nil 显示 ? 且不写缓存；Weight 读报错按缺省 1 且不写缓存；恢复后照常
 -- v2.0.178（合并版）：修 Core.tick 手部位（自动入库 / 自动开包 / 自动喝饮料 / 连招 / 自动丢弃 / 开包前腾手）与自动破解、手持状态段落里剩下直接 GetAttribute 读报错抛异常打断整轮——handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮不发远程不涨统计；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，收尾 hackStash 读报错不入库；snapshot / statBagText / infoHeldText 手持属性读报错不再抛异常（坏项显示缺省 / 读不到，isStashable 读报错不写缓存）；全部保持不抛异常
 -- v2.0.177（合并版）：修自动搬石头整条链路剩的直接 GetAttribute 读报错会把异常抛给 Core.tick 整轮打断——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程、返回 false、0.5 秒后再试；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下，也不扣倒计时不扔；全部保持不抛异常
@@ -41638,7 +41640,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.136"
+Core.VERSION = "1.3.137"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42599,8 +42601,17 @@ function Core.lootWanted(m)
 	if cfg.carDropFilter and Core.isCarDropMarked(m) then
 		return false
 	end
-	local v = tonumber(m:GetAttribute("Value")) or 0
-	local w = tonumber(m:GetAttribute("Weight")) or 1
+	-- v2.0.180：Value / Weight / Kind 读报错跳过这一件（不当 0 / 1 继续选），不能抛异常打断 Core.tick 自动拾取 / 全图硬拿 / 自动丢进车里 / 装车卖货
+	local okV, rawV = pcall(readAttr, m, "Value")
+	if not okV then
+		return false
+	end
+	local okW, rawW = pcall(readAttr, m, "Weight")
+	if not okW then
+		return false
+	end
+	local v = tonumber(rawV) or 0
+	local w = tonumber(rawW) or 1
 	local minV = tonumber(cfg.lootMinValue) or 0
 	if minV > 0 and v < minV then
 		return false
@@ -42616,7 +42627,11 @@ function Core.lootWanted(m)
 	if kindF == "有价物" then
 		return v > 0
 	end
-	return m:GetAttribute("Kind") == kindF
+	local okK, kind = pcall(readAttr, m, "Kind")
+	if not okK then
+		return false
+	end
+	return kind == kindF
 end
 
 -- 找附近能拿的赃物（按排序规则）
@@ -42629,19 +42644,25 @@ function Core.findLootNear(radius, sortMode, skipFn)
 	local pos = hrp.Position
 	local best, bestScore = nil, nil
 	for _, m in ipairs(Core.lootList()) do
-		if m:GetAttribute("HeldBy") == nil and Core.lootWanted(m) and not (skipFn and skipFn(m)) then
+		-- v2.0.180：HeldBy 读报错跳过这一件（不知道有没有人拿）；排序用的 Value / Weight 读报错按缺省 0 / 1 算（只影响排序，不影响选不选）
+		local okH, heldBy = pcall(readAttr, m, "HeldBy")
+		if okH and heldBy == nil and Core.lootWanted(m) and not (skipFn and skipFn(m)) then
 			local p = Core.lootPos(m)
 			if p then
 				local d = vdist(pos, p)
 				if d <= radius then
 					local score
 					if sortMode == "最贵优先" then
-						score = -(tonumber(m:GetAttribute("Value")) or 0) * 1000 + d
+						local okSc, rawSc = pcall(readAttr, m, "Value")
+						score = -(tonumber(okSc and rawSc or nil) or 0) * 1000 + d
 					elseif sortMode == "最轻优先" then
-						score = (tonumber(m:GetAttribute("Weight")) or 1) * 1000 + d
+						local okSc, rawSc = pcall(readAttr, m, "Weight")
+						score = (tonumber(okSc and rawSc or nil) or 1) * 1000 + d
 					elseif sortMode == "性价比优先" then
-						local val = tonumber(m:GetAttribute("Value")) or 0
-						local wt = tonumber(m:GetAttribute("Weight")) or 1
+						local okA, rawA = pcall(readAttr, m, "Value")
+						local okB, rawB = pcall(readAttr, m, "Weight")
+						local val = okA and (tonumber(rawA) or 0) or 0
+						local wt = okB and (tonumber(rawB) or 1) or 1
 						if wt < 0.1 then
 							wt = 0.1
 						end
@@ -42674,16 +42695,37 @@ function Core.liftSizeOf(m)
 	if not m then
 		return nil
 	end
-	local kind = m:GetAttribute("Kind") or ""
-	if LIFT_SPECIAL_KINDS[kind] or m:GetAttribute("AnyoneLifts") then
+	-- v2.0.180：Kind / AnyoneLifts / Value / Weight / Stashable 读报错一律返回 nil（这轮不当可搬物、不抛异常打断 Core.tick / 强制搬起 / 自动丢进车里）
+	local okK, rawK = pcall(readAttr, m, "Kind")
+	if not okK then
 		return nil
 	end
-	local value = tonumber(m:GetAttribute("Value")) or 0
+	local kind = rawK or ""
+	if LIFT_SPECIAL_KINDS[kind] then
+		return nil
+	end
+	local okA, anyone = pcall(readAttr, m, "AnyoneLifts")
+	if not okA or anyone then
+		return nil
+	end
+	local okV, rawV = pcall(readAttr, m, "Value")
+	if not okV then
+		return nil
+	end
+	local value = tonumber(rawV) or 0
 	if value <= 0 then
 		return nil
 	end
-	local weight = tonumber(m:GetAttribute("Weight")) or 1
-	if m:GetAttribute("Stashable") == true or weight < 2 then
+	local okW, rawW = pcall(readAttr, m, "Weight")
+	if not okW then
+		return nil
+	end
+	local weight = tonumber(rawW) or 1
+	local okS, stashable = pcall(readAttr, m, "Stashable")
+	if not okS then
+		return nil
+	end
+	if stashable == true or weight < 2 then
 		return "small"
 	end
 	return "heavy"
@@ -42695,10 +42737,16 @@ function Core.liftLocked(m, have)
 	if not m or Core.liftSizeOf(m) == nil then
 		return nil
 	end
-	if m:GetAttribute("AnyoneLifts") then
+	-- v2.0.180：AnyoneLifts / Weight 读报错返回 nil（这轮不算锁定重物），不抛异常
+	local okA, anyone = pcall(readAttr, m, "AnyoneLifts")
+	if not okA or anyone then
 		return nil
 	end
-	local weight = tonumber(m:GetAttribute("Weight")) or 1
+	local okW, rawW = pcall(readAttr, m, "Weight")
+	if not okW then
+		return nil
+	end
+	local weight = tonumber(rawW) or 1
 	if weight < 2 then
 		return nil
 	end
@@ -42722,7 +42770,9 @@ function Core.findForceLiftNear(radius, skipFn)
 	local have = tonumber(Core.attr("Shop_Lifter")) or 0
 	local best, bestD, bestNeed, bestW = nil, nil, nil, nil
 	for _, m in ipairs(Core.lootList()) do
-		if m:GetAttribute("HeldBy") == nil and not (Core.cfg.carDropFilter and Core.isCarDropMarked(m)) and not (skipFn and skipFn(m)) then
+		-- v2.0.180：HeldBy 读报错跳过这一件（不知道有没有人拿）；liftLocked 内部已 pcall
+		local okH, heldBy = pcall(readAttr, m, "HeldBy")
+		if okH and heldBy == nil and not (Core.cfg.carDropFilter and Core.isCarDropMarked(m)) and not (skipFn and skipFn(m)) then
 			local need, w = Core.liftLocked(m, have)
 			if need then
 				local p = Core.lootPos(m)
@@ -42797,7 +42847,9 @@ function Core.sweepLoot(maxCount, interval)
 		if sent >= maxCount then
 			break
 		end
-		if m:GetAttribute("HeldBy") == nil and Core.lootWanted(m) then
+		-- v2.0.180：HeldBy 读报错跳过这一件（不知道有没有人拿）；lootWanted 内部已 pcall
+		local okH, heldBy = pcall(readAttr, m, "HeldBy")
+		if okH and heldBy == nil and Core.lootWanted(m) then
 			local ok = Core.fire("LootGrab", m)
 			if ok then
 				sent = sent + 1
@@ -45003,8 +45055,9 @@ function Core.findLootInBox(box, failed)
 	end
 	for _, m in ipairs(Core.lootList()) do
 		if m and m.Parent and not (failed and failed[m]) then
-			local held = m:GetAttribute("HeldBy")
-			if not held or held == LP.UserId then
+			-- v2.0.180：HeldBy 读报错跳过这一件（不知道有没有人拿），不能抛异常打断装车卖货卸货 / 自动丢进车里的 tick
+			local okH, held = pcall(readAttr, m, "HeldBy")
+			if okH and (not held or held == LP.UserId) then
 				local ok, pos = pcall(Core.lootPos, m)
 				if ok and pos and Core.boxHas(box, pos) then
 					return m
@@ -65258,8 +65311,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.179（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.136）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.180（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.137）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.180：acore v1.3.137 修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错打断 Core.tick 与按钮——lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件），findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分 Value / Weight 读不到按缺省 0 / 1），liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物），恢复后照常；核心 1.3.136 → 1.3.137，aui / dcore 不动，dcore v1.0.24
 --   v2.0.179：acore v1.3.136 修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里剩下的直接 GetAttribute 读报错打断 AUI.refresh / Core.snapshot——HeldBy / Value 读报错记 e.bad 排除出没人拿 / 总值 / 最贵 / 搜索 / 全图最贵，HeldBy 读不到也不当手持；Kind 读报错显示 ?、Weight 读报错按缺省 1，且都不写缓存，恢复后照常；核心 1.3.135 → 1.3.136，aui / dcore 不动，dcore v1.0.24
 --   v2.0.178：acore v1.3.135 修 Core.tick 手部位与自动破解、手持状态段落剩下的直接 GetAttribute 读报错打断整轮——handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，hackStash 读报错不入库；snapshot / statBagText / infoHeldText 坏项显示缺省或读不到，isStashable 读报错不写缓存；核心 1.3.134 → 1.3.135，aui / dcore 不动，dcore v1.0.24
 --   v2.0.177：acore v1.3.134 修自动搬石头整条链路剩的直接 GetAttribute 读报错抛异常打断 Core.tick——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24
@@ -65417,7 +65471,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.179"
+local MERGED_VERSION = "2.0.180"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
