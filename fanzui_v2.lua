@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.184  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.185  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.141（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.142（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.141 和 1.0.24），
-      外层合并版号 v2.0.184，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.142 和 1.0.24），
+      外层合并版号 v2.0.185，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.184 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.185 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）：findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24）
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
   v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字：Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24）
   v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24)
@@ -41198,6 +41199,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.185（合并版）：把剩下路径里的 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常
 -- v2.0.184（合并版）：修 Humanoid 属性直接读报错（上一轮清完 GetAttribute，剩下 Health / MaxHealth / WalkSpeed 还有一批直接读）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错吞掉不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常
 -- v2.0.183（合并版）：修最后一轮直接 GetAttribute 读报错抛异常——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame（Stepped 每帧）/ setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；另外 heldCard 的 Kind（自动刷卡 / 按钮）、tryPin 的 Template（自动输 PIN / 按钮）、hasMedKit 的 Template（自动复活）、titleText 的 Title / Titles（称号状态，读不到显示「读不到」）改 pcall；恢复后照常
 -- v2.0.182（合并版）：修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错抛异常打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常
@@ -41648,7 +41650,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.141"
+Core.VERSION = "1.3.142"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42007,6 +42009,30 @@ function Core._safeHum()
 		return h
 	end
 	return nil
+end
+-- v2.0.185：给攻击目标用的严格存活判断：没 Humanoid / Health 读报错 / <=0 都不当目标；
+-- 只认「有 Humanoid 且 Health 读到了并且 > 0」
+function Core._humAliveStrict(h)
+	if not h then
+		return false
+	end
+	local ok, v = pcall(Core._readField, h, "Health")
+	if not ok then
+		return false
+	end
+	return (tonumber(v) or 0) > 0
+end
+-- v2.0.185：给防报警 / 防房客看的宽松存活判断：没 Humanoid / Health 读报错都当还活着（不跳过威胁）；
+-- 只明确读到 <=0 才算死
+function Core._humAliveLoose(h)
+	if not h then
+		return true
+	end
+	local ok, v = pcall(Core._readField, h, "Health")
+	if not ok then
+		return true
+	end
+	return (tonumber(v) or 0) > 0
 end
 
 -- v2.0.8：一轮界面刷新里的属性读取改批量——Core.beginAttrSnap() 时对 Player / ReplicatedStorage / workspace
@@ -42993,7 +43019,7 @@ function Core.findTarget(radius, mode)
 					for _, m in ipairs(kids) do
 						if m:IsA("Model") then
 							local h = humanoidOf(m)
-							if h and (h.Health or 0) > 0 then
+							if Core._humAliveStrict(h) then
 								local part = targetPartOf(m)
 								if part then
 									local d = vdist(pos, part.Position)
@@ -43020,7 +43046,7 @@ function Core.findTarget(radius, mode)
 				if pl ~= LP and pl.Character then
 					local c = pl.Character
 					local h = humanoidOf(c)
-					if h and (h.Health or 0) > 0 then
+					if Core._humAliveStrict(h) then
 						-- v2.0.182：Downed / Arrested 读报错不抛到 Core.tick——这玩家状态确认不了，这一轮跳过不当目标
 						local okD, dv = pcall(readAttr, pl, "Downed")
 						local okA, av = pcall(readAttr, pl, "Arrested")
@@ -47137,8 +47163,12 @@ function Core.policeNear()
 		if m:IsA("Model") then
 			local alive = true
 			local h = m:FindFirstChildOfClass("Humanoid")
-			if h and (tonumber(h.Health) or 0) <= 0 then
-				alive = false
+			-- v2.0.185：Health 读报错不当死警察（保守当活着）
+			if h then
+				local okH, hv = pcall(Core._readField, h, "Health")
+				if okH and (tonumber(hv) or 0) <= 0 then
+					alive = false
+				end
 			end
 			if alive then
 				local p = Core.lootPos(m)
@@ -47450,7 +47480,7 @@ function Core.sightThreat()
 					end
 					if m:IsA("Model") and okKO and ko == nil and okSg then
 						local hum = m:FindFirstChildOfClass("Humanoid")
-						if not hum or (tonumber(hum.Health) or 0) > 0 then
+						if Core._humAliveLoose(hum) then
 							local s = tonumber(sg) or 0
 							if s > 0 then
 								local p = Core.lootPos(m)
@@ -47699,7 +47729,7 @@ function Core.witnessThreat(radius)
 					end
 					if m:IsA("Model") and okKO and ko == nil and okSg then
 						local hum = m:FindFirstChildOfClass("Humanoid")
-						if not hum or (tonumber(hum.Health) or 0) > 0 then
+						if Core._humAliveLoose(hum) then
 							local p = Core.lootPos(m)
 							local d = (p and p0) and vdist(p0, p) or math.huge
 							local s = tonumber(sg) or 0
@@ -49350,10 +49380,17 @@ function Core.reportLine()
 	local held = Core.heldLoot()
 	local qn = numOf(Core.wsAttr("QuotaProgress"))
 	local qm = numOf(Core.wsAttr("QuotaTarget"))
-	local h = Core.hum()
+	local h = Core._safeHum()
+	local hpTxt = "-"
+	if h then
+		local okH, hv = pcall(Core._readField, h, "Health")
+		if okH then
+			hpTxt = tostring(math.floor(numOf(hv)))
+		end
+	end
 	return string.format("报时：现金 %s · 等级 %s · 血 %s · 弹药 %s · 配额 %s/%s · 区域 %s · 夜晚 %s · 手持 %s",
 		Core.money(numOf(Core.attr("Cash"))), tostring(Core.attr("Level") or 0),
-		tostring(h and math.floor(numOf(h.Health)) or 0), tostring(Core.attr("Ammo") or 0),
+		hpTxt, tostring(Core.attr("Ammo") or 0),
 		Core.money(qn), Core.money(qm), tostring(Core.wsAttr("NightArea") or "-"),
 		(Core.wsAttr("NightActive") == true and "中" or "否"), (held and tostring(held.Name) or "空手"))
 end
@@ -50693,23 +50730,41 @@ function Core._airJumpDown(hum)
 	if Core._moveKeyDown("Space") then
 		return true
 	end
-	if hum and hum.Jump == true then
-		return true
+	if hum then
+		local okJ, jv = pcall(Core._readField, hum, "Jump")
+		if okJ and jv == true then
+			return true
+		end
 	end
 	return false
 end
 
 function Core._normalJumpSpeed(hum)
 	local cap = tonumber(Core.MOVE.airMaxJump) or 50
-	local jumpPower = hum and tonumber(hum.JumpPower) or nil
-	local usePower = hum and hum.UseJumpPower
+	local jumpPower, usePower, jh = nil, nil, nil
+	if hum then
+		local okP, pv = pcall(Core._readField, hum, "JumpPower")
+		if okP then
+			jumpPower = tonumber(pv)
+		end
+		local okU, uv = pcall(Core._readField, hum, "UseJumpPower")
+		if okU then
+			usePower = uv
+		end
+	end
 	local v
 	if usePower ~= false and jumpPower and jumpPower > 0 then
 		v = jumpPower
 	else
-		local jh = hum and tonumber(hum.JumpHeight) or nil
+		if hum then
+			local okJ, jv = pcall(Core._readField, hum, "JumpHeight")
+			if okJ then
+				jh = tonumber(jv)
+			end
+		end
 		if jh and jh > 0 then
-			local g = tonumber(workspace.Gravity) or 196.2
+			local okG, gv = pcall(Core._readField, workspace, "Gravity")
+			local g = okG and (tonumber(gv) or 196.2) or 196.2
 			v = math.sqrt(2 * g * jh)
 		end
 	end
@@ -50726,7 +50781,11 @@ function Core._isAirborne(hum)
 	if not hum then
 		return false
 	end
-	local fm = hum.FloorMaterial
+	local fm = nil
+	local okFm, fmv = pcall(Core._readField, hum, "FloorMaterial")
+	if okFm then
+		fm = fmv
+	end
 	if fm ~= nil then
 		local ok, isAir = pcall(function()
 			return fm == Enum.Material.Air
@@ -50983,7 +51042,7 @@ function Core._moveFrame(dt)
 	local hrp, hum
 	if flyOn or clipOn or airOn or MV.flying or MV.bodyVel or MV.bodyGyro or MV.psPending then
 		hrp = Core.hrp()
-		hum = Core.hum()
+		hum = Core._safeHum()
 	end
 	if flyOn and hrp and hum and Core.alive() then
 		Core._ensureFlyBodies(hrp)
@@ -51027,7 +51086,8 @@ function Core._moveFrame(dt)
 		if MV.bodyGyro and cf then
 			pcall(Core._setGyroCFrame, MV.bodyGyro, cf)
 		end
-		if hum.PlatformStand ~= true then
+		local okPS, psNow = pcall(Core._readField, hum, "PlatformStand")
+		if (not okPS) or psNow ~= true then
 			if Core._setPlatformStandChecked(hum, true) then
 				MV.psPending = true
 			end
@@ -51043,9 +51103,12 @@ function Core._moveFrame(dt)
 	else
 		if MV.flying or MV.bodyVel or MV.bodyGyro or MV.psPending then
 			local psOk = true
-			if hum and hum.PlatformStand == true then
-				if not Core._setPlatformStandChecked(hum, false) then
-					psOk = false
+			if hum then
+				local okPS, psNow = pcall(Core._readField, hum, "PlatformStand")
+				if (not okPS) or psNow == true then
+					if not Core._setPlatformStandChecked(hum, false) then
+						psOk = false
+					end
 				end
 			end
 			if psOk then
@@ -51177,13 +51240,16 @@ end
 -- v1.3.96：还原失败时不再断 Stepped / 清缓存 / 假成功：恢复 cfg.noClip=true、保留失败部件的原值快照并返回 false
 function Core.stopMove(reason)
 	local MV = Core.MOVE
-	local hum = Core.hum()
+	local hum = Core._safeHum()
 	local prefix = reason and (tostring(reason) .. "：") or ""
 	local hadFly = MV.psPending or MV.flying or MV.bodyVel ~= nil or MV.bodyGyro ~= nil
 	local psOk = true
-	if hadFly and hum and hum.PlatformStand == true then
-		if not Core._setPlatformStandChecked(hum, false) then
-			psOk = false
+	if hadFly and hum then
+		local okPS, psNow = pcall(Core._readField, hum, "PlatformStand")
+		if (not okPS) or psNow == true then
+			if not Core._setPlatformStandChecked(hum, false) then
+				psOk = false
+			end
 		end
 	end
 	if psOk then
@@ -51271,15 +51337,18 @@ function Core.setFly(on)
 		local MV = Core.MOVE
 		local otherMove = Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk
 		if not otherMove then
-			local hum = Core.hum()
-			if hum and hum.PlatformStand == true then
-				if not Core._setPlatformStandChecked(hum, false) then
-					Core.cfg.fly = true
-					MV.psPending = true
-					MV.psFailLogged = true
-					MV.lastWhy = "飞行：关失败（Humanoid.PlatformStand 还原写不进）"
-					Core.log("飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）")
-					return false
+			local hum = Core._safeHum()
+			if hum then
+				local okPS, psNow = pcall(Core._readField, hum, "PlatformStand")
+				if (not okPS) or psNow == true then
+					if not Core._setPlatformStandChecked(hum, false) then
+						Core.cfg.fly = true
+						MV.psPending = true
+						MV.psFailLogged = true
+						MV.lastWhy = "飞行：关失败（Humanoid.PlatformStand 还原写不进）"
+						Core.log("飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）")
+						return false
+					end
 				end
 			end
 		end
@@ -53593,10 +53662,16 @@ local function playerLineText(p, me, myPos, nowT)
 			end
 		end
 	end
-	local hp, maxhp = 0, 100
+	local hp, maxhp, hpOk = 0, 100, true
 	if hum then
-		hp = tonumber(hum.Health) or 0
-		maxhp = tonumber(hum.MaxHealth) or 100
+		local okH, hv = pcall(Core._readField, hum, "Health")
+		local okM, mv = pcall(Core._readField, hum, "MaxHealth")
+		if okH and okM then
+			hp = tonumber(hv) or 0
+			maxhp = tonumber(mv) or 100
+		else
+			hp, maxhp, hpOk = nil, nil, false
+		end
 	end
 	local rp = root and root.Position or nil
 	local lvlRaw, wantedRaw, downedV, bustedV
@@ -53643,7 +53718,8 @@ local function playerLineText(p, me, myPos, nowT)
 	local tag = (p == me) and "（自己）" or ""
 	local downed = downedOn and " · 倒地" or ""
 	local busted = bustedOn and " · 被抓" or ""
-	local line = tostring(p.Name) .. tag .. " · 血 " .. hp .. "/" .. maxhp .. " · 距离 " .. dist .. " 格 · 等级 " .. lvl
+	local hpTxt = hpOk and (tostring(hp) .. "/" .. tostring(maxhp)) or "-"
+	local line = tostring(p.Name) .. tag .. " · 血 " .. hpTxt .. " · 距离 " .. dist .. " 格 · 等级 " .. lvl
 		.. " · 通缉 " .. wanted .. downed .. busted
 	if c == nil then
 		c = {}
@@ -54936,7 +55012,7 @@ function Core.rageTargets(radius, mode)
 					for _, m in ipairs(kids) do
 						if m:IsA("Model") then
 							local h = humanoidOf(m)
-							if h and (tonumber(h.Health) or 0) > 0 then
+							if Core._humAliveStrict(h) then
 								local part = targetPartOf(m)
 								if part then
 									local d = vdist(pos, part.Position)
@@ -54963,7 +55039,7 @@ function Core.rageTargets(radius, mode)
 				if pl ~= LP and pl.Character then
 					local c = pl.Character
 					local h = humanoidOf(c)
-					local alive = h ~= nil and (tonumber(h.Health) or 0) > 0
+					local alive = Core._humAliveStrict(h)
 					if alive then
 						-- v2.0.182：Downed / Arrested / HardcoreOut / BustedUntil 任一读报错不抛到 Core.tick——这玩家状态确认不了，这一轮跳过
 						local okD, dv = pcall(readAttr, pl, "Downed")
@@ -55978,7 +56054,7 @@ function Core.findKillMate()
 		if pl ~= LP and pl.Character then
 			local c = pl.Character
 			local h = humanoidOf(c)
-			local alive = h ~= nil and (tonumber(h.Health) or 0) > 0
+			local alive = Core._humAliveStrict(h)
 			if alive then
 				-- v2.0.182：Arrested / HardcoreOut / BustedUntil 任一读报错不抛到按钮 / Core.tick——这玩家状态确认不了，这一轮跳过
 				local okA, av = pcall(readAttr, pl, "Arrested")
@@ -56071,7 +56147,13 @@ function Core.startKillMate()
 	st.hits = 0
 	st.wait = 0
 	st.cool = 0
-	st.lastHp = hum and tonumber(hum.Health) or nil
+	st.lastHp = nil
+	if hum then
+		local okH, hv = pcall(Core._readField, hum, "Health")
+		if okH then
+			st.lastHp = tonumber(hv)
+		end
+	end
 	st.downedTry = 0
 	st.fail = 0
 	st.lastWhy = "找到队友 " .. st.targetName .. "（距离 " .. string.format("%.1f", dist or 0) .. " 格），准备靠近 / 攻击"
@@ -56129,7 +56211,11 @@ function Core.killMateText()
 	if pl and pl.Character then
 		local hum = humanoidOf(pl.Character)
 		if hum then
-			hpTxt = tostring(math.floor(tonumber(hum.Health) or 0)) .. "/" .. tostring(math.floor(tonumber(hum.MaxHealth) or 100))
+			local okH, hv = pcall(Core._readField, hum, "Health")
+			local okM, mv = pcall(Core._readField, hum, "MaxHealth")
+			if okH and okM then
+				hpTxt = tostring(math.floor(tonumber(hv) or 0)) .. "/" .. tostring(math.floor(tonumber(mv) or 100))
+			end
 			local okD, d = pcall(function()
 				return pl:GetAttribute("Downed") == true
 			end)
@@ -56279,7 +56365,12 @@ function Core.tickKillMate(dt)
 		Core.log("一键打死队友：目标角色没了，停手")
 		return
 	end
-	local hp = tonumber(hum.Health) or 0
+	local okHp, hpv = pcall(Core._readField, hum, "Health")
+	if not okHp then
+		st.lastWhy = "目标血量读不到，先等一下"
+		return
+	end
+	local hp = tonumber(hpv) or 0
 	if hp <= 0 then
 		st.active = false
 		st.phase = "done"
@@ -57972,13 +58063,23 @@ function Core._charSaveHum(h)
 	if snap then
 		return snap
 	end
+	-- v2.0.185：六项原值逐个安全读取，任一读报错就不建快照（返回 nil），不把半张快照存进去
+	local ws, ok1 = Core._charGet(h, "WalkSpeed")
+	local jp, ok2 = Core._charGet(h, "JumpPower")
+	local uj, ok3 = Core._charGet(h, "UseJumpPower")
+	local hh, ok4 = Core._charGet(h, "HipHeight")
+	local ms, ok5 = Core._charGet(h, "MaxSlopeAngle")
+	local aj, ok6 = Core._charGet(h, "AutoJumpEnabled")
+	if not (ok1 and ok2 and ok3 and ok4 and ok5 and ok6) then
+		return nil
+	end
 	snap = {
-		walkSpeed = h.WalkSpeed,
-		jumpPower = h.JumpPower,
-		useJumpPower = h.UseJumpPower,
-		hipHeight = h.HipHeight,
-		maxSlopeAngle = h.MaxSlopeAngle,
-		autoJump = h.AutoJumpEnabled,
+		walkSpeed = ws,
+		jumpPower = jp,
+		useJumpPower = uj,
+		hipHeight = hh,
+		maxSlopeAngle = ms,
+		autoJump = aj,
 	}
 	C.saved[h] = snap
 	return snap
@@ -58047,8 +58148,8 @@ function Core._charApplyHum(h)
 	if (tonumber(hp) or 0) <= 0 then
 		return true
 	end
-	local okSave = pcall(Core._charSaveHum, h)
-	if not okSave then
+	local okSave, saveSnap = pcall(Core._charSaveHum, h)
+	if not okSave or saveSnap == nil then
 		return false, "角色原值保存失败"
 	end
 	local fails = {}
@@ -65572,8 +65673,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.184（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.141）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.185（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.142）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24
 --   v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24
 --   v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24
 --   v2.0.182：acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24
@@ -65736,7 +65838,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.184"
+local MERGED_VERSION = "2.0.185"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
