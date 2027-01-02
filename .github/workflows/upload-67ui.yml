@@ -1,0 +1,43 @@
+name: upload-67ui-v1059
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 3.2.81
+    paths:
+      - '.github/workflows/upload-67ui.yml'
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify
+        run: |
+          curl -fsSL 'https://aka.doubaocdn.com/s/NxUjaJvRZR' -o /tmp/67ui.lua
+          test "$(wc -c < /tmp/67ui.lua)" = '7329519'
+          test "$(md5sum /tmp/67ui.lua | awk '{print $1}')" = 'e9c179160659fa6bec8444aa80093daa'
+          grep -q 'v1.0.59' /tmp/67ui.lua
+          git hash-object /tmp/67ui.lua | grep -q '^a430afb384b825902aeb35faaf72a0888533f64c$'
+      - name: Commit and push fixed file (retry on concurrent push)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4; do
+            git fetch origin 3.2.81
+            git reset --hard FETCH_HEAD
+            cp /tmp/67ui.lua '67 星空 UI.lua'
+            git rm -f --ignore-unmatch '.github/workflows/upload-67ui.yml'
+            git add '67 星空 UI.lua'
+            git commit -m 'chore: 更新 67 星空 UI.lua 至 v1.0.59 (size 7329519 md5 e9c179160659fa6bec8444aa80093daa)' || true
+            if git push origin HEAD:3.2.81; then
+              exit 0
+            fi
+            sleep 20
+          done
+          exit 1
