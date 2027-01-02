@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.186  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.187  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.143（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.144（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.143 和 1.0.24），
-      外层合并版号 v2.0.186，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.144 和 1.0.24），
+      外层合并版号 v2.0.187，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.186 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.187 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.187：acore v1.3.144 修移动 Stepped 回调里剩下的直接读属性：飞行相机 CurrentCamera / CFrame / LookVector / X,Y,Z 与输入函数 IsKeyDown、飞行 Body.Parent、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 的速度向量 X,Y,Z 读报错全改 pcall / 共享辅助（Core._camLook / Core._parentIs）；相机读报错退上次朝向 / 默认朝前且这帧不跟 gyro，输入读报错当没按，Body.Parent 读报错清掉重建，状态名读报错退回 tostring，速度向量读报错当前速度按 0 或判失败不抛到 RunService.Stepped，恢复后照常；核心 1.3.143 → 1.3.144，aui / dcore 不动，dcore v1.0.24）
   v2.0.186：acore v1.3.143 修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底：Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide 改 pcall（穿墙坏部件这次跳过、下一轮重试），穿墙·反检测 hum.MoveDirection / hrp.Position / RaycastResult.Distance 改 pcall（读报错这次不穿墙、下一帧重试），踏空读 hum.ChangeState 改 pcall（读报错只跳过 ChangeState、照常算跳）；读报错不再抛到 RunService.Stepped，恢复后照常；核心 1.3.142 → 1.3.143，aui / dcore 不动，dcore v1.0.24）
   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）：findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24）
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
@@ -41200,6 +41201,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.187（合并版）：修移动 Stepped 回调里剩下的直接读属性抛异常——飞行相机（CurrentCamera / CFrame / LookVector / X,Y,Z）与输入函数 IsKeyDown、飞行 Body 父级、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 速度向量 X,Y,Z 读报错全改 pcall / 共享辅助；读报错退默认朝向 / 当没按键 / 重建 Body / 当前速度按 0 或判定失败不抛到 Stepped，恢复后照常
 -- v2.0.186（合并版）：修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底——Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide、hum.MoveDirection / hrp.Position / RaycastResult.Distance、hum.ChangeState 全改 pcall；读报错不抛到 RunService.Stepped，坏部件 / 这次不穿墙 / 这次不调 ChangeState，下一帧照常重试；恢复后照常
 -- v2.0.185（合并版）：把剩下路径里的 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常
 -- v2.0.184（合并版）：修 Humanoid 属性直接读报错（上一轮清完 GetAttribute，剩下 Health / MaxHealth / WalkSpeed 还有一批直接读）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错吞掉不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常
@@ -41652,7 +41654,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.143"
+Core.VERSION = "1.3.144"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42025,6 +42027,34 @@ function Core._getDescendants(inst)
 end
 function Core._isBasePart(part)
 	return part:IsA("BasePart")
+end
+-- v2.0.187：读相机 CFrame 与 LookVector 三轴；CurrentCamera / CFrame / LookVector / X,Y,Z 任一读报错都返回 nil，飞行退回上次朝向或默认朝前
+function Core._camLook()
+	local okC, cam = pcall(Core._readField, workspace, "CurrentCamera")
+	if not okC or not cam then
+		return nil
+	end
+	local okCF, cf = pcall(Core._readField, cam, "CFrame")
+	if not okCF or not cf then
+		return nil
+	end
+	local okL, lv = pcall(Core._readField, cf, "LookVector")
+	if not okL or not lv then
+		return nil
+	end
+	local okV, x, y, z = pcall(Core._vecXYZ, lv)
+	if not okV then
+		return nil
+	end
+	return cf, tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or -1
+end
+-- v2.0.187：读对象 Parent 并比较；读报错返回 false（飞行 Body 复用时读 Parent 报错当旧 Body 不可用、清掉重建）
+function Core._parentIs(inst, parent)
+	if not inst then
+		return false
+	end
+	local ok, p = pcall(Core._readField, inst, "Parent")
+	return ok and p == parent
 end
 -- v2.0.184：取自己 Humanoid；Core.hum 自己读报错也不能抛出去（返回 nil 当没有 / 读不到）
 function Core._safeHum()
@@ -50466,12 +50496,11 @@ function Core._moveKeyDown(name)
 	if not ok or type(ui) ~= "table" and type(ui) ~= "userdata" then
 		return false
 	end
-	if type(ui.IsKeyDown) ~= "function" then
+	local okFn, fn = pcall(Core._readField, ui, "IsKeyDown")
+	if not okFn or type(fn) ~= "function" then
 		return false
 	end
-	local ok2, down = pcall(function()
-		return ui:IsKeyDown(Enum.KeyCode[name])
-	end)
+	local ok2, down = pcall(fn, ui, Enum.KeyCode[name])
 	return ok2 and down == true
 end
 
@@ -50483,8 +50512,9 @@ function Core._moveInputs()
 	if not ok or type(ui) ~= "table" and type(ui) ~= "userdata" then
 		return false, false, false, false, false, false, false
 	end
-	local fn = ui.IsKeyDown
-	if type(fn) ~= "function" then
+	-- v2.0.187：ui.IsKeyDown 读报错不抛到飞行 Stepped，当作没按
+	local okFn, fn = pcall(Core._readField, ui, "IsKeyDown")
+	if not okFn or type(fn) ~= "function" then
 		return false, false, false, false, false, false, false
 	end
 	local KC = Enum.KeyCode
@@ -50548,7 +50578,8 @@ end
 
 function Core._ensureFlyBodies(hrp)
 	local MV = Core.MOVE
-	if MV.bodyVel and MV.bodyVel.Parent == hrp and MV.bodyGyro and MV.bodyGyro.Parent == hrp then
+	-- v2.0.187：旧 Body.Parent 读报错不抛到 Stepped——当旧 Body 不可用，清掉重建
+	if Core._parentIs(MV.bodyVel, hrp) and Core._parentIs(MV.bodyGyro, hrp) then
 		return true
 	end
 	Core._clearFlyBodies()
@@ -50843,10 +50874,21 @@ function Core._isAirborne(hum)
 			return isAir
 		end
 	end
-	if type(hum.GetState) == "function" then
-		local ok, st = pcall(hum.GetState, hum)
+	-- v2.0.187：GetState / 状态名 / tostring 读报错不抛到踏空 Stepped
+	local okGS, gs = pcall(Core._readField, hum, "GetState")
+	if okGS and type(gs) == "function" then
+		local ok, st = pcall(gs, hum)
 		if ok and st then
-			local n = st.Name or tostring(st)
+			local okN, nm = pcall(Core._readField, st, "Name")
+			local n = nil
+			if okN and nm ~= nil then
+				n = nm
+			else
+				local okT, ts = pcall(tostring, st)
+				if okT then
+					n = ts
+				end
+			end
 			if n == "Freefall" or n == "Jumping" or n == "FallingDown" then
 				return true
 			end
@@ -50870,7 +50912,12 @@ function Core._setRootLinearVelocity(hrp, vx, vy, vz)
 		if not vel then
 			return false
 		end
-		local x, y, z = tonumber(vel.X), tonumber(vel.Y), tonumber(vel.Z)
+		-- v2.0.187：速度向量 X/Y/Z 读报错当作没写进，不抛到 Stepped
+		local okV, vx0, vy0, vz0 = pcall(Core._vecXYZ, vel)
+		if not okV then
+			return false
+		end
+		local x, y, z = tonumber(vx0), tonumber(vy0), tonumber(vz0)
 		if not (x and y and z) then
 			return false
 		end
@@ -50924,15 +50971,19 @@ function Core._airWalkFrame(dt, hrp, hum)
 		return false
 	end
 	local vel = Core._normalJumpSpeed(hum)
-	local okCur, cur = pcall(function() return hrp.AssemblyLinearVelocity end)
+	local okCur, cur = pcall(Core._readField, hrp, "AssemblyLinearVelocity")
 	if not (okCur and cur) then
-		local okCur2, cur2 = pcall(function() return hrp.Velocity end)
+		local okCur2, cur2 = pcall(Core._readField, hrp, "Velocity")
 		cur = (okCur2 and cur2) or nil
 	end
+	-- v2.0.187：当前速度向量 X/Z 读报错按 0 保留，不抛到踏空 Stepped
 	local vx, vz = 0, 0
 	if cur then
-		vx = tonumber(cur.X) or 0
-		vz = tonumber(cur.Z) or 0
+		local okXZ, cx, cz = pcall(Core._vecXZ, cur)
+		if okXZ then
+			vx = tonumber(cx) or 0
+			vz = tonumber(cz) or 0
+		end
 	end
 	-- v1.3.120：竖直速度没真写进角色（写报错 / 静默没动 / 读回对不上）就不算这次跳：不进冷却、不涨次数、不调 ChangeState，等下次重按
 	if not Core._setRootLinearVelocity(hrp, vx, vel, vz) then
@@ -51097,14 +51148,27 @@ function Core._moveFrame(dt)
 	end
 	if flyOn and hrp and hum and Core.alive() then
 		Core._ensureFlyBodies(hrp)
-		local cam = workspace.CurrentCamera
-		local cf = cam and cam.CFrame
-		local look = cf and cf.LookVector or MV.fallbackLook
-		if not look then
-			look = makeVec(0, 0, -1)
-			MV.fallbackLook = look
+		-- v2.0.187：相机 CurrentCamera / CFrame / LookVector / X,Y,Z 读报错不抛到 Stepped——退回上次朝向 / 默认朝前，gyro 这次不跟
+		local okCam, cf, ax, ay, az = pcall(Core._camLook)
+		local lx, ly, lz
+		if okCam and cf ~= nil and ax ~= nil then
+			lx, ly, lz = ax, ay, az
+		else
+			cf = nil
+			local fb = MV.fallbackLook
+			local fx, fy, fz = nil, nil, nil
+			if fb then
+				local okF, bx, by, bz = pcall(Core._vecXYZ, fb)
+				if okF then
+					fx, fy, fz = tonumber(bx), tonumber(by), tonumber(bz)
+				end
+			end
+			if fx == nil and fy == nil and fz == nil then
+				fx, fy, fz = 0, 0, -1
+				MV.fallbackLook = makeVec(0, 0, -1)
+			end
+			lx, ly, lz = fx or 0, fy or 0, fz or -1
 		end
-		local lx, ly, lz = tonumber(look.X) or 0, tonumber(look.Y) or 0, tonumber(look.Z) or -1
 		local fl = math.sqrt(lx * lx + lz * lz)
 		if fl < 0.001 then
 			lx, ly, lz = 0, 0, -1
@@ -65732,8 +65796,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.186（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.143）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.187（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.144）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.187：acore v1.3.144 修移动 Stepped 回调里剩下的直接读属性——飞行相机 CurrentCamera / CFrame / LookVector / X,Y,Z 与输入函数 IsKeyDown、飞行 Body.Parent、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 的速度向量 X,Y,Z 读报错全改 pcall / 共享辅助（Core._camLook / Core._parentIs）；相机读报错退上次朝向 / 默认朝前且这帧不跟 gyro，输入读报错当没按，Body.Parent 读报错清掉重建，状态名读报错退回 tostring，速度向量读报错当前速度按 0 或判失败不抛到 RunService.Stepped，恢复后照常；核心 1.3.143 → 1.3.144，aui / dcore 不动，dcore v1.0.24
 --   v2.0.186：acore v1.3.143 修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底——Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide 改 pcall（穿墙坏部件这次跳过、下一轮重试），穿墙·反检测 hum.MoveDirection / hrp.Position / RaycastResult.Distance 改 pcall（读报错这次不穿墙、下一帧重试），踏空读 hum.ChangeState 改 pcall（读报错只跳过 ChangeState、照常算跳）；读报错不再抛到 RunService.Stepped，恢复后照常；核心 1.3.142 → 1.3.143，aui / dcore 不动，dcore v1.0.24
 --   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24
 --   v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24
@@ -65898,7 +65963,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.186"
+local MERGED_VERSION = "2.0.187"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
