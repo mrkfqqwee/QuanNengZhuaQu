@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.46
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.47
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.46"
+Config.VERSION = "1.0.47"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -7976,6 +7976,10 @@ function Runtime:LoadConfig()
 		for k in pairs(SETTING_LIVE_SPECS) do
 			self:_syncSettingWidget(k, self.settings[k])
 		end
+		-- v1.0.47：手动 LoadConfig 直接写 settings，不经过 SetSetting；读回 anim=false 时同样立即收尾正在跑的过渡动画
+		if self.settings.anim == false then
+			self:_settleAnimations()
+		end
 	end
 	if type(data.features) == "table" then
 		for k, v in pairs(data.features) do
@@ -8288,7 +8292,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.46",
+	version = "1.0.47",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
