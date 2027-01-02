@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.147  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.148  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.108（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.109（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.108 和 1.0.24），
-      外层合并版号 v2.0.147，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.109 和 1.0.24），
+      外层合并版号 v2.0.148，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.147 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.148 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.148（修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错：Disable 静默没生效（Enabled 读回仍 true）也记进 idleDisabled 并写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调关掉时反而被 Enable 打开；现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照，有 Enabled 可读的 Disable 后读回 Enabled==false 才记快照，静默 / 抛错禁不掉的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断；核心 1.3.108 → 1.3.109，dcore 保持 1.0.24）
   v2.0.147（修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）；核心 1.3.107 → 1.3.108，dcore 保持 1.0.24）
   v2.0.146（修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条；核心 1.3.106 → 1.3.107，dcore 保持 1.0.24）
   v2.0.145（修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，关掉先置 active=false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，重开复用旧连接并恢复 active=true 不接第二条；stopCharParams 只剩 pending 时重试断开不重复计还原，syncCharParams 恢复激活；核心 1.3.105 → 1.3.106，dcore 保持 1.0.24）
@@ -41167,6 +41168,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.148（合并版）：修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错——Disable 静默没生效（Enabled 读回仍是 true）也把旧回调记进 idleDisabled、开日志写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调也被记进快照，关掉时 Enable 反而把它打开。现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照；有 Enabled 可读的 Disable 后读回 Enabled==false 才算禁成功并记快照，静默没禁成功的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断
 -- v2.0.147（合并版）：修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）
 -- v2.0.146（合并版）：修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
 -- v2.0.145（合并版）：修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，_charFrame 开头 active 不是 true 直接 return，_charDisconnect 先置 active=false，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，setCharParams / syncCharParams 重开复用旧连接并恢复 active=true 不接第二条；stopCharParams 只剩 connPending 时重试断开不重复计还原，syncCharParams 在 cfg 开着但 active 不是 true 时也走 setCharParams 恢复激活
@@ -41578,7 +41580,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.108"
+Core.VERSION = "1.3.109"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -55774,20 +55776,56 @@ function Core.setAntiAfk(on)
 				toolsMsg("反挂机：接不上 Idled 信号，没开")
 				return false
 			end
+			-- v1.3.109：禁用旧 Idled 回调也读回确认（有 Enabled 字段就看 Enabled == false，没字段仍按 Disable 是否抛错）；
+			-- 已经 Enabled=false 的旧回调不动、不记快照（关掉时也不会被 Enable 打开）；Disable 静默没生效的不记快照、
+			-- 开日志单独写「禁不掉」，不再当成已禁用记进去（以前关掉时 Enable 一恢复日志写「已恢复 N 条」但旧回调其实一直还在触发）
 			local saved = {}
+			local failedDisable = 0
 			for i = 1, #candidates do
 				local c = candidates[i]
-				if pcall(function() c:Disable() end) then
-					saved[#saved + 1] = c
+				local readable0, enabled0 = Core._idleConnEnabled(c)
+				if readable0 and enabled0 == false then
+					-- 本来就禁着：保持原样，不进快照
+				else
+					local okD = pcall(function() c:Disable() end)
+					local good
+					if readable0 then
+						local readable1, enabled1 = Core._idleConnEnabled(c)
+						if readable1 then
+							good = (enabled1 == false)
+						else
+							good = okD
+						end
+					else
+						good = okD
+					end
+					if good then
+						saved[#saved + 1] = c
+					else
+						failedDisable = failedDisable + 1
+					end
 				end
 			end
 			if #saved > 0 then
 				T.idleDisabled = saved
 			end
+			if failedDisable > 0 then
+				T.idleDisableFailed = failedDisable
+			else
+				T.idleDisableFailed = nil
+			end
 		end
 		cfg.antiAfk = true
 		local n = T.idleDisabled and #T.idleDisabled or 0
-		toolsMsg("反挂机：开" .. (n > 0 and ("（已禁用旧 Idled 回调 " .. tostring(n) .. " 条）") or ""))
+		local failedN = tonumber(T.idleDisableFailed) or 0
+		local openMsg = "反挂机：开"
+		if n > 0 then
+			openMsg = openMsg .. "（已禁用旧 Idled 回调 " .. tostring(n) .. " 条"
+				.. (failedN > 0 and ("，" .. tostring(failedN) .. " 条禁不掉") or "") .. "）"
+		elseif failedN > 0 then
+			openMsg = openMsg .. "（" .. tostring(failedN) .. " 条旧 Idled 回调禁不掉，可能还在触发）"
+		end
+		toolsMsg(openMsg)
 		return true
 	end
 	-- v1.3.102：不再一开始就把 cfg.antiAfk 置 false；等旧回调全部恢复、自己的 Idled 连接也确认断开后才置 false
@@ -55838,6 +55876,7 @@ function Core.setAntiAfk(on)
 		T.idleConn = nil
 	end
 	cfg.antiAfk = false
+	T.idleDisableFailed = nil
 	if restoredN > 0 then
 		toolsMsg("反挂机：关（旧 Idled 回调已恢复 " .. tostring(restoredN) .. " 条）")
 	end
@@ -64157,8 +64196,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.147（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.108）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.148（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.109）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.148：acore v1.3.109 修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错——Disable 静默没生效（Enabled 读回仍 true）也记进 idleDisabled 并写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调关掉时反而被 Enable 打开；现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照，有 Enabled 可读的 Disable 后读回 Enabled==false 才记快照，静默 / 抛错禁不掉的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断；dcore 保持 v1.0.24
 --   v2.0.147：acore v1.3.108 修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）
 --   v2.0.146：acore v1.3.107 修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
 --   v2.0.145：acore v1.3.106 修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，关掉先置 active=false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开，断不开保留 C.conn / connPending=true / 写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，重开复用旧连接恢复 active=true 不接第二条；stopCharParams 只剩 pending 时重试断开，syncCharParams 能恢复激活；dcore 保持 v1.0.24
@@ -64284,7 +64324,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.147"
+local MERGED_VERSION = "2.0.148"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
