@@ -1,0 +1,32 @@
+name: upload-67ui-v1070
+
+on:
+  push:
+    paths:
+      - '.github/workflows/upload-67ui-v1070.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+      - name: Download verify replace and self-remove
+        run: |
+          set -e
+          curl -L --fail --retry 3 --retry-delay 2 -o /tmp/xingkong.lua 'https://aka.doubaocdn.com/s/iSTlL0p2Yd'
+          echo '6b35235d30ae029fc0f4f9cad20430bc  /tmp/xingkong.lua' | md5sum -c -
+          test "$(stat -c%s /tmp/xingkong.lua)" -eq 7348234
+          cp /tmp/xingkong.lua '67 星空 UI.lua'
+          git rm '.github/workflows/upload-67ui-v1070.yml'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add '67 星空 UI.lua'
+          git commit -m 'chore: update 67 星空 UI.lua to v1.0.70'
+          git pull --rebase origin 3.2.81
+          git push origin HEAD:3.2.81
