@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.164  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.165  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.121（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.122（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.121 和 1.0.24），
-      外层合并版号 v2.0.164，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.122 和 1.0.24），
+      外层合并版号 v2.0.165，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.164 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.165 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.165（acore v1.3.122 修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回：Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false，_moveFrame 暂停清理和 stopMove 也只 pcall 写；写不进时仍清 Body / 写飞行关 / 断连接（stopMove 返回 true），角色卡在 PlatformStand=true 不能走；现在写入后读回确认，失败不清理飞行状态 / 不写关 / 恢复 cfg.fly=true / 保持 Stepped，写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试只写一条日志；stopMove 失败返回 false 并保留 Body / flying / conn；aui 全部停下失败 toast 把飞行算进没关掉还开着；核心 1.3.121 → 1.3.122，dcore 保持 1.0.24）
   v2.0.164（acore v1.3.121 修自动搬石头扔石头时线速度写不进也照样发 LootRelease：Core.autoStoneThrow 对 part.AssemblyLinearVelocity / Velocity 只 pcall 看报错不读回，写报错 / 静默没动 / 被夹成别的速度也发 LootRelease、涨次数、进 flying；现在写完读回三轴误差 <= 0.5 格/秒才算成功，失败不发 LootRelease 并把已关掉的 HandWeld.Enabled 写回 true 并读回确认，LootRelease 失败恢复手焊也读回确认；核心 1.3.120 → 1.3.121，dcore 保持 1.0.24）
   v2.0.163（acore v1.3.120 修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回：Core._setRootLinearVelocity 对 AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，_airWalkFrame 照样调 ChangeState、进冷却、涨次数并返回 true；现在写完读回 AssemblyLinearVelocity（不行再读 Velocity）三轴误差 <= 0.5 格/秒才算成功，失败不调 ChangeState、不进冷却、不涨次数并写日志（一次按住一条）；核心 1.3.119 → 1.3.120，dcore 保持 1.0.24）
   v2.0.162（acore v1.3.119 修公共传送函数 teleportRoot 只看 pcall 不看结果也不读回：CFrame / Position 写报错 / 静默没动 / 被夹到别处也返回 true；现在传完读回 hrp.Position 和目标误差 <= 0.25 格才算成功，失败返回 false 由各调用方走失败分支；核心 1.3.118 → 1.3.119，dcore 保持 1.0.24）
@@ -41184,6 +41185,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.165（合并版）：修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回——Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false；Core._moveFrame 暂停清理、Core.stopMove 也只 pcall 写；PlatformStand 写报错 / 静默没改时仍然清掉 BodyVelocity / BodyGyro、写「飞行：关」并断连接（stopMove 还返回 true），角色实际一直卡在 PlatformStand=true 不能走 / 跳，且没有连接能再重试还原；现在新增 Core._setPlatformStandChecked（写后读回确认），MOVE 记 psPending / psFailLogged；飞行时确认 PlatformStand=true 才记 psPending；关飞行 / 暂停清理 / stopMove 还原失败不清理飞行状态、不写「关」、保持/恢复 cfg.fly=true、Stepped 保持运行并写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试且日志只写一条，成功才清 Body / whySpeed / psPending 并断连接；stopMove 还原失败恢复 cfg.fly=true、保住 Body / flying / conn 并返回 false，aui 全部停下失败 toast 把「飞行」算进没关掉还开着
 -- v2.0.164（合并版）：修自动搬石头扔石头时线速度写不进也照样发 LootRelease——Core.autoStoneThrow 对 part.AssemblyLinearVelocity = 目标速度 / AssemblyAngularVelocity = 0 只 pcall 看报错不看结果也不读回，写报错 / 静默没动 / 被夹成别的速度照样关手焊、发 LootRelease、统计 stoneAutoThrow+1、进 flying，石头放出去却飞不到玻璃；现在写完读回 AssemblyLinearVelocity（不行再写 part.Velocity 并读回），三轴和要设的速度误差 <= 0.5 格/秒才算成功；速度写不进就不发 LootRelease、不涨次数、不进 flying，并把已经关掉的 HandWeld.Enabled 写回 true 且读回确认，失败写「手焊也恢复失败」日志；LootRelease 发不出去恢复手焊也改成写后读回确认
 -- v2.0.163（合并版）：修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回——Core._setRootLinearVelocity 对 hrp.AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 hrp.Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，Core._airWalkFrame 照样调 ChangeState、进 0.25 秒冷却、涨 MV.airJumps 和 stats.airWalkJumps 并返回 true，人其实没弹起来；现在写完读回 AssemblyLinearVelocity（失败再读 Velocity），三轴和要设的速度误差都在 0.5 格/秒内才算成功；`_airWalkFrame` 检查返回，失败不调 ChangeState、不进冷却、不涨次数，写「踏空：竖直速度写不进（这次不算跳）」日志（一次按住只写一条，松开再按可重试），moveText 的 lastWhy 也能看到
 -- v2.0.162（合并版）：修公共传送函数 teleportRoot 只看 pcall 不看结果也不读回——CFrame / Position 写报错 / 静默没动 / 被夹到别处也返回 true，防抓 / 防报警 / 防房客 / 自动丢进车里 / 自动搬石头 / 自动交互 / 狂暴攻击 / 近战范围等调用方以为已经位移成功（防抓涨脱身次数、自动丢车继续放手、石头写已传送到旁边）；现在传完读回 hrp.Position，和目标准确坐标误差 <= 0.25 格才算成功，读不回 / 没到位置先再试一次 Position 再判，失败返回 false 由各调用方走失败分支
@@ -41608,7 +41610,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.121"
+Core.VERSION = "1.3.122"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -49549,6 +49551,9 @@ Core.MOVE = {
 	maxVec = nil,
 	fallbackLook = nil,
 	whySpeed = nil,
+	-- v2.0.165：飞行设过的 PlatformStand=true 还没还原成功（关飞行 / 暂停 / 全部停下还原写不进时留着重试）
+	psPending = false,
+	psFailLogged = false,
 	clipChar = nil,
 	clipParts = nil,
 	clipTimer = 0,
@@ -49627,6 +49632,17 @@ end
 
 function Core._setPlatformStand(hum, on)
 	hum.PlatformStand = on
+end
+
+-- v2.0.165：写 Humanoid.PlatformStand 后读回确认；写报错 / 静默没改 / 读不回都算失败
+function Core._setPlatformStandChecked(hum, on)
+	if not hum then return false end
+	local okW = pcall(Core._setPlatformStand, hum, on)
+	if not okW then return false end
+	local okR, cur = pcall(function()
+		return hum.PlatformStand
+	end)
+	return okR and cur == on
 end
 
 function Core._setCollide(part, on)
@@ -50159,7 +50175,7 @@ function Core._moveFrame(dt)
 	local clipOn = cfg.stealthClip and not cfg.paused
 	local airOn = cfg.airWalk and not cfg.paused
 	local hrp, hum
-	if flyOn or clipOn or airOn or MV.flying or MV.bodyVel or MV.bodyGyro then
+	if flyOn or clipOn or airOn or MV.flying or MV.bodyVel or MV.bodyGyro or MV.psPending then
 		hrp = Core.hrp()
 		hum = Core.hum()
 	end
@@ -50206,21 +50222,46 @@ function Core._moveFrame(dt)
 			pcall(Core._setGyroCFrame, MV.bodyGyro, cf)
 		end
 		if hum.PlatformStand ~= true then
-			pcall(Core._setPlatformStand, hum, true)
+			if Core._setPlatformStandChecked(hum, true) then
+				MV.psPending = true
+			end
+		else
+			MV.psPending = true
 		end
+		MV.psFailLogged = false
 		if not MV.flying or MV.whySpeed ~= speed then
 			MV.whySpeed = speed
 			MV.lastWhy = string.format("飞行中 · 速度 %.0f · W/A/S/D 平移 · 空格上浮 · Ctrl/Shift 下降", speed)
 		end
 		MV.flying = true
 	else
-		if MV.flying or MV.bodyVel or MV.bodyGyro then
-			Core._clearFlyBodies()
-			if hum then
-				pcall(Core._setPlatformStand, hum, false)
+		if MV.flying or MV.bodyVel or MV.bodyGyro or MV.psPending then
+			local psOk = true
+			if hum and hum.PlatformStand == true then
+				if not Core._setPlatformStandChecked(hum, false) then
+					psOk = false
+				end
 			end
-			MV.flying = false
-			MV.whySpeed = nil
+			if psOk then
+				MV.psPending = false
+				MV.psFailLogged = false
+				Core._clearFlyBodies()
+				MV.flying = false
+				MV.whySpeed = nil
+				if cfg.fly and cfg.paused then
+					MV.lastWhy = "飞行：暂停（PlatformStand 已还原）"
+				end
+			else
+				MV.psPending = true
+				if not cfg.fly then
+					cfg.fly = true
+				end
+				MV.lastWhy = "飞行：关失败（Humanoid.PlatformStand 还原写不进）"
+				if not MV.psFailLogged then
+					MV.psFailLogged = true
+					Core.log("飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）")
+				end
+			end
 		end
 		if not cfg.fly then
 			if cfg.noClip then
@@ -50309,7 +50350,7 @@ end
 
 function Core._maybeStopMoveConn()
 	local MV = Core.MOVE
-	if Core.cfg.fly or Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk then
+	if Core.cfg.fly or Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk or Core.MOVE.psPending then
 		return true
 	end
 	-- v1.3.104：四个移动功能都关了，先把回调停用，再确认 Stepped 断开（Connected 读回，没字段判 Disconnect 是否抛错）；
@@ -50330,12 +50371,24 @@ end
 -- v1.3.96：还原失败时不再断 Stepped / 清缓存 / 假成功：恢复 cfg.noClip=true、保留失败部件的原值快照并返回 false
 function Core.stopMove(reason)
 	local MV = Core.MOVE
-	Core._clearFlyBodies()
 	local hum = Core.hum()
-	if hum then
-		pcall(function()
-			hum.PlatformStand = false
-		end)
+	local prefix = reason and (tostring(reason) .. "：") or ""
+	local hadFly = MV.psPending or MV.flying or MV.bodyVel ~= nil or MV.bodyGyro ~= nil
+	local psOk = true
+	if hadFly and hum and hum.PlatformStand == true then
+		if not Core._setPlatformStandChecked(hum, false) then
+			psOk = false
+		end
+	end
+	if psOk then
+		MV.psPending = false
+		MV.psFailLogged = false
+		Core._clearFlyBodies()
+		MV.flying = false
+		MV.whySpeed = nil
+	else
+		MV.psPending = true
+		Core.cfg.fly = true
 	end
 	local hadClip = next(MV.saved) ~= nil
 	local clipOk, clipFailed = true, 0
@@ -50344,8 +50397,6 @@ function Core.stopMove(reason)
 		clipOk = ok
 		clipFailed = failed or 0
 	end
-	MV.flying = false
-	MV.whySpeed = nil
 	MV.stealthCooldown = 0
 	MV.stealthDashes = 0
 	MV.stealthChar = nil
@@ -50355,20 +50406,29 @@ function Core.stopMove(reason)
 	MV.airJumps = 0
 	if not clipOk then
 		Core.cfg.noClip = true
-		MV.lastWhy = "穿墙中"
-		local prefix = reason and (tostring(reason) .. "：") or ""
+		if psOk then MV.lastWhy = "穿墙中" end
+	else
+		MV.clipChar = nil
+		MV.clipParts = nil
+		MV.clipTimer = 0
+		MV.textChar = nil
+		MV.textParts = nil
+		MV.textAt = 0
+		MV.textScans = 0
+		if psOk then MV.lastWhy = "关" end
+	end
+	if not psOk then
+		MV.lastWhy = "飞行：关失败（Humanoid.PlatformStand 还原写不进）"
+		Core.log(prefix .. "飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）")
+	end
+	if not clipOk then
 		Core.log(prefix .. "穿墙：关失败（角色部件 CanCollide 还原写不进，" .. tostring(clipFailed) .. " 个原值先留着）")
-		-- v1.3.104：恢复失败要把移动回调重新启用；现有 conn 可能是上次断不开留下的，直接复用并置 moveActive=true
+	end
+	if not psOk or not clipOk then
+		-- 恢复失败要把移动回调重新启用；现有 conn 可能是上次断不开留下的，直接复用并置 moveActive=true
 		Core._ensureMoveConn()
 		return false
 	end
-	MV.clipChar = nil
-	MV.clipParts = nil
-	MV.clipTimer = 0
-	MV.textChar = nil
-	MV.textParts = nil
-	MV.textAt = 0
-	MV.textScans = 0
 	MV.lastWhy = "关"
 	-- v1.3.104：stopMove 断 Stepped 也确认（Connected 读回，没字段判 Disconnect 是否抛错）；
 	-- 断不开保留 MV.conn 并停用回调（moveActive=false 让旧回调 no-op）、写「移动连接：关失败（RunService.Stepped 连接断不开）」并返回 false，
@@ -50377,7 +50437,6 @@ function Core.stopMove(reason)
 	if MV.conn then
 		local c = MV.conn
 		if not Core._connDisconnect(c) then
-			local prefix = reason and (tostring(reason) .. "：") or ""
 			Core.log(prefix .. "移动连接：关失败（RunService.Stepped 连接断不开）")
 			return false
 		end
@@ -50403,6 +50462,21 @@ function Core.setFly(on)
 		Core.stats.flyToggles = (Core.stats.flyToggles or 0) + 1
 		Core.log("飞行：开（W/A/S/D 平移 · 空格上浮 · Ctrl/Shift 下降 · 速度 50）")
 	else
+		local MV = Core.MOVE
+		local otherMove = Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk
+		if not otherMove then
+			local hum = Core.hum()
+			if hum and hum.PlatformStand == true then
+				if not Core._setPlatformStandChecked(hum, false) then
+					Core.cfg.fly = true
+					MV.psPending = true
+					MV.psFailLogged = true
+					MV.lastWhy = "飞行：关失败（Humanoid.PlatformStand 还原写不进）"
+					Core.log("飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）")
+					return false
+				end
+			end
+		end
 		Core.cfg.fly = false
 		if Core.cfg.noClip then
 			Core.MOVE.lastWhy = "穿墙中"
@@ -50414,17 +50488,13 @@ function Core.setFly(on)
 			Core.MOVE.lastWhy = "关"
 		end
 		Core.log("飞行：关")
-		if not (Core.cfg.noClip or Core.cfg.stealthClip or Core.cfg.airWalk) then
-			Core._maybeStopMoveConn()
-			local hum = Core.hum()
-			if hum then
-				pcall(function()
-					hum.PlatformStand = false
-				end)
-			end
+		if not otherMove then
+			Core.MOVE.psPending = false
+			Core.MOVE.psFailLogged = false
 			Core._clearFlyBodies()
 			Core.MOVE.flying = false
 			Core.MOVE.whySpeed = nil
+			Core._maybeStopMoveConn()
 		end
 	end
 	return on
@@ -58013,6 +58083,10 @@ local function buildUI(Core, WindUI)
 			if cfg.noClip == true then
 				leftParts[#leftParts + 1] = "穿墙"
 			end
+			-- v2.0.165：飞行关 / stopMove 还原 PlatformStand 写不进时核心把 cfg.fly 恢复成 true 保持开着，不能误弹「都关了」
+			if cfg.fly == true then
+				leftParts[#leftParts + 1] = "飞行"
+			end
 			if cfg.antiAfk == true then
 				leftParts[#leftParts + 1] = "反挂机"
 			end
@@ -64576,8 +64650,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.164（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.121）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.165（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.122）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.165：acore v1.3.122 修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回——Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false；_moveFrame 暂停清理 / stopMove 也只 pcall 写；PlatformStand 写不进时仍清 Body、写飞行关并断连接（stopMove 还返回 true），角色一直卡在 PlatformStand=true 不能走；现在写后读回确认，失败不清理飞行状态 / 不写关 / 恢复 cfg.fly=true / 保持 Stepped，写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试只写一条日志；stopMove 失败返回 false 并保留 Body / flying / conn；aui 全部停下失败 toast 把飞行算进没关掉还开着（dcore 保持 v1.0.24）
 --   v2.0.164：acore v1.3.121 修自动搬石头扔石头时线速度写不进也照样发 LootRelease——Core.autoStoneThrow 对 part.AssemblyLinearVelocity / part.Velocity 只 pcall 看报错不看结果也不读回，写报错 / 静默没动 / 被夹成别的速度也照发 LootRelease、涨次数、进 flying，石头飞不到玻璃；现在写完读回，三轴误差 <= 0.5 格/秒才算成功，失败不发 LootRelease、涨次数，把已关掉的 HandWeld.Enabled 写回 true 并读回确认；LootRelease 失败恢复手焊也读回确认（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.163：acore v1.3.120 修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回——Core._setRootLinearVelocity 对 AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，Core._airWalkFrame 照样调 ChangeState、进冷却、涨次数并返回 true，人没弹起来；现在写完读回 AssemblyLinearVelocity（不行再读 Velocity），三轴误差 <= 0.5 格/秒才算成功；_airWalkFrame 失败不调 ChangeState、不进冷却、不涨次数并写日志，一次按住只写一条（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.162：acore v1.3.119 修公共传送函数 teleportRoot 只看 pcall 不看结果也不读回——CFrame / Position 写报错 / 静默没动 / 被夹到别处也返回 true，防抓 / 防报警 / 防房客 / 自动丢进车里 / 自动搬石头 / 自动交互 / 狂暴攻击 / 近战范围等调用方以为已经位移成功；现在传完读回 hrp.Position，和目标误差 <= 0.25 格才算成功，读不回 / 没到位置再试一次 Position 后仍不行就返回 false 由各调用方走失败分支（aui 没动，dcore 保持 v1.0.24）
@@ -64720,7 +64795,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.164"
+local MERGED_VERSION = "2.0.165"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
