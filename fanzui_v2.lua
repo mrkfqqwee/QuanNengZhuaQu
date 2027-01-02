@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.198  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.199  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.155（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.156（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.155 和 1.0.24），
-      外层合并版号 v2.0.198，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.156 和 1.0.24），
+      外层合并版号 v2.0.199，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.198 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.199 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.199 修取自己角色 / 根部件 / 人形路径直接读不兜底——`Core.char` 直接读 `LP.Character` / `c.Parent`，`Core.hrp` 缓存命中直接读 `r.Parent == c`、查找直接 `c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart`，`Core.hum` 直接 `c:FindFirstChildOfClass("Humanoid")`；现在 `Core.char` 用 pcall 读 `LP.Character` 和 `c.Parent`（LP 不在 / 读报错 / Parent 读不到返回 nil），`Core.hrp` 缓存命中用 pcall 读 `r.Parent`（读报错当缓存失效重找），找根部件改 `Core._findChild(c, "HumanoidRootPart")`、PrimaryPart 用 pcall 读，`Core.hum` 改 `Core._findChildOfClass(c, "Humanoid")`；读不到返回 nil 当这轮没角色，恢复后照常；核心 1.3.155 → 1.3.156，aui / dcore 不动，dcore v1.0.24）
   v2.0.198 修防房客 / 视线威胁路径直接读不兜底——`Core.sightThreat` / `Core.witnessThreat` 开头直接读 `hrp.Position`，两个函数循环里直接 `m:IsA("Model")` / `m:FindFirstChildOfClass("Humanoid")`；`NP.wLook` 直接读 `FindFirstChild` / `PrimaryPart` / `CFrame` / `LookVector` / `X,Z`；`Core.noWitnessStep` 拿到危险后直接读 `hrp.Position`；现在新增共享 `Core._isA` / `Core._findChild` / `Core._findChildOfClass` 安全读，两个威胁扫描开头改 `Core._charPos(hrp)`，循环改 pcall `Core._isA` / `Core._findChildOfClass`，`NP.wLook` 改用安全读 + `Core._vecXZ` + tonumber，坏朝向返回 nil，`noWitnessStep` 改 `Core._charPos(hrp)` 读不到返回 `no_pos`；坏 NPC / 坏朝向跳过，恢复后照常；核心 1.3.154 → 1.3.155，aui / dcore 不动，dcore v1.0.24）
   v2.0.197 修自动搬石头路径直接读 `hrp.Position` / `PrimaryPart` / `Position` 不兜底——`Core.tickAutoStone` 的 idle / to_glass 阶段直接读 `hrp.Position`，`Core.autoStoneThrow` 直接读 `stone.PrimaryPart` / `part:IsA("BasePart")` / `part.Position` / `target.Position` / `hrp.Position`，`Core.findWindow` 直接读 `hrp.Position` / `inst:IsA` / `inst.Parent` / `inst.Position`；现在 tickAutoStone 两个阶段改 `Core._charPos(hrp)`（idle 读不到冷却 0.5 秒，to_glass 读不到保留石头下轮重试），autoStoneThrow 的 Parent / PrimaryPart / IsA 改 pcall，位置改 `Core._partPos`（石头主部件读不了用 `Core.lootPos(stone)` 兜底），D<0.5 时自己位置改 `Core._charPos`，findWindow 改 `Core._charPos` / `Core._isBasePart` / pcall 读 Parent / `Core._partPos`，坏窗跳过、读不到返回 nil；恢复后照常；核心 1.3.153 → 1.3.154，aui / dcore 不动，dcore v1.0.24）
   v2.0.196 修自动战斗找目标时目标部件位置直接读不兜底——`Core.findTarget` 的 NPC / 玩家两段和 `Core.rageTargets` 的 NPC / 玩家两段都直接 `vdist(pos, part.Position)`，`targetPartOf` 返回的目标部件 Position 字段或 X/Y/Z 分量一时读报错就抛出去打断 `findTarget` / `rageTargets`（`Core.tick` 的自动攻击 / 狂暴攻击整轮停）；`Core.rageTargets` 开头还直接读 `local pos = hrp.Position`（上一轮只改了 findTarget / findLootNear / findForceLiftNear / 防守让路，漏了这里）；现在 `rageTargets` 开头改用 `Core._charPos(hrp)` 读不到返回空表，四段目标位置都改用 `Core._partPos(part)` 读并校验三轴都是 number，坏位置跳过这个目标继续找下一个，不抛到 `Core.tick`；恢复后照常；核心 1.3.152 → 1.3.153，aui / dcore 不动，dcore v1.0.24）
@@ -41212,6 +41213,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.199（合并版）：修取自己角色 / 根部件 / 人形路径直接读不兜底——`Core.char` 直接读 `LP.Character` / `c.Parent`，`Core.hrp` 缓存命中直接读 `r.Parent == c`、查找直接 `c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart`，`Core.hum` 直接 `c:FindFirstChildOfClass("Humanoid")`；`Core.tick`（防抓 / 防守让路 / 自动搬石头 / 自动装车 / 自动交互 / 狂暴攻击等每轮）、`AUI.refresh`、`Core.hrp` 的 50 处调用只要角色 `Parent` 等字段一时读报错就整轮抛出；现在 `Core.char` 用 pcall 读 `LP.Character` 和 `c.Parent`（LP 不在 / 读报错 / Parent 读不到返回 nil），`Core.hrp` 缓存命中用 pcall 读 `r.Parent`（读报错当缓存失效重找），找根部件改 `Core._findChild(c, "HumanoidRootPart")`、PrimaryPart 用 pcall 读，`Core.hum` 改 `Core._findChildOfClass(c, "Humanoid")`；读不到返回 nil 当这轮没角色，恢复后照常
 -- v2.0.198（合并版）：修防房客 / 视线威胁路径直接读不兜底——`Core.sightThreat` 开头直接 `local p0 = hrp and hrp.Position`，`Core.witnessThreat` 开头直接 `local p0 = hrp.Position`，两个函数循环里都直接 `m:IsA("Model")` 和 `m:FindFirstChildOfClass("Humanoid")`；`NP.wLook` 直接读 `m:FindFirstChild` / `m.PrimaryPart` / `root.CFrame` / `cf.LookVector` / `look.X` `look.Z`；`Core.noWitnessStep` 拿到危险后直接 `local pos = hrp.Position`；防房客每 0.25 秒在 `Core.tick` 里扫一次，一个坏 NPC、坏角色位置或坏朝向一读报错就抛出去打断整轮 tick；现在新增共享 `Core._isA(inst, cls)`、`Core._findChild(model, name)`、`Core._findChildOfClass(model, cls)`（都 pcall 读方法 / 调方法，读不了返回 nil），两个威胁扫描开头改 `Core._charPos(hrp)` 读不到返回空，循环用 `pcall(Core._isA, m, "Model")` 判模型、`Core._findChildOfClass(m, "Humanoid")` 找血条，`NP.wLook` 改用 `Core._findChild` / pcall 读 PrimaryPart / pcall 读 CFrame 与 LookVector / pcall `Core._vecXZ` + tonumber 校验，坏朝向返回 nil，`noWitnessStep` 改 `Core._charPos(hrp)` 读不到返回 false `no_pos`；坏 NPC / 坏朝向跳过，恢复后照常
 -- v2.0.197（合并版）：修自动搬石头路径直接读 hrp.Position / PrimaryPart / Position 不兜底——`Core.tickAutoStone` 的 idle 阶段直接 `Core.findAutoStone(hrp.Position)` 和 `local hp = hrp.Position`、to_glass 阶段直接 `Core.findGlassTarget(hrp.Position)` 和 `local hp = hrp.Position`，每轮在 `Core.tick` 里跑，hrp.Position 读报错就抛出去打断整轮 tick；`Core.autoStoneThrow` 直接读 `stone.PrimaryPart` / `part:IsA("BasePart")` / `part.Position` / `target.Position` / `hrp.Position`，石头或玻璃坐标一读报错就不能扔还抛给 tick；`Core.findWindow` 直接读 `hrp.Position` / `inst:IsA` / `inst.Parent` / `inst.Position`，手动石头砸窗和近战扔石头路径会抛；现在 tickAutoStone 两个阶段改用 `Core._charPos(hrp)`，读不到 idle 记「角色位置读不到，稍后再找石头」冷却 0.5 秒、to_glass 记「角色位置读不到，稍后再找玻璃」保留石头下轮重试；autoStoneThrow 的 Parent / PrimaryPart / IsA 改 pcall 读并校验，`part` / `target` 位置改 `Core._partPos`，石头主部件读不了用 `Core.lootPos(stone)` 兜底，读不到坐标返回 false 不扔，D<0.5 时自己位置改 `Core._charPos`；findWindow 改 `Core._charPos` / `Core._isBasePart` / pcall 读 Parent / `Core._partPos`，坏窗跳过、自己位置读不到返回 nil；恢复后照常
 -- v2.0.196（合并版）：修自动战斗找目标时目标部件位置直接读不兜底——Core.findTarget 的 NPC / 玩家两段和 Core.rageTargets 的 NPC / 玩家两段都直接 `vdist(pos, part.Position)`，targetPartOf 返回的目标部件 Position 字段或 X/Y/Z 分量一时读报错就抛出去打断 findTarget / rageTargets（Core.tick 的自动攻击 / 狂暴攻击整轮停）；Core.rageTargets 开头还直接读 `local pos = hrp.Position`（上一轮只改了 findTarget / findLootNear / findForceLiftNear / 防守让路，漏了这里）；现在 rageTargets 开头改用 Core._charPos(hrp) 读不到返回空表，四段目标位置都改用 Core._partPos(part) 读并校验三轴都是 number，坏位置跳过这个目标继续找下一个，不抛到 Core.tick；恢复后照常
@@ -41676,7 +41678,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.155"
+Core.VERSION = "1.3.156"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42353,8 +42355,16 @@ function Core.wsAttr(name)
 end
 
 function Core.char()
-	local c = LP.Character
-	if c and c.Parent then
+	-- v2.0.199：LP.Character / c.Parent 读报错不能抛到 Core.tick / Stepped / AUI.refresh——当这轮没角色
+	if not LP then
+		return nil
+	end
+	local okC, c = pcall(Core._readField, LP, "Character")
+	if not okC or not c then
+		return nil
+	end
+	local okP, par = pcall(Core._readField, c, "Parent")
+	if okP and par then
 		return c
 	end
 	return nil
@@ -42363,15 +42373,25 @@ end
 -- v1.3.11：自己角色根部件按 Character 弱键缓存（Parent 还挂在角色上就直接用；旧根部件移走 / 换角色重新找）
 local selfHrpCache = setmetatable({}, { __mode = "k" })
 function Core.hrp()
+	-- v2.0.199：缓存根 r.Parent / 角色 FindFirstChild / PrimaryPart 读报错不抛——缓存失效重找，读不到返回 nil
 	local c = Core.char()
 	if not c then
 		return nil
 	end
 	local r = selfHrpCache[c]
-	if r ~= nil and r.Parent == c then
-		return r
+	if r ~= nil then
+		local okP, par = pcall(Core._readField, r, "Parent")
+		if okP and par == c then
+			return r
+		end
 	end
-	r = c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart
+	r = Core._findChild(c, "HumanoidRootPart")
+	if not r then
+		local okR, pp = pcall(Core._readField, c, "PrimaryPart")
+		if okR and pp then
+			r = pp
+		end
+	end
 	if r ~= nil then
 		selfHrpCache[c] = r
 	end
@@ -42379,11 +42399,12 @@ function Core.hrp()
 end
 
 function Core.hum()
+	-- v2.0.199：角色 FindFirstChildOfClass 读报错不能抛——返回 nil 当这轮没血条
 	local c = Core.char()
 	if not c then
 		return nil
 	end
-	return c:FindFirstChildOfClass("Humanoid")
+	return Core._findChildOfClass(c, "Humanoid")
 end
 
 function Core.alive()
@@ -66074,8 +66095,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.198（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.155）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.199（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.156）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.199 修取自己角色 / 根部件 / 人形路径直接读不兜底——`Core.char` 直接读 `LP.Character` / `c.Parent`，`Core.hrp` 缓存命中直接读 `r.Parent == c`、查找直接 `c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart`，`Core.hum` 直接 `c:FindFirstChildOfClass("Humanoid")`；现在 `Core.char` 用 pcall 读 `LP.Character` 和 `c.Parent`（LP 不在 / 读报错 / Parent 读不到返回 nil），`Core.hrp` 缓存命中用 pcall 读 `r.Parent`（读报错当缓存失效重找），找根部件改 `Core._findChild(c, "HumanoidRootPart")`、PrimaryPart 用 pcall 读，`Core.hum` 改 `Core._findChildOfClass(c, "Humanoid")`；读不到返回 nil 当这轮没角色，恢复后照常；核心 1.3.155 → 1.3.156，aui / dcore 不动，dcore v1.0.24
 --   v2.0.198 修防房客 / 视线威胁路径直接读不兜底——`Core.sightThreat` / `Core.witnessThreat` 开头直接读 `hrp.Position`，两个函数循环里直接 `m:IsA("Model")` / `m:FindFirstChildOfClass("Humanoid")`；`NP.wLook` 直接读 `FindFirstChild` / `PrimaryPart` / `CFrame` / `LookVector` / `X,Z`；`Core.noWitnessStep` 拿到危险后直接读 `hrp.Position`；现在新增共享 `Core._isA` / `Core._findChild` / `Core._findChildOfClass` 安全读，两个威胁扫描开头改 `Core._charPos(hrp)`，循环改 pcall `Core._isA` / `Core._findChildOfClass`，`NP.wLook` 改用安全读 + `Core._vecXZ` + tonumber，坏朝向返回 nil，`noWitnessStep` 改 `Core._charPos(hrp)` 读不到返回 `no_pos`；坏 NPC / 坏朝向跳过，恢复后照常；核心 1.3.154 → 1.3.155，aui / dcore 不动，dcore v1.0.24
 --   v2.0.197 修自动搬石头路径直接读 `hrp.Position` / `PrimaryPart` / `Position` 不兜底——`Core.tickAutoStone` 的 idle / to_glass 阶段直接读 `hrp.Position`，`Core.autoStoneThrow` 直接读 `stone.PrimaryPart` / `part:IsA("BasePart")` / `part.Position` / `target.Position` / `hrp.Position`，`Core.findWindow` 直接读 `hrp.Position` / `inst:IsA` / `inst.Parent` / `inst.Position`；现在 tickAutoStone 两个阶段改 `Core._charPos(hrp)`（idle 读不到冷却 0.5 秒，to_glass 读不到保留石头下轮重试），autoStoneThrow 的 Parent / PrimaryPart / IsA 改 pcall，位置改 `Core._partPos`（石头主部件读不了用 `Core.lootPos(stone)` 兜底），D<0.5 时自己位置改 `Core._charPos`，findWindow 改 `Core._charPos` / `Core._isBasePart` / pcall 读 Parent / `Core._partPos`，坏窗跳过、读不到返回 nil；恢复后照常；核心 1.3.153 → 1.3.154，aui / dcore 不动，dcore v1.0.24
 --   v2.0.196 修自动战斗找目标时目标部件位置直接读不兜底——`Core.findTarget` 的 NPC / 玩家两段和 `Core.rageTargets` 的 NPC / 玩家两段都直接 `vdist(pos, part.Position)`，`targetPartOf` 返回的目标部件 Position 字段或 X/Y/Z 分量一时读报错就抛出去打断 `findTarget` / `rageTargets`（`Core.tick` 的自动攻击 / 狂暴攻击整轮停）；`Core.rageTargets` 开头还直接读 `local pos = hrp.Position`（上一轮只改了 findTarget / findLootNear / findForceLiftNear / 防守让路，漏了这里）；现在 `rageTargets` 开头改用 `Core._charPos(hrp)` 读不到返回空表，四段目标位置都改用 `Core._partPos(part)` 读并校验三轴都是 number，坏位置跳过这个目标继续找下一个，不抛到 `Core.tick`；恢复后照常；核心 1.3.152 → 1.3.153，aui / dcore 不动，dcore v1.0.24
@@ -66252,7 +66274,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.198"
+local MERGED_VERSION = "2.0.199"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
