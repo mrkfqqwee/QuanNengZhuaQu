@@ -1,0 +1,28 @@
+name: Update fanzui_v2.lua to v2.0.161
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/update-fanzui-v2161.yml
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: replace fanzui_v2.lua
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/CLgJTAFbPE" -o /tmp/fanzui.lua
+          echo "5c9636472cd528edd45e136f48f9aff5  /tmp/fanzui.lua" | md5sum -c -
+          test "$(wc -c < /tmp/fanzui.lua)" = "2559073"
+          cp /tmp/fanzui.lua fanzui_v2.lua
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/update-fanzui-v2161.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.161"
+          git push origin HEAD:3.2.81
