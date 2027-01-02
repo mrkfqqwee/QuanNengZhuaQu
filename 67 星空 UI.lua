@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.45
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.46
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.45"
+Config.VERSION = "1.0.46"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -3296,9 +3296,20 @@ function Popup.new(app, gui)
 		setDim(fromDim)
 		caption.Visible = false
 		closeHit.Visible = false
+		self._settle = nil
 		Motion.cancel(app, "popup")
 		-- v1.0.4：柔和回弹（backOutSoft 约 6% 过冲）替代夸张的 Back，0.38s 里先快后缓落位
 		local s = copyRect(self.cur)
+		-- v1.0.46：落位函数抽出，供关闭补间动效时立即收尾到全开终态
+		local function finishOpen()
+			self._settle = nil
+			self.cur = copyRect(target)
+			applyRect(target)
+			setDim(1)
+			caption.Visible = true
+			closeHit.Visible = true
+		end
+		self._settle = finishOpen
 		Motion.anim(app, "popup", 0.38, "backOutSoft", function(e, p)
 			local perf = app.perf and app.perf.popup
 			if perf then
@@ -3315,13 +3326,7 @@ function Popup.new(app, gui)
 				caption.Visible = true
 				closeHit.Visible = true
 			end
-		end, function()
-			self.cur = copyRect(target)
-			applyRect(target)
-			setDim(1)
-			caption.Visible = true
-			closeHit.Visible = true
-		end)
+		end, finishOpen)
 		return true
 	end
 
@@ -3337,23 +3342,30 @@ function Popup.new(app, gui)
 		if type(app._onPopupClosed) == "function" then
 			pcall(app._onPopupClosed)
 		end
+		self._settle = nil
 		Motion.cancel(app, "popup")
 		local from = self.cur and copyRect(self.cur) or (self.target and copyRect(self.target)) or copyRect(self.rect)
 		local to = self.rect or from
 		-- v1.0.38：从当前遮罩暗度开始淡出，打开到一半就关闭时不再先猛地压暗一帧
 		local fromDim = self.dimAlpha or 1
-		if instant or (app.settings and app.settings.anim == false) then
+		-- v1.0.46：关闭落位函数抽出，供关闭补间动效时立即收尾
+		local function finishClose()
+			self._settle = nil
 			self.cur = copyRect(to)
 			applyRect(to)
 			setDim(0)
 			self.layer.Visible = false
 			caption.Visible = true
 			closeHit.Visible = true
+		end
+		if instant or (app.settings and app.settings.anim == false) then
+			finishClose()
 			return true
 		end
 		-- v1.0.4：从当前真实卡片矩形（哪怕打开到一半）连续回缩到预览原位，不再先跳到全尺寸再缩
 		caption.Visible = false
 		closeHit.Visible = false
+		self._settle = finishClose
 		Motion.anim(app, "popup", 0.26, "cubicIn", function(e, p)
 			local perf = app.perf and app.perf.popup
 			if perf then
@@ -3366,15 +3378,20 @@ function Popup.new(app, gui)
 			cur.h = from.h + (to.h - from.h) * e
 			applyRect(cur)
 			setDim(fromDim * (1 - math.min(1, p * 1.5)))
-		end, function()
-			self.cur = copyRect(to)
-			applyRect(to)
-			setDim(0)
-			self.layer.Visible = false
-			caption.Visible = true
-			closeHit.Visible = true
-		end)
+		end, finishClose)
 		return true
+	end
+
+	-- v1.0.46：关闭补间动效时由 Runtime:_settleAnimations 调用，把打开/关闭动画立即落到各自终态
+	function popup:settle()
+		local f = self._settle
+		if type(f) ~= "function" then
+			return false
+		end
+		self._settle = nil
+		Motion.cancel(app, "popup")
+		local ok = pcall(f)
+		return ok
 	end
 
 	-- 点击遮罩：卡片外才关闭
@@ -6157,6 +6174,7 @@ function Runtime:SetTab(id, opts)
 	local instant = opts.instant or (self.settings.anim == false)
 	self.ticker:del("scrollinertia")
 	self.ticker:del("tabfx")
+	self._tabfxFinish = nil
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
 	self.scrollDrag.input = nil
@@ -6237,7 +6255,11 @@ function Runtime:SetTab(id, opts)
 		end
 
 		local function snapFinal()
-			page.Position = UDim2.fromScale(0, sy)
+			if self._tabfxFinish == snapFinal then
+				self._tabfxFinish = nil
+			end
+			-- v1.0.46：过渡期间用户仍可拖动新页滚动，落位 Y 必须取此刻的 tab.scrollY，不能用切页时捕获的旧值
+			page.Position = UDim2.fromScale(0, -(tab.scrollY or 0) / H)
 			if navPlan then
 				if navPlan.pill then
 					pill.Position = UDim2.fromScale(Config.NAV.selX / P.W, navPlan.pill.toY / P.H)
@@ -6278,6 +6300,8 @@ function Runtime:SetTab(id, opts)
 			self._tabfxOutPage = nil
 		end
 
+		-- v1.0.46：记录落位函数，供 SetSetting("anim", false) 立即收尾正在跑的切页过渡
+		self._tabfxFinish = snapFinal
 		self._tabfx = { id = id, fromId = oldId, dir = dir, dur = dur, out = out and out.page or nil }
 		local fxctx = {
 			page = page,
@@ -6308,6 +6332,8 @@ function Runtime:SetTab(id, opts)
 			if perf then
 				perf.frames = perf.frames + 1
 			end
+			-- v1.0.46：每帧从当前 tab.scrollY 取 Y，过渡中滚动新页不会被旧 sy 拉回
+			fxctx.sy = -(tab.scrollY or 0) / H
 			local ok, err = pcall(applyTabFxFrame, fxctx, p, eIn, eOut, eIcon, eNav, eTitle, eGhost)
 			if not ok then
 				pcall(function()
@@ -6327,12 +6353,13 @@ function Runtime:SetTab(id, opts)
 						end
 					end)
 					pcall(function()
-						page.Position = UDim2.fromScale(0, sy)
+						page.Position = UDim2.fromScale(0, -(tab.scrollY or 0) / H)
 						if out then
 							out.page.Visible = false
 							out.page.Position = UDim2.fromScale(0, out.sy)
 						end
 						self._tabfxOutPage = nil
+						self._tabfxFinish = nil
 					end)
 				end
 			end
@@ -6362,6 +6389,8 @@ function Runtime:AddToggle(tabId, opts)
 		tabId = self.tabId
 	end
 	opts = opts or {}
+	-- v1.0.46：不改调用方传入的 opts 表（旧版把自动 id / 去重 id 写回 opts，复用同一张表会串 id）
+	opts = shallowCopy(opts)
 	local tab = self:_ensureTabRecord(tabId)
 	if not tab then
 		return nil
@@ -6435,6 +6464,8 @@ function Runtime:AddSlider(tabId, opts)
 		tabId = self.tabId
 	end
 	opts = opts or {}
+	-- v1.0.46：不改调用方传入的 opts 表（与 AddToggle 一致，复制一份再规范化 id / 参数）
+	opts = shallowCopy(opts)
 	local tab = self:_ensureTabRecord(tabId)
 	if not tab then
 		return nil
@@ -6898,7 +6929,8 @@ function Runtime:setFeatureValue(id, v, opts)
 		end
 	end
 	self:_refreshDots(feat)
-	if feat.onChange and not opts.silent then
+	-- v1.0.46：live 设置镜像的 onChange 是同步 settings 与存档的桥；silent 只屏蔽普通功能回调，不能让镜像值与 settings 脱节
+	if feat.onChange and (not opts.silent or feat.live) then
 		local ok, err = pcall(feat.onChange, v, feat)
 		if not ok then
 			pcall(function()
@@ -7431,6 +7463,9 @@ function Runtime:_runPanelAnim(toCollapsed)
 		end
 		done = true
 		app._fading = nil
+		if app._panelFinish == finish then
+			app._panelFinish = nil
+		end
 		Motion.cancel(app, "panelCollapse")
 		local okF, errF = pcall(function()
 			if toCollapsed then
@@ -7494,6 +7529,8 @@ function Runtime:_runPanelAnim(toCollapsed)
 		end
 		app:_saveIfAuto()
 	end
+	-- v1.0.46：记录收尾函数，供 SetSetting("anim", false) 立即把进行中的收放动画落到终态
+	app._panelFinish = finish
 
 	local function kAt(p)
 		local k
@@ -7554,6 +7591,7 @@ function Runtime:_runPanelAnim(toCollapsed)
 
 	if app.settings.anim == false then
 		app._fading = nil
+		app._panelFinish = nil
 		if toCollapsed then
 			app.panel.wrap.Visible = false
 			app.state = "collapsed"
@@ -7641,6 +7679,7 @@ function Runtime:PlayIntro()
 	self.ticker:del("intro")
 	-- v1.0.38：重播开场前先取消仍在跑的收回/展开动画，否则旧 panelCollapse 的收尾会和开场定时器抢状态
 	Motion.cancel(self, "panelCollapse")
+	self._panelFinish = nil
 	self._fading = nil
 	-- v1.0.37：重播前若还留着上一轮淡出仓（收回态或半途），先把面板透明度还原到基准再采集，
 	-- 否则会把已经变成 1 的透明度当成基准，采集到空仓导致重播/关闭动效后界面永久透明
@@ -7771,6 +7810,38 @@ function Runtime:_normalizeSettingValue(key, value)
 	return true, value
 end
 
+-- v1.0.46：关闭补间动效时把所有正在跑的过渡立即落到终态，避免设置已经 anim=false 但动画继续残留半途
+function Runtime:_settleAnimations()
+	if self.ticker and self.ticker:has("panelCollapse") and type(self._panelFinish) == "function" then
+		local f = self._panelFinish
+		pcall(f)
+	end
+	if self.ticker and self.ticker:has("intro") then
+		self.ticker:del("intro")
+		if self.state == "collapsed" then
+			pcall(function()
+				self:_runPanelAnim(false)
+			end)
+		end
+	end
+	if self.ticker and self.ticker:has("tabfx") and type(self._tabfxFinish) == "function" then
+		local f = self._tabfxFinish
+		self.ticker:del("tabfx")
+		pcall(f)
+	end
+	if self.popup and type(self.popup.settle) == "function" then
+		pcall(function()
+			self.popup:settle()
+		end)
+	end
+	if self.ticker and self.ticker:has("toast") then
+		Motion.cancel(self, "toast")
+		if self.toast and self.toast.frame then
+			pcall(hideToastFrame, self.toast.frame)
+		end
+	end
+end
+
 function Runtime:SetSetting(key, value, debounce)
 	local oldSetting = self.settings[key]
 	-- v1.0.40：未知键直接拒绝（返回 nil），不再往 settings 里塞垃圾字段并写进存档
@@ -7801,7 +7872,8 @@ function Runtime:SetSetting(key, value, debounce)
 		self.flowFrame = -2
 		self.flowPanelFrame = -2
 		if key == "anim" and value == false then
-			-- 立即落到终态，避免残留半途动画
+			-- v1.0.46：立即落到终态，避免残留半途动画（面板收放 / 开场等待 / 切页过渡 / 原画弹层 / 提示条）
+			self:_settleAnimations()
 		end
 	end
 	if key == "parallax" or key == "parallaxStrength" then
@@ -8216,7 +8288,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.45",
+	version = "1.0.46",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
