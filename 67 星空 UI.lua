@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.56
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.57
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.56" -- 2027-01-02 性能优化：收回态流光 ticker 不再每帧尝试 syncPanelFlow（隐藏面板跳过 Util.isShown 链，新增 perf.flow.hiddenSkips）
+Config.VERSION = "1.0.57" -- 2027-01-02 Bug 修复：快速连续切页打断上一次过渡时，退场旧页降为背景层垫底，不再瞬隐露出空白面板
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5087,6 +5087,8 @@ function Runtime.new(opts)
 	app.collapseK = 1
 	-- v1.0.32：收放关键帧插值复用同一张结果表
 	app._collapseSample = {}
+	-- v1.0.57：切页过渡被打断时暂存仍在场的旧页（降为背景层），避免新过渡起跑时旧页瞬隐留下空白
+	app._tabfxBackdrops = {}
 	app.fps = 60
 	app.ping = 0
 	app.isDestroyed = false
@@ -6635,23 +6637,70 @@ function Runtime:SetTab(id, opts)
 		oldPageX = oldPage.Position.X.Scale or 0
 	end
 
-	-- 上一次切换还没退场的旧页先收掉，避免两个旧页叠在一起
-	local prevOut = self._tabfxOutPage
-	if prevOut and prevOut ~= oldPage then
+	local page = tab.page
+	-- v1.0.57：切页过渡被打断时不再把上一张退场旧页瞬隐（会露出空白面板）；
+	-- 改为把它降为背景层 ZIndex=0 继续垫在底下，等新过渡收尾时再统一隐藏。
+	local backdrops = self._tabfxBackdrops
+	if type(backdrops) ~= "table" then
+		backdrops = {}
+		self._tabfxBackdrops = backdrops
+	end
+	local function dropBackdrop(target)
+		for i = #backdrops, 1, -1 do
+			if backdrops[i] == target then
+				table.remove(backdrops, i)
+			end
+		end
 		pcall(function()
-			prevOut.Visible = false
-			prevOut.Position = UDim2.fromScale(0, prevOut.Position.Y.Scale)
+			if target then
+				target.ZIndex = 1
+			end
 		end)
 	end
+	local function hideBackdrops()
+		for i = 1, #backdrops do
+			local bd = backdrops[i]
+			pcall(function()
+				bd.Visible = false
+				bd.Position = UDim2.fromScale(0, bd.Position.Y.Scale)
+				bd.ZIndex = 1
+			end)
+		end
+		for i = #backdrops, 1, -1 do
+			backdrops[i] = nil
+		end
+	end
+	local prevOut = self._tabfxOutPage
+	if prevOut and prevOut ~= oldPage then
+		if prevOut == page then
+			dropBackdrop(prevOut)
+		else
+			pcall(function()
+				prevOut.Visible = true
+				prevOut.ZIndex = 0
+			end)
+			local exists = false
+			for i = 1, #backdrops do
+				if backdrops[i] == prevOut then
+					exists = true
+					break
+				end
+			end
+			if not exists then
+				backdrops[#backdrops + 1] = prevOut
+			end
+		end
+	end
 	self._tabfxOutPage = nil
+	-- 新目标若是更早的一张背景层旧页，先取出恢复活动层，避免被当成背景隐藏
+	dropBackdrop(page)
+	page.Visible = true
 
-	local page = tab.page
 	local dir = 1
 	if oldTab and tab.index < oldTab.index then
 		dir = -1
 	end
 	local sy = -(tab.scrollY or 0) / H
-	page.Visible = true
 	Motion.cancel(self, "pageslide")
 
 	if instant or not oldTab then
@@ -6659,6 +6708,7 @@ function Runtime:SetTab(id, opts)
 			oldPage.Visible = false
 			oldPage.Position = UDim2.fromScale(0, oldSy)
 		end
+		hideBackdrops()
 		page.Position = UDim2.fromScale(0, sy)
 		if self.panel.titleGhost then
 			self.panel.titleGhost.Visible = false
@@ -6740,6 +6790,7 @@ function Runtime:SetTab(id, opts)
 				out.page.Visible = false
 				out.page.Position = UDim2.fromScale(0, out.sy)
 			end
+			hideBackdrops()
 			self._tabfxOutPage = nil
 		end
 
@@ -6803,6 +6854,7 @@ function Runtime:SetTab(id, opts)
 						end
 						self._tabfxOutPage = nil
 						self._tabfxFinish = nil
+						pcall(hideBackdrops)
 					end)
 				end
 			end
@@ -8756,7 +8808,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.56",
+	version = "1.0.57",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
