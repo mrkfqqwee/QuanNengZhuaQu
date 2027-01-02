@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.72
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.73
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.72" -- 2027-01-02 修复：压缩动态页签的选中胶囊高度随行高收窄并参与切页过渡，超多页签高度不重叠且导航底边避开品牌文字
+Config.VERSION = "1.0.73" -- 2027-01-02 修复：收回/重播开场时立即收尾打开中或关闭动画中的 67 原画弹层，避免弹层遮挡主界面与 popupOpen 残留
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -8718,10 +8718,33 @@ function Runtime:_runPanelAnim(toCollapsed)
 	end, finish)
 end
 
+-- v1.0.73：收回/重播开场会隐藏主面板，67 原画弹层若仍打开或正在关闭动画中，必须先立即收尾隐藏，
+-- 否则弹层会盖在已收回/重播后的主界面上，且 popupOpen 残留会挡住灵动岛点击。
+-- 打开中走 popup:close(true)（同步触发 _onPopupClosed 复位长按 done/预览图）；关闭动画中走 popup:settle()。
+function Runtime:_dismissPopupForPanelHide()
+	local popup = self.popup
+	if not popup or not popup.layer then
+		return false
+	end
+	if popup.isOpen then
+		local ok = popup:close(true)
+		if ok then
+			self:_log("关闭 67 原画（收回/重播开场）")
+		end
+		return ok == true
+	end
+	if popup.layer.Visible and type(popup.settle) == "function" then
+		return popup:settle()
+	end
+	return false
+end
+
 function Runtime:Collapse()
 	if self.state ~= "expanded" then
 		return false
 	end
+	-- v1.0.73：先收起仍打开/关闭中的 67 原画弹层，避免弹层残留盖住收回后的灵动岛
+	self:_dismissPopupForPanelHide()
 	-- 若正在长按预览图，先取消长按：避免收回过程中/收回后突然弹出 67 原画
 	self:_cancelLongPress()
 	-- v1.0.38：收回时同样结束滑块拖拽，别让隐藏后的滑块继续吃拖拽
@@ -8762,6 +8785,8 @@ end
 function Runtime:PlayIntro()
 	self.counters.intro = self.counters.intro + 1
 	self.ticker:del("intro")
+	-- v1.0.73：重播开场会立刻隐藏面板，仍打开/关闭中的 67 原画弹层先立即收尾，避免盖住重播后的主界面
+	self:_dismissPopupForPanelHide()
 	-- v1.0.66：重播开场会立刻隐藏面板，先取消长按、结束所有活跃滑块拖拽、清空页面滚动会话与惯性，
 	-- 避免面板隐藏/开场等待/再展开期间旧手指继续改隐藏页的滑块或滚动页面
 	self:_cancelLongPress()
@@ -9414,7 +9439,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.72",
+	version = "1.0.73",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
