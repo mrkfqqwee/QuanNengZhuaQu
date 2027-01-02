@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.146  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.147  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.107（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.108（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.107 和 1.0.24），
-      外层合并版号 v2.0.146，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.108 和 1.0.24），
+      外层合并版号 v2.0.147，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.146 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.147 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.147（修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）；核心 1.3.107 → 1.3.108，dcore 保持 1.0.24）
   v2.0.146（修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条；核心 1.3.106 → 1.3.107，dcore 保持 1.0.24）
   v2.0.145（修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，关掉先置 active=false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，重开复用旧连接并恢复 active=true 不接第二条；stopCharParams 只剩 pending 时重试断开不重复计还原，syncCharParams 恢复激活；核心 1.3.105 → 1.3.106，dcore 保持 1.0.24）
   v2.0.144（修静步不减速关掉时 Core.stopQuietWalk() 先把 QW.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 QW 增加 active 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 QW.conn、置 _quietConnPending=true、写「静步连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureQuietConn 复用旧连接并恢复 active=true 不接第二条；closeAllSneakHolds 在 cfg.quietWalk 已关但 _quietConnPending 还在时重试 stopQuietWalk；核心 1.3.104 → 1.3.105，dcore 保持 1.0.24）
@@ -41166,6 +41167,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.147（合并版）：修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）
 -- v2.0.146（合并版）：修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
 -- v2.0.145（合并版）：修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，_charFrame 开头 active 不是 true 直接 return，_charDisconnect 先置 active=false，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，setCharParams / syncCharParams 重开复用旧连接并恢复 active=true 不接第二条；stopCharParams 只剩 connPending 时重试断开不重复计还原，syncCharParams 在 cfg 开着但 active 不是 true 时也走 setCharParams 恢复激活
 -- v2.0.144（合并版）：修静步不减速关掉时 Core.stopQuietWalk() 先把 QW.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开 _ensureQuietConn 又接第二条连接；现在 QW 增加 active 布尔，_quietWalkFrame 开头 active 不是 true 直接 return，stopQuietWalk 先置 active=false，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 QW.conn、置 _quietConnPending=true、写「静步连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureQuietConn 复用旧连接并恢复 active=true 不接第二条；closeAllSneakHolds 在 cfg.quietWalk 已关但 _quietConnPending 还在时重试 stopQuietWalk，正常关成功清 pending
@@ -41576,7 +41578,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.107"
+Core.VERSION = "1.3.108"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44318,7 +44320,7 @@ Core.TRUCK_PATHS = {
 	sell = { "Hideout", "SellBox", "SellZone" },
 	lever = { "Hideout", "SellLever", "Post", "Prompt" },
 }
-Core.TRUCK_TRAVEL = { hooked = false, conn = nil, depart = 0, arrive = 0, last = "" }
+Core.TRUCK_TRAVEL = { hooked = false, conn = nil, remote = nil, gen = 0, stale = {}, depart = 0, arrive = 0, last = "" }
 Core._truckCargo = {
 	phase = "idle",
 	pending = nil,
@@ -44587,10 +44589,36 @@ end
 
 function Core._ensureTravelHook()
 	local TT = Core.TRUCK_TRAVEL
-	if TT.hooked and TT.conn then
-		return true
+	-- v1.3.108：先把之前换 remote / 重连时没断开的旧连接重试断开（旧回调已按 gen 挡住，不会再计事件）
+	if TT.stale and #TT.stale > 0 then
+		local i = 1
+		while i <= #TT.stale do
+			if Core._connDisconnect(TT.stale[i]) then
+				table.remove(TT.stale, i)
+			else
+				i = i + 1
+			end
+		end
 	end
 	local r = Core.getRemote("Travel")
+	-- 同一个 Travel 且连接还活着才复用；远程被场景重建换掉 / 连接已断开都要断开旧的重新监听
+	if TT.hooked and TT.conn and r and TT.remote == r and Core._connAlive(TT.conn) then
+		return true
+	end
+	if TT.conn then
+		local old = TT.conn
+		TT.gen = (TT.gen or 0) + 1
+		TT.hooked = false
+		TT.conn = nil
+		TT.remote = nil
+		if not Core._connDisconnect(old) then
+			TT.stale = TT.stale or {}
+			TT.stale[#TT.stale + 1] = old
+		end
+	end
+	TT.hooked = false
+	TT.conn = nil
+	TT.remote = nil
 	if not r then
 		return false
 	end
@@ -44598,8 +44626,13 @@ function Core._ensureTravelHook()
 	if not ev then
 		return false
 	end
+	TT.gen = (TT.gen or 0) + 1
+	local gen = TT.gen
 	local ok, conn = pcall(function()
 		return ev:Connect(function(kind, ...)
+			if TT.gen ~= gen then
+				return
+			end
 			if kind == "Depart" or kind == "Arrive" then
 				Core.onTravelEvent(kind, ...)
 			end
@@ -44608,6 +44641,7 @@ function Core._ensureTravelHook()
 	if ok and conn then
 		TT.hooked = true
 		TT.conn = conn
+		TT.remote = r
 		return true
 	end
 	return false
@@ -44652,9 +44686,8 @@ function Core.tickTruckCargo(dt)
 		end
 		return
 	end
-	if not (Core.TRUCK_TRAVEL.hooked and Core.TRUCK_TRAVEL.conn) then
-		Core._ensureTravelHook()
-	end
+	-- v1.3.108：每轮都确认一次 Travel 监听（同一远程很快返回；远程被场景重建换掉 / 连接断了会断开旧的重新监听）
+	Core._ensureTravelHook()
 	-- v1.3.64：防守瞬移让路 / 更高优先级主接管位（一键打死队友 / 自动搬石头 / 狂暴攻击）期间暂停，阶段 / 排队保留
 	local holdLeft = Core.defenseHoldLeft and Core.defenseHoldLeft() or 0
 	if holdLeft > 0 then
@@ -64124,9 +64157,10 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.146（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.107）+ 绘制 5 个（核心 v1.0.24）
---   v2.0.146：acore v1.3.107 修修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
+-- 犯罪模拟器助手+绘制 v2.0.147（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.108）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.147：acore v1.3.108 修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）
+--   v2.0.146：acore v1.3.107 修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
 --   v2.0.145：acore v1.3.106 修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，关掉先置 active=false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开，断不开保留 C.conn / connPending=true / 写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，重开复用旧连接恢复 active=true 不接第二条；stopCharParams 只剩 pending 时重试断开，syncCharParams 能恢复激活；dcore 保持 v1.0.24
 --   v2.0.144：acore v1.3.105 修静步不减速关掉时 Core.stopQuietWalk() 先把 QW.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 QW 增加 active 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开，断不开保留 QW.conn / _quietConnPending=true / 写「静步连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureQuietConn 复用旧连接恢复 active=true 不接第二条；closeAllSneakHolds 在 cfg.quietWalk 已关但 pending 还在时重试；dcore 保持 v1.0.24
 --   v2.0.143：acore v1.3.104 修移动 Stepped 连接关掉时 _maybeStopMoveConn / stopMove 先把 MV.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 MOVE 增加 moveActive 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 MV.conn、写「移动连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureMoveConn 复用旧连接并恢复 moveActive=true 不接第二条，stopMove 失败也保留 conn 可重试；aui 全部停下在 cfg 都关了但 MOVE.conn 还在时也调 stopMove 重试断开；dcore 保持 v1.0.24
@@ -64250,7 +64284,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.146"
+local MERGED_VERSION = "2.0.147"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
