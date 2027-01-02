@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.76
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.77
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.76" -- 2027-01-02 修复：后台页 applyScroll 不再污染当前页共享滚动条；视口缩放/转屏时正在拖动的滑块与页面滚动按新轨道/比例重新锚定，不再跳值
+Config.VERSION = "1.0.77" -- 2027-01-02 修复：AddButton 自定义高度 h 计入流式占位/应用按钮让位/滚动范围（列表式留 12px 间距），高按钮不再压住下一项或被裁切；非法 h/w（0、负数、NaN、非数字）回退默认尺寸
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -7763,6 +7763,15 @@ function Runtime:AddSection(tabId, title)
 	return item.id
 end
 
+-- v1.0.77：按钮自定义 w/h 只认有限正数；0/负数/NaN/字符串等非法值回退默认尺寸，避免按钮被夹扁或构建报错
+local function buttonSizeOverride(v)
+	local n = tonumber(v)
+	if n == nil or n ~= n or n <= 0 or n == math.huge then
+		return nil
+	end
+	return n
+end
+
 function Runtime:_flowHeight(tab, item)
 	-- v1.0.39：不受 item.y 影响的条目占位高度（自动流式排布与显式 y 条目推进 cursorY 共用）
 	if tab.layoutStyle == "feature" then
@@ -7772,7 +7781,20 @@ function Runtime:_flowHeight(tab, item)
 		elseif item.kind == "slider" then
 			return FL.sliderH
 		elseif item.kind == "button" then
+			-- v1.0.77：自定义按钮高度要计入占位（旧版固定按默认 80 算，高按钮会压住后续条目/应用按钮，滚动范围也偏小）
+			local ch = buttonSizeOverride(item.h)
+			if ch then
+				return math.max(FL.buttonH, ch)
+			end
 			return FL.buttonH
+		end
+	end
+	if item.kind == "button" then
+		-- v1.0.77：列表式按钮默认视觉高 74、行高 86（含 12px 间距），自定义 h 按同一间距扩占位
+		local ch = buttonSizeOverride(item.h)
+		if ch then
+			local base = Config.LIST_LAYOUT.rowH.button or 86
+			return math.max(base, ch + 12)
 		end
 	end
 	return Config.LIST_LAYOUT.rowH[item.kind] or 60
@@ -7980,8 +8002,9 @@ function Runtime:_buildItem(tab, item, cy)
 		item.labelObj = lbl
 	elseif kind == "button" then
 		local style = item.style or "ghost"
-		local bw = item.w or (isFeature and 438 or 520)
-		local bh = item.h or (isFeature and Config.FEATURE_LAYOUT.buttonH or 74)
+		-- v1.0.77：与 _flowHeight 共用同一套 w/h 校验，非法值回退默认尺寸
+		local bw = buttonSizeOverride(item.w) or (isFeature and 438 or 520)
+		local bh = buttonSizeOverride(item.h) or (isFeature and Config.FEATURE_LAYOUT.buttonH or 74)
 		local bcx = item.cx or (W / 2)
 		local widget = Widgets.newButton(self, page, {
 			W = W,
@@ -9527,7 +9550,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.76",
+	version = "1.0.77",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
