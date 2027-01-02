@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.65
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.66
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.65" -- 2027-01-02 Bug 修复：原画弹层打开时结束页面滚动会话/惯性并复位滑块拖拽，弹层打开与关闭动画期间触屏拖动/滚动/点击统一按“弹层是否仍遮挡”拦截，触发长按的手指不再穿透滚动背后页面
+Config.VERSION = "1.0.66" -- 2027-01-02 Bug 修复：重播开场（PlayIntro）隐藏面板前取消长按、结束所有活跃滑块拖拽、清空滚动会话与惯性，修复开场等待/再展开期间旧手指继续改隐藏页滑块或滚动页面
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -8407,6 +8407,14 @@ end
 function Runtime:PlayIntro()
 	self.counters.intro = self.counters.intro + 1
 	self.ticker:del("intro")
+	-- v1.0.66：重播开场会立刻隐藏面板，先取消长按、结束所有活跃滑块拖拽、清空页面滚动会话与惯性，
+	-- 避免面板隐藏/开场等待/再展开期间旧手指继续改隐藏页的滑块或滚动页面
+	self:_cancelLongPress()
+	endAllDrags(self)
+	self.scrollDrag.tracking = false
+	self.scrollDrag.active = false
+	self.scrollDrag.input = nil
+	self.ticker:del("scrollinertia")
 	-- v1.0.60：重播开场会隐藏面板，先复位仍被按住的关闭按钮与当前页控件抬起态，避免松手事件落空后残留
 	resetTabLifts(self.tabById and self.tabById[self.tabId])
 	resetHeldLift(self.closeLift)
@@ -9047,7 +9055,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.65",
+	version = "1.0.66",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
