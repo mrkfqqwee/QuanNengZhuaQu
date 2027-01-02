@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.148  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.149  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.109（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.109 和 1.0.24），
-      外层合并版号 v2.0.148，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.149，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.148 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.149 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.149（aui 全部停下失败 toast 补上自动屏息：Breathing(false) 发不出去时核心把 cfg.autoBreath 恢复成 true 保持开着，之前全部停下「没关掉还开着」清单漏算它，会误弹「所有自动开关都关了」；现在 cfg.autoBreath 还开着就提自动屏息；acore 仍 1.3.109，dcore 保持 1.0.24）
   v2.0.148（修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错：Disable 静默没生效（Enabled 读回仍 true）也记进 idleDisabled 并写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调关掉时反而被 Enable 打开；现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照，有 Enabled 可读的 Disable 后读回 Enabled==false 才记快照，静默 / 抛错禁不掉的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断；核心 1.3.108 → 1.3.109，dcore 保持 1.0.24）
   v2.0.147（修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）；核心 1.3.107 → 1.3.108，dcore 保持 1.0.24）
   v2.0.146（修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条；核心 1.3.106 → 1.3.107，dcore 保持 1.0.24）
@@ -57066,6 +57067,7 @@ Core.onLog = nil
 -- 依赖：Core；全局 WindUI 由 build 出来的 head 部分 loadstring 得到
 -- v1.1.0：在原来 6 个页签后面新增 5 个页签（信息 / 自动+ / 抢劫 / 快捷 / 提醒），共 100 种新功能
 -- v1.2.0：再追加 5 个页签（统计 / 挂机 / 搜索 / 预设 / 杂项），再 100 种功能，共 16 个页签
+-- v2.0.149（合并版）：全部停下失败 toast 补上自动屏息（关失败时核心会把 cfg.autoBreath 恢复成 true 保持开着，之前漏算会误说「所有自动开关都关了」；现在算进没关掉还开着）
 -- v2.0.6（合并版）：syncNow 整轮 1 个 pcall（出错退回逐条 pcall 老路），改值不再现造闭包
 -- v2.0.8（合并版）：UI.refresh 的段落文字拆成 refreshTexts()，外面套 Core.beginAttrSnap() / Core.endAttrSnap()
 --   （整轮包 1 个 pcall，出错也把快照关掉，错误照原样往上抛）
@@ -57652,6 +57654,11 @@ local function buildUI(Core, WindUI)
 			end
 			if cfg.infSprint == true then
 				leftParts[#leftParts + 1] = "无限冲刺条"
+			end
+			-- v2.0.149：自动屏息关失败（Breathing(false) 发不出去）时核心会把 cfg.autoBreath 恢复成 true 保持开着，
+			-- 全部停下 toast 之前漏算它，会误说「所有自动开关都关了」；现在算进没关掉还开着
+			if cfg.autoBreath == true then
+				leftParts[#leftParts + 1] = "自动屏息"
 			end
 			if cfg.charParams == true then
 				leftParts[#leftParts + 1] = "人物参数"
@@ -64196,8 +64203,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.148（合并版） · 启动胶水
+-- 犯罪模拟器助手+绘制 v2.0.149（合并版） · 启动胶水
 --   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.109）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.149：aui 全部停下失败 toast 补上自动屏息——自动屏息关掉时 Breathing(false) 发不出去核心会把 cfg.autoBreath 恢复成 true 保持开着，界面开关回弹成开，但全部停下的「没关掉还开着」清单之前漏了它，会误弹「所有自动开关都关了」；现在 cfg.autoBreath 还开着就算进 leftParts 提自动屏息（acore 仍 v1.3.109，dcore 保持 v1.0.24）
 --   v2.0.148：acore v1.3.109 修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错——Disable 静默没生效（Enabled 读回仍 true）也记进 idleDisabled 并写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调关掉时反而被 Enable 打开；现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照，有 Enabled 可读的 Disable 后读回 Enabled==false 才记快照，静默 / 抛错禁不掉的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断；dcore 保持 v1.0.24
 --   v2.0.147：acore v1.3.108 修自动装车卖货的 Travel 监听只在 TT.hooked and TT.conn 为假时才重挂，场景重建把 ReplicatedStorage.Remotes.Travel 换成新 RemoteEvent 后一直复用旧连接，收不到新远程事件、自动装车卖货卡住；现在 TRUCK_TRAVEL 记录 remote / gen / stale，_ensureTravelHook 先重试 stale 旧连接，只有同一 Travel 且 Core._connAlive(conn) 才复用，远程换了 / 暂时没了 / 连接断了就断开旧连接（断不开存 stale 下次重试，旧回调按 gen 挡住）再监听新 Travel，tickTruckCargo 每轮都调 _ensureTravelHook（同远程很快返回）
 --   v2.0.146：acore v1.3.107 修玩家进出提示关掉时一条连接断开成功、另一条断不开后留下「一死一活」两条引用，Core.setPlayerNotify(true) 只看 T.joinConn / T.leaveConn 非空就当两条都活着直接返回 true，死掉的那半永远不重连（开关显示开但只有离开提示不生效），Core.syncTools() 也只比引用非空不修；现在新增 Core._connAlive(c)（Connected 读回，没字段当还活着），重开时两条都活着才复用，否则走旧连接清理（断不开照旧保留引用写「开失败（旧连接断不开）」返回 false），syncTools 发现 cfg 开着但只有半条活着也调用 setPlayerNotify(true) 断开旧的重接两条
@@ -64324,7 +64332,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.148"
+local MERGED_VERSION = "2.0.149"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
