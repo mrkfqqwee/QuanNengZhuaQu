@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.182  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.183  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.139（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.140（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.139 和 1.0.24），
-      外层合并版号 v2.0.182，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.140 和 1.0.24），
+      外层合并版号 v2.0.183，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.182 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.183 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24)
   v2.0.182（acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮：findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24）
   v2.0.181（acore v1.3.138 修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错打断 Core.tick（两段都在总暂停判断前，一报错整轮自动拾取 / 战斗 / 破解全停）：tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常；核心 1.3.137 → 1.3.138，aui / dcore 不动，dcore v1.0.24）
   v2.0.180（acore v1.3.137 修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错打断 Core.tick 与按钮：lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件），findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分 Value / Weight 读不到按缺省 0 / 1），liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物），恢复后照常；核心 1.3.136 → 1.3.137，aui / dcore 不动，dcore v1.0.24）
@@ -41196,6 +41197,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.183（合并版）：修最后一轮直接 GetAttribute 读报错抛异常——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame（Stepped 每帧）/ setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；另外 heldCard 的 Kind（自动刷卡 / 按钮）、tryPin 的 Template（自动输 PIN / 按钮）、hasMedKit 的 Template（自动复活）、titleText 的 Title / Titles（称号状态，读不到显示「读不到」）改 pcall；恢复后照常
 -- v2.0.182（合并版）：修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错抛异常打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常
 -- v2.0.181（合并版）：修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错抛异常打断 Core.tick（这两段都在总暂停判断前面，一报错整轮自动拾取 / 战斗 / 破解全停）——tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常
 -- v2.0.180（合并版）：修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错会抛异常打断 Core.tick 与按钮——lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件）、findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分用的 Value / Weight 读不到按缺省 0 / 1）、liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物）；恢复后照常
@@ -41644,7 +41646,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.139"
+Core.VERSION = "1.3.140"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43395,7 +43397,11 @@ function Core.tryPin(pin)
 	if not held then
 		return false, "手里没拿东西"
 	end
-	local tpl = held:GetAttribute("Template")
+	-- v2.0.183：Template 读报错不抛到自动输 PIN / 按钮——按读不到拒绝（不发 PinOpen / Pin）
+	local okT, tpl = pcall(readAttr, held, "Template")
+	if not okT then
+		return false, "手持物品读不到（Template 读报错）"
+	end
 	if tpl ~= "CryptoWallet" and tpl ~= "ColdKey" then
 		return false, "手持物品不是 CryptoWallet / ColdKey"
 	end
@@ -43427,8 +43433,9 @@ end
 function Core.heldCard()
 	local held = Core.heldLoot()
 	if held then
-		local k = held:GetAttribute("Kind")
-		if k == "CreditCard" or k == "GiftCard" then
+		-- v2.0.183：Kind 读报错不抛到 Core.tick（swipeStep）/ 按钮——当成不是银行卡
+		local okK, k = pcall(readAttr, held, "Kind")
+		if okK and (k == "CreditCard" or k == "GiftCard") then
 			return held
 		end
 	end
@@ -47268,13 +47275,20 @@ Core.NO_WITNESS_BEHIND = NP.wBehind
 Core.NO_WITNESS_ESCAPE_DIST = NP.wEscapeDist
 
 NP.camActive = function(cam)
-	if cam:GetAttribute("Broken") == true then
+	-- v2.0.183：Broken / Hacked / HackedAt 读报错不抛到 Core.tick——这一台这一轮跳过（返回 false，不当没坏）
+	local okB, b = pcall(readAttr, cam, "Broken")
+	local okH, h = pcall(readAttr, cam, "Hacked")
+	local okA, a = pcall(readAttr, cam, "HackedAt")
+	if not (okB and okH and okA) then
 		return false
 	end
-	if cam:GetAttribute("Hacked") == true then
+	if b == true then
 		return false
 	end
-	if cam:GetAttribute("HackedAt") ~= nil then
+	if h == true then
+		return false
+	end
+	if a ~= nil then
 		return false
 	end
 	return true
@@ -47287,17 +47301,29 @@ NP.camEyeCF = function(cam, primary, now)
 		return nil
 	end
 	if CFrame and CFrame.Angles then
-		local v4 = tonumber(cam:GetAttribute("HackedAt")) or now
-		local v5 = tonumber(cam:GetAttribute("Phase")) or 0
-		local v6 = tonumber(cam:GetAttribute("Sweep")) or NP.sweep
-		local v7 = tonumber(cam:GetAttribute("YawCentre")) or 0
+		-- v2.0.183：四个朝向属性读报错不抛到 Core.tick——这一台这轮算不出眼睛位置（返回 nil，调用方跳过）
+		local okA, a4 = pcall(readAttr, cam, "HackedAt")
+		local okP, a5 = pcall(readAttr, cam, "Phase")
+		local okS, a6 = pcall(readAttr, cam, "Sweep")
+		local okY, a7 = pcall(readAttr, cam, "YawCentre")
+		if not (okA and okP and okS and okY) then
+			return nil
+		end
+		local v4 = tonumber(a4) or now
+		local v5 = tonumber(a5) or 0
+		local v6 = tonumber(a6) or NP.sweep
+		local v7 = tonumber(a7) or 0
 		local v8 = (v4 / NP.period + v5) * 2 * math.pi
 		local yaw = v7 + v6 * math.sin(v8)
 		local ok, cf = pcall(function()
 			return base * CFrame.Angles(0, yaw, 0) * CFrame.Angles(-NP.pitch, 0, 0)
 		end)
 		if ok and cf then
-			local lens = cam:GetAttribute("LensOffset")
+			-- v2.0.183：LensOffset 读报错不抛——这一台这轮不算了（返回 nil），不当没偏移算
+			local okL, lens = pcall(readAttr, cam, "LensOffset")
+			if not okL then
+				return nil
+			end
 			if lens and type(lens) == "table" and CFrame.new then
 				local ok2, cf2 = pcall(function()
 					return cf * CFrame.new(lens.X or 0, lens.Y or 0, lens.Z or 0)
@@ -47389,10 +47415,16 @@ function Core.sightThreat()
 			end)
 			if ok and type(kids) == "table" then
 				for _, m in ipairs(kids) do
-					if m:IsA("Model") and m:GetAttribute("KnockedOutUntil") == nil then
+					-- v2.0.183：KnockedOutUntil / Sight 读报错不抛到 Core.tick——这个 NPC 这一轮跳过（不当威胁）
+					local okKO, ko, okSg, sg = false, nil, false, nil
+					if m:IsA("Model") then
+						okKO, ko = pcall(readAttr, m, "KnockedOutUntil")
+						okSg, sg = pcall(readAttr, m, key)
+					end
+					if m:IsA("Model") and okKO and ko == nil and okSg then
 						local hum = m:FindFirstChildOfClass("Humanoid")
 						if not hum or (tonumber(hum.Health) or 0) > 0 then
-							local s = tonumber(m:GetAttribute(key)) or 0
+							local s = tonumber(sg) or 0
 							if s > 0 then
 								local p = Core.lootPos(m)
 								local d = (p and p0) and vdist(p0, p) or math.huge
@@ -47535,10 +47567,17 @@ function Core.noPoliceHackTarget(radius)
 	radius = tonumber(radius) or NP.camRadius
 	local best, bestD = nil, nil
 	for _, inst in ipairs(list) do
-		if inst and inst.Parent and inst:IsA("BasePart") and inst:GetAttribute("Broken") ~= true and inst:GetAttribute("Cut") ~= true and inst:GetAttribute("Hacked") ~= true and inst:GetAttribute("HackedAt") == nil then
-			local d = vdist(pos, inst.Position)
-			if d <= radius and (not bestD or d < bestD) then
-				best, bestD = inst, d
+		if inst and inst.Parent and inst:IsA("BasePart") then
+			-- v2.0.183：Broken / Cut / Hacked / HackedAt 读报错不抛到 Core.tick——这个摄像头这一轮跳过
+			local okB, b = pcall(readAttr, inst, "Broken")
+			local okC, c = pcall(readAttr, inst, "Cut")
+			local okH, h = pcall(readAttr, inst, "Hacked")
+			local okA, a = pcall(readAttr, inst, "HackedAt")
+			if okB and okC and okH and okA and b ~= true and c ~= true and h ~= true and a == nil then
+				local d = vdist(pos, inst.Position)
+				if d <= radius and (not bestD or d < bestD) then
+					best, bestD = inst, d
+				end
 			end
 		end
 	end
@@ -47625,12 +47664,18 @@ function Core.witnessThreat(radius)
 			local ok, kids = pcall(getKids, folder)
 			if ok and type(kids) == "table" then
 				for _, m in ipairs(kids) do
-					if m:IsA("Model") and m:GetAttribute("KnockedOutUntil") == nil then
+					-- v2.0.183：KnockedOutUntil / Sight 读报错不抛到 Core.tick——这个 NPC 这一轮跳过（不当威胁）
+					local okKO, ko, okSg, sg = false, nil, false, nil
+					if m:IsA("Model") then
+						okKO, ko = pcall(readAttr, m, "KnockedOutUntil")
+						okSg, sg = pcall(readAttr, m, key)
+					end
+					if m:IsA("Model") and okKO and ko == nil and okSg then
 						local hum = m:FindFirstChildOfClass("Humanoid")
 						if not hum or (tonumber(hum.Health) or 0) > 0 then
 							local p = Core.lootPos(m)
 							local d = (p and p0) and vdist(p0, p) or math.huge
-							local s = tonumber(m:GetAttribute(key)) or 0
+							local s = tonumber(sg) or 0
 							if s > 0 then
 								if not seenM or s > seenS + 1e-9 or (math.abs(s - seenS) <= 1e-9 and d < (seenD or math.huge)) then
 									seenM, seenS, seenD, seenP = m, s, d, p
@@ -49947,7 +49992,12 @@ function Core.sprintClientSneaking()
 	if not sc then
 		return nil
 	end
-	return sc:GetAttribute("Sneak") == true
+	-- v2.0.183：Sneak 读报错不抛到探针 / 按钮——当成没在潜行（返回 nil）
+	local okS, v = pcall(readAttr, sc, "Sneak")
+	if not okS then
+		return nil
+	end
+	return v == true
 end
 
 -- 让客户端进入潜行：SprintClient 没在潜行就触发它的 Toggle（BindableEvent，按 "Sneak" 切换）；
@@ -49958,7 +50008,12 @@ function Core.quietPushClient(sc)
 		Core.quietClientTxt = "没找到"
 		return false, "no_client"
 	end
-	if sc:GetAttribute("Sneak") == true then
+	-- v2.0.183：Sneak 读报错不抛到 Core.tick / 按钮——当成没在潜行，继续走 Toggle
+	local okS0, sneak0 = pcall(readAttr, sc, "Sneak")
+	if not okS0 then
+		sneak0 = nil
+	end
+	if sneak0 == true then
 		Core.quietClientTxt = "开"
 		return true, "already"
 	end
@@ -49967,7 +50022,12 @@ function Core.quietPushClient(sc)
 		local ok = pcall(function()
 			tg:Fire("Sneak")
 		end)
-		if ok and sc:GetAttribute("Sneak") == true then
+		-- v2.0.183：切完读 Sneak 报错当没切成功（不涨 quietWalkSneak、不写「开」）
+		local okS1, sneak1 = false, nil
+		if ok then
+			okS1, sneak1 = pcall(readAttr, sc, "Sneak")
+		end
+		if ok and okS1 and sneak1 == true then
 			Core.stats.quietWalkSneak = (Core.stats.quietWalkSneak or 0) + 1
 			Core.quietClientTxt = "开"
 			return true, "toggle"
@@ -50057,9 +50117,13 @@ function Core._quietWalkFrame()
 		return
 	end
 	-- 找到 SprintClient 但它现在不在潜行（刚被按 C 关掉 / 角色重生的那一瞬间）：别抢它的速度，冲刺照常
+	-- v2.0.183：Sneak 读报错不能抛到 RunService.Stepped 每帧回调——这帧先不抢速度（跟没在潜行一样）
 	local sc = QW.sc
-	if sc and sc.Parent ~= nil and sc:GetAttribute("Sneak") ~= true then
-		return
+	if sc and sc.Parent ~= nil then
+		local okS, sneak = pcall(readAttr, sc, "Sneak")
+		if not okS or sneak ~= true then
+			return
+		end
 	end
 	local target = Core.quietWalkTarget
 	if target ~= nil and h.WalkSpeed ~= target then
@@ -50153,12 +50217,22 @@ function Core.setQuietWalk(on, skipSneak)
 		-- 只有最后一个潜行保持功能退出时才切回不潜行并发 Sneak(false)
 		if Core.otherSneakHold("quietWalk") then
 			K.quietWalk = false
-			if sc and sc:GetAttribute("Sneak") ~= true then
+			-- v2.0.183：Sneak 读报错不抛到按钮——当成没在潜行，交给 quietPushClient（它自己也 pcall）
+			local okS1, sneak1 = true, nil
+			if sc then
+				okS1, sneak1 = pcall(readAttr, sc, "Sneak")
+			end
+			if sc and (not okS1 or sneak1 ~= true) then
 				Core.quietPushClient(sc)
 			end
 			Core.quietClientTxt = "关（别的功能保持潜行）"
 		else
-			if sc and sc:GetAttribute("Sneak") == true then
+			-- v2.0.183：Sneak 读报错照样走释放流程（不把按钮 / 全部停下打断）
+			local okS2, sneak2 = true, nil
+			if sc then
+				okS2, sneak2 = pcall(readAttr, sc, "Sneak")
+			end
+			if sc and okS2 and sneak2 == true then
 				local tg = sc:FindFirstChild("Toggle")
 				if tg then
 					pcall(function()
@@ -52700,8 +52774,12 @@ Core.AF_AREAS = {
 -- 手上有没有急救包（照 ReviveClient holdingMedKit：手持物品或角色里的 Tool）
 function Core.hasMedKit()
 	local held = Core.heldLoot()
-	if held and held:GetAttribute("Template") == "MedKit" then
-		return true
+	-- v2.0.183：Template 读报错不抛到 Core.tick（自动复活 reviveStep）——当成手上不是急救包，继续看角色里的 Tool
+	if held then
+		local okT, tpl = pcall(readAttr, held, "Template")
+		if okT and tpl == "MedKit" then
+			return true
+		end
 	end
 	local c = Core.char()
 	if not c then
@@ -56505,10 +56583,13 @@ end
 
 -- 称号（42631_TitleClient 只读 Title 属性；D5 里远程 Title 参数没在客户端看到，按「称号 id」猜发）
 function Core.titleText()
-	local cur = LP:GetAttribute("Title")
-	local owned = LP:GetAttribute("Titles")
+	-- v2.0.183：Title / Titles 读报错不抛到界面刷新——坏的那项显示「读不到」
+	local okT, cur = pcall(readAttr, LP, "Title")
+	local okTs, owned = pcall(readAttr, LP, "Titles")
 	local ownedTxt
-	if type(owned) == "table" then
+	if not okTs then
+		ownedTxt = "读不到"
+	elseif type(owned) == "table" then
 		local list = {}
 		for k, v in pairs(owned) do
 			list[#list + 1] = type(k) == "number" and tostring(v) or tostring(k)
@@ -56520,7 +56601,11 @@ function Core.titleText()
 	else
 		ownedTxt = tostring(owned)
 	end
-	return "称号：当前 Title=" .. tostring(cur or "无") .. " · 已拥有 Titles=" .. ownedTxt
+	local curTxt = "读不到"
+	if okT then
+		curTxt = tostring(cur or "无")
+	end
+	return "称号：当前 Title=" .. curTxt .. " · 已拥有 Titles=" .. ownedTxt
 end
 
 function Core.titleSet(id)
@@ -65405,8 +65490,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.182（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.139）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.183（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.140）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24
 --   v2.0.182：acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24
 --   v2.0.181：acore v1.3.138 修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错打断 Core.tick（这两段都在总暂停判断前面，一报错整轮自动拾取 / 战斗 / 破解全停）——tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常；核心 1.3.137 → 1.3.138，aui / dcore 不动，dcore v1.0.24
 --   v2.0.180：acore v1.3.137 修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错打断 Core.tick 与按钮——lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件），findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分 Value / Weight 读不到按缺省 0 / 1），liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物），恢复后照常；核心 1.3.136 → 1.3.137，aui / dcore 不动，dcore v1.0.24
@@ -65567,7 +65653,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.182"
+local MERGED_VERSION = "2.0.183"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
