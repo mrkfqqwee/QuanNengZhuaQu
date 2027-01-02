@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.52
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.53
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.52"
+Config.VERSION = "1.0.53"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5542,6 +5542,43 @@ function Runtime:_bindInput()
 	local UIS = self.services.UIS
 	local app = self
 	local SD = Config.SCROLL
+	local NIL_INPUT = {}
+
+	-- v1.0.53：全局主按压归属（第一根按下的手指 / 鼠标左键）。
+	-- 旧版只保护「已开启滚动会话」的多指场景；无滚动页或按压页面外时第二指仍会覆盖主指针，
+	-- 且第二指抬起会把 pointer.down/视差一起清空。这里统一由主按压输入独占指针与滚动会话。
+	local function primaryInputStale()
+		if not app._hasPrimaryPress then
+			return false
+		end
+		local p = app._primaryPress
+		if p == nil or p == NIL_INPUT then
+			return false
+		end
+		local st = p.UserInputState
+		return st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel
+	end
+
+	local function releaseStalePrimary()
+		if app.drag then
+			pcall(function()
+				app.drag:endDrag()
+			end)
+		end
+		local sd = app.scrollDrag
+		sd.tracking = false
+		sd.active = false
+		sd.input = nil
+		app._hasPrimaryPress = false
+		app._primaryPress = nil
+		app.pointer.down = false
+		app.parallax.ptd = 0
+		app.parallax.tx = 0
+		app.parallax.ty = 0
+		app.pointer.inside = false
+		app.pointer.nx = 0
+		app.pointer.ny = 0
+	end
 
 	local function sliderBusy()
 		return app.drag ~= nil and app.drag.drag ~= nil and app.drag.drag.active == true
@@ -5570,14 +5607,22 @@ function Runtime:_bindInput()
 			perfInp.beganAccepted = perfInp.beganAccepted + 1
 		end
 		local sd = app.scrollDrag
-		-- v1.0.49：滚动会话已被另一根手指持有（tracking）时，后续手指按下不再重置滚动跟踪、不覆盖主指针/视差；
-		-- 旧版任何第二指按下都会清掉滚动会话（按在页面外）或把滚动切给第二指，导致首指滑到一半突然失效、松手还会清掉按下态。
-		if sd.tracking and sd.input ~= nil and sd.input ~= input then
+		-- v1.0.53：已有主按压输入时，后续手指（不论是否开启滚动会话）一律不抢主指针/滚动会话；
+		-- 若旧主按压输入已处于 End/Cancel（异常漏发 InputEnded）则先释放旧态，避免永久卡死。
+		local key = input or NIL_INPUT
+		if app._hasPrimaryPress and app._primaryPress ~= key then
+			if primaryInputStale() then
+				releaseStalePrimary()
+			end
+		end
+		if app._hasPrimaryPress and app._primaryPress ~= key then
 			if perfInp then
-				perfInp.beganOther = perfInp.beganOther + 1
+				perfInp.beganOther = (perfInp.beganOther or 0) + 1
 			end
 			return
 		end
+		app._hasPrimaryPress = true
+		app._primaryPress = key
 		local pos = input.Position
 		local x, y = pos.X, pos.Y
 		app.pointer.screenX = x
@@ -5633,7 +5678,10 @@ function Runtime:_bindInput()
 		local x, y = pos.X, pos.Y
 		local sd = app.scrollDrag
 		-- v1.0.49：滚动会话属于另一根手指时，这根手指的移动不更新主指针坐标/视差；滑块拖拽仍在下面按自己的 input 独立处理
-		local otherScrollInput = sd.tracking and sd.input ~= nil and sd.input ~= input
+		-- v1.0.53：主按压输入之外的后续手指（无滚动会话时同样）也只驱动各自命中的滑块，不改主指针/视差/滚动
+		local key = input or NIL_INPUT
+		local otherPressInput = app._hasPrimaryPress and app._primaryPress ~= key
+		local otherScrollInput = otherPressInput or (sd.tracking and sd.input ~= nil and sd.input ~= input)
 		if otherScrollInput then
 			if perfInp then
 				perfInp.changedOther = perfInp.changedOther + 1
@@ -5750,9 +5798,18 @@ function Runtime:_bindInput()
 			end
 		end
 		local sd = app.scrollDrag
+		-- v1.0.53：非主按压手指抬起（例如无滚动页第二指点一下再松手）：不结束滚动、不清主指针按下态/视差
+		local key = input or NIL_INPUT
+		if app._hasPrimaryPress and app._primaryPress ~= key then
+			return
+		end
 		if sd.input ~= nil and sd.input ~= input then
 			-- v1.0.38：别的手指抬起，不结束当前滚动拖拽、也不清主指针按下态
 			return
+		end
+		if app._hasPrimaryPress and app._primaryPress == key then
+			app._hasPrimaryPress = false
+			app._primaryPress = nil
 		end
 		if sd.active then
 			sd.active = false
@@ -5805,6 +5862,9 @@ end
 function Runtime:_bindIsland()
 	local app = self
 	local hit = self.island.hit
+	local pressKey = nil
+	local hasPress = false
+	local NIL_KEY = {}
 	hit.InputBegan:Connect(function(input)
 		-- v1.0.43：只认鼠标左键/触摸按下，悬停移入不触发岛按压态
 		if not Util.isPressInput(input) then
@@ -5813,12 +5873,31 @@ function Runtime:_bindIsland()
 		if app:isBlocked() and app.state ~= "collapsed" then
 			return
 		end
+		local key = input or NIL_KEY
+		-- v1.0.53：已有手指按住灵动岛时忽略其它手指再次按下；旧按压输入若已结束则清掉旧归属
+		if hasPress and pressKey ~= key then
+			local st = pressKey ~= NIL_KEY and pressKey.UserInputState or nil
+			if st ~= Enum.UserInputState.End and st ~= Enum.UserInputState.Cancel then
+				return
+			end
+			hasPress = false
+			pressKey = nil
+		end
+		hasPress = true
+		pressKey = key
 		app.island:setPress(true)
 	end)
 	hit.InputEnded:Connect(function(input)
 		if not Util.isPressInput(input) then
 			return
 		end
+		local key = input or NIL_KEY
+		-- v1.0.53：只认启动按压的那根手指，别的手指在岛上抬起不提前结束按压缩放
+		if hasPress and pressKey ~= key then
+			return
+		end
+		hasPress = false
+		pressKey = nil
 		app.island:setPress(false)
 	end)
 	hit.Activated:Connect(function()
@@ -8512,7 +8591,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.52",
+	version = "1.0.53",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
