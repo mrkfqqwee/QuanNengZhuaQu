@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.77
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.78
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.77" -- 2027-01-02 修复：AddButton 自定义高度 h 计入流式占位/应用按钮让位/滚动范围（列表式留 12px 间距），高按钮不再压住下一项或被裁切；非法 h/w（0、负数、NaN、非数字）回退默认尺寸
+Config.VERSION = "1.0.78" -- 2027-01-02 修复：切页过渡中 Collapse / PlayIntro / 关动效先收尾切页过渡，避免半途标题/导航透明度被采成淡入淡出基准导致展开后残留半透明
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -8610,8 +8610,31 @@ function Runtime:_resyncPanelFlow()
 	self:syncPanelFlow(fi)
 end
 
+-- v1.0.78：把进行中的切页过渡立即落到终态（位置/胶囊/导航图标/标题/背景旧页），并停掉 tabfx ticker。
+-- 旧版在切页 0.34 秒过渡期间调用 Collapse() / PlayIntro() 时，会先把标题/导航图标/动态页签标签的
+-- 半途透明度（如标题 ImageTransparency≈0.2、导航图标≈0.04/0.08）采成淡入淡出仓的基准；
+-- 过渡随后照常收尾把属性写到终态，但收回后 Expand()/开场展开按仓里基准恢复，会把界面永久恢复成半透明残留。
+-- v1.0.78：收放动画 / 重播开场 / 关闭动效开始前先调用本函数，让淡入淡出仓采集到干净的终态基准。
+function Runtime:_settleTabFx()
+	local had = false
+	if self.ticker and self.ticker:has("tabfx") then
+		self.ticker:del("tabfx")
+		had = true
+	end
+	local finish = self._tabfxFinish
+	if type(finish) == "function" then
+		had = true
+		pcall(finish)
+	end
+	self._tabfxFinish = nil
+	self._tabfxNavPlan = nil
+	return had
+end
+
 function Runtime:_runPanelAnim(toCollapsed)
 	local app = self
+	-- v1.0.78：先收尾切页过渡再采集淡入淡出基准（否则会把标题/导航的半途透明度记成基准）
+	app:_settleTabFx()
 	local dur = COLLAPSE_DUR
 	app.counters.collapse = app.counters.collapse + (toCollapsed and 1 or 0)
 	app.counters.expand = app.counters.expand + (toCollapsed and 0 or 1)
@@ -8898,6 +8921,8 @@ function Runtime:PlayIntro()
 	self.ticker:del("intro")
 	-- v1.0.73：重播开场会立刻隐藏面板，仍打开/关闭中的 67 原画弹层先立即收尾，避免盖住重播后的主界面
 	self:_dismissPopupForPanelHide()
+	-- v1.0.78：若正在切页过渡中，先把过渡落到终态再采集淡入淡出基准，避免标题/导航半透明被记成基准
+	self:_settleTabFx()
 	-- v1.0.66：重播开场会立刻隐藏面板，先取消长按、结束所有活跃滑块拖拽、清空页面滚动会话与惯性，
 	-- 避免面板隐藏/开场等待/再展开期间旧手指继续改隐藏页的滑块或滚动页面
 	self:_cancelLongPress()
@@ -9048,6 +9073,8 @@ end
 
 -- v1.0.46：关闭补间动效时把所有正在跑的过渡立即落到终态，避免设置已经 anim=false 但动画继续残留半途
 function Runtime:_settleAnimations()
+	-- v1.0.78：先收尾切页过渡，再结算面板收放/开场等待；否则切页半途的标题/导航透明度会留在淡入淡出仓基准里
+	self:_settleTabFx()
 	if self.ticker and self.ticker:has("panelCollapse") and type(self._panelFinish) == "function" then
 		local f = self._panelFinish
 		pcall(f)
@@ -9059,11 +9086,6 @@ function Runtime:_settleAnimations()
 				self:_runPanelAnim(false)
 			end)
 		end
-	end
-	if self.ticker and self.ticker:has("tabfx") and type(self._tabfxFinish) == "function" then
-		local f = self._tabfxFinish
-		self.ticker:del("tabfx")
-		pcall(f)
 	end
 	if self.popup and type(self.popup.settle) == "function" then
 		pcall(function()
@@ -9550,7 +9572,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.77",
+	version = "1.0.78",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
