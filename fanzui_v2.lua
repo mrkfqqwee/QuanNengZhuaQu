@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.168  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.169  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.125（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.126（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.125 和 1.0.24），
-      外层合并版号 v2.0.168，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.126 和 1.0.24），
+      外层合并版号 v2.0.169，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.168 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.169 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.169（acore v1.3.126 修自动丢进车里 to_car 阶段遇防守瞬移让路后仍传回危险原位：tickCarDrop 的 to_car 分支在手里东西已经不在 / LootRelease 没发出去时直接 carDropBack 回 origin，忽略让路时记下的 skipBack + safePos，角色被传回可能还在危险里的原位还写「回原位」；现在新增 backToSafe()，这两条出口在 skipBack 时回安全点、没安全点 / 传送失败留在原地，不设 retryBack 不补传危险原位，写「防守瞬移过，回安全点 / 留在原地」日志并照旧清收尾字段；没 skipBack 的正常流程保持回原位 + 失败补传；核心 1.3.125 → 1.3.126，aui / dcore 不动，dcore v1.0.24）
   v2.0.168（acore v1.3.125 修自动装车卖货提前失败进 load_finish 后被覆盖成「出发装车完成」：DropStashed 超时 / LootGrab 超时 / 手里赃物不见了且不在货区 / LootRelease 后手里还拿着 / 放完不在货区这些失败分支都只设 phase=load_finish 和失败 lastWhy，下一 tick load_finish 无条件改写成「出发装车完成：共放进卡车货区 N 件」并写完成日志，真实失败原因丢了还报成功；现在 _truckCargo 新增 loadFail / loadFailLogged（开装车 / 停止清零），失败分支置 loadFail=true，已经写过失败日志的（load_pin / load_release_wait 不在货区）置 loadFailLogged=true 不重复写；load_finish 保留失败原因并写失败日志（没写过才写）、清 loadFail / loadFailLogged 后照旧按 pending 冷却，正常收尾才写完成；核心 1.3.124 → 1.3.125，aui / dcore 不动，dcore v1.0.24）
   v2.0.167（acore v1.3.124 修自动装车卖货「手里没了但没真进箱却计装车 / 卸货」：load_pin / unload_to_sell / load_release_wait / unload_release_wait 以前只看 heldLoot 为空就涨 loads / unloads 或算完成，手里赃物被丢掉 / 被抢 / 模型被移走但不在货区 / 卖货箱也照样计数；现在新增 Core.lootInBox(item, box)，用 pcall 读 Core.lootPos 并 Core.boxHas 确认模型还在且位置真在目标箱里才计数，load_pin / load_release_wait 不在货区不计装车并进 load_finish，unload_to_sell 不在卖货箱不计卸货并回 unload_go 重翻货区，unload_release_wait 不在卖货箱记 failed 跳过且不计卸货；新增 _truckCargo.verifyFails 同一次只写一条日志、换件 / 成功 / 停止清零；核心 1.3.123 → 1.3.124，aui / dcore 不动，dcore v1.0.24）
   v2.0.166（acore v1.3.123 修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点：pinLootAt 写完读回 part.Position，和落点误差 <= 0.25 格（平方 <= 0.0625）才算成功，PivotTo / CFrame / Position 写报错 / 静默没动 / 被夹走 / 读不回都返回 false；load_pin / load_release_wait / unload_to_sell / unload_release_wait 先看 pin 结果，false 不发 LootRelease、不涨次数、不推进阶段，写落点写不进原因并按 pinFails 只写一条日志，恢复成功才发货；核心 1.3.122 → 1.3.123，aui / dcore 不动，dcore v1.0.24）
@@ -41182,6 +41183,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.169（合并版）：修自动丢进车里 to_car 阶段遇防守瞬移让路后，让路期间东西已经不在手里 / LootRelease 没发出去，忽略 skipBack 传回危险原位——Core.tickCarDrop 的 to_car 分支回原位 / 回安全点只看 defenseEscaped 流程，to_car 手里没了和 LootRelease 没发出去两条都直接 Core.carDropBack() 回 origin，即使 defenseHold 让路时已记 skipBack=true + safePos 也会传回可能还在危险里的原位，lastWhy 还写「回原位」，和 dropping 分支「回安全点」不一致；现在新增 tickCarDrop 内 backToSafe()（有 safePos 且 teleportRoot 成功才算，涨 carDropReturn），to_car 这两条出口在 skipBack 时回安全点、没安全点 / 传送失败留在原地，不再设 retryBack 补传危险原位，写清「防守瞬移过，回安全点 / 留在原地」日志，收尾照旧由 back→idle 清 skipBack / safePos / defenseEscaped；没 skipBack 的正常流程保持回原位 + 失败 retryBack 不变
 -- v2.0.168（合并版）：修自动装车卖货提前失败进 load_finish 后下一 tick 被覆盖成「出发装车完成」——DropStashed 超时没等到赃物 / LootGrab 超时 / 手里赃物不见了且不在货区 / LootRelease 后手里还拿着（服务器没放）/ 放完不在货区这些失败分支都只设 phase=load_finish 和失败 lastWhy，下一 tick load_finish 无条件把 lastWhy 改写成「出发装车完成：共放进卡车货区 N 件」并写完成日志，真实失败原因丢了、日志和状态还报成功；现在 _truckCargo 新增 loadFail / loadFailLogged（开装车 / 停止清零），失败分支置 loadFail=true，已经写过失败日志的（load_pin / load_release_wait 不在货区）置 loadFailLogged=true 不重复写；load_finish 看到 loadFail 就保留失败原因（不补「出发装车」前缀），没写过才写「自动装车卖货：<失败原因>」日志，清 loadFail / loadFailLogged 后照旧按 pending 冷却，正常收尾才写完成
 -- v2.0.167（合并版）：修自动装车卖货「手里没了但没真进箱却计装车 / 卸货」——load_pin / unload_to_sell / load_release_wait / unload_release_wait 以前只看 Core.heldLoot() 为空就涨 loads / unloads 或算完成，手里赃物被丢掉 / 被抢 / 模型被移走但不在货区 / 卖货箱也照样计数；现在新增 Core.lootInBox(item, box)，用 pcall 读 Core.lootPos 并 Core.boxHas 确认赃物模型还在且位置真在目标箱里才计数，load_pin / load_release_wait 不在货区就不计装车并进 load_finish，unload_to_sell 不在卖货箱就不计卸货并回 unload_go 重翻货区，unload_release_wait 不在卖货箱就把这件记 failed 跳过（不计卸货），新增 _truckCargo.verifyFails 同一次只写一条日志、换件 / 成功 / 停止清零
 -- ============================================================================
@@ -41616,7 +41618,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.125"
+Core.VERSION = "1.3.126"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44228,6 +44230,18 @@ function Core.tickCarDrop(dt)
 	dt = tonumber(dt) or 0.1
 	local cfg = Core.cfg
 	local st = Core._carDrop
+	-- v2.0.169：防守瞬移让路期间记下的安全点优先于危险原位；回安全点成功照旧计一次 carDropReturn
+	local function backToSafe()
+		if not st.safePos then
+			return false
+		end
+		local hrp2 = Core.hrp()
+		if hrp2 and teleportRoot(hrp2, st.safePos) then
+			Core.stats.carDropReturn = (Core.stats.carDropReturn or 0) + 1
+			return true
+		end
+		return false
+	end
 	if st.retryBack then
 		-- v2.0.155 / v2.0.156：停止 / 正常放完 时传回原位失败的补传：自动丢进车里关了也照常重试，成功后清回 idle；失败保留 origin 等下一轮
 		if st.origin and Core.carDropBack() then
@@ -44371,7 +44385,19 @@ function Core.tickCarDrop(dt)
 	if st.phase == "to_car" then
 		if held == nil then
 			Core.carDropMark(st.item)
+			local nm = tostring(st.itemName or "-")
 			st.phase = "back"
+			if st.skipBack then
+				-- v2.0.169：to_car 途中遇防守瞬移让路、让路期间东西已经不在手里，也要回安全点，不能传回危险原位
+				local backOk = backToSafe()
+				st.lastWhy = "物品已经不在手里，已标记（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+				st.wait = 0.12
+				st.retryBack = false
+				st.retryFromStop = false
+				st.retryText = nil
+				Core.log("自动丢车里：" .. nm .. " 已不在手里，已标记（累计 " .. tostring(Core.stats.carDropDone or 0) .. " 件），" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
+				return
+			end
 			if Core.carDropBack() then
 				st.lastWhy = "物品已经不在手里，已标记并回原位"
 				st.wait = 0.12
@@ -44401,6 +44427,17 @@ function Core.tickCarDrop(dt)
 			Core.log("自动丢车里：在 " .. tostring(st.carName) .. " 里发 LootRelease 放下 " .. tostring(st.itemName))
 		else
 			st.phase = "back"
+			if st.skipBack then
+				-- v2.0.169：LootRelease 没发出去也按防守瞬移过的安全点回，不传回危险原位
+				local backOk = backToSafe()
+				st.lastWhy = "LootRelease 没发出去（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+				st.wait = 0.12
+				st.retryBack = false
+				st.retryFromStop = false
+				st.retryText = nil
+				Core.log("自动丢车里：LootRelease 没发出去，" .. tostring(st.itemName or "-") .. " 还在手里（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）")
+				return
+			end
 			if Core.carDropBack() then
 				st.lastWhy = "LootRelease 没发出去，回原位"
 				st.wait = 0.12
@@ -64825,8 +64862,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.168（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.125）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.169（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.126）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.169：acore v1.3.126 修自动丢进车里 to_car 阶段遇防守瞬移让路后（skipBack=true），让路期间东西已经不在手里 / LootRelease 没发出去仍传回危险原位——tickCarDrop 的 to_car 两条出口直接 Core.carDropBack() 回 origin，忽略 skipBack + safePos；现在跳过 skipBack 改为回安全点（没安全点 / 传送失败留在原地），不设 retryBack 补传危险原位，写「防守瞬移过，回安全点 / 留在原地」日志并清收尾字段；没 skipBack 的正常流程保持回原位 + 失败补传；aui / dcore 保持不动，dcore v1.0.24
 --   v2.0.168：acore v1.3.125 修自动装车卖货提前失败进 load_finish 后被覆盖成「出发装车完成」——DropStashed 超时 / LootGrab 超时 / 手里赃物不在货区 / LootRelease 后仍拿着 / 放完不在货区等失败分支设 loadFail=true，load_finish 保留真实失败原因并写失败日志（已写过的不重复）、清 loadFail / loadFailLogged，正常收尾才写完成；aui / dcore 保持不动，dcore v1.0.24
 --   v2.0.167：acore v1.3.124 修自动装车卖货「手里没了但没真进箱却计装车 / 卸货」——load_pin / unload_to_sell / load_release_wait / unload_release_wait 以前只看 Core.heldLoot() 为空就涨 loads / unloads 或算完成；现在新增 Core.lootInBox(item, box)，用 pcall 读 Core.lootPos 并 Core.boxHas 确认赃物模型还在且位置真在货区 / 卖货箱里才计数，load_pin / load_release_wait 不在货区不计装车并进 load_finish，unload_to_sell 不在卖货箱不计卸货并回 unload_go 重翻货区，unload_release_wait 不在卖货箱记 failed 跳过（不计卸货）；新增 _truckCargo.verifyFails，同一次失败只写一条日志，换件 / 成功 / 停止清零（aui / dcore 保持不动，dcore v1.0.24）
 --   v2.0.166：acore v1.3.123 修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点——Core.pinLootAt 对 PivotTo / part.CFrame / part.Position 只 pcall 不看结果，找到部件就返回 true；调用方全忽略返回值，在 load_pin / load_release_wait / unload_to_sell / unload_release_wait 照样发 LootRelease、涨 loads / unloads 或过阶段，赃物其实掉在玩家脚边 / 原地；现在 pinLootAt 写完读回 part.Position，和落点误差 <= 0.25 格（平方 <= 0.0625）才算成功，写报错 / 静默没动 / 被夹走 / 读不回都 false；四个发货阶段先看 pin 结果，false 不发 LootRelease、不涨次数、不推进阶段，写落点写不进原因并按 pinFails 只写一条日志，恢复成功才在 wait 到点后发货（aui / dcore 保持不动，dcore v1.0.24）
@@ -64973,7 +65011,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.168"
+local MERGED_VERSION = "2.0.169"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
