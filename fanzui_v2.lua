@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.163  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.164  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.120（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.121（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.120 和 1.0.24），
-      外层合并版号 v2.0.163，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.121 和 1.0.24），
+      外层合并版号 v2.0.164，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.163 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.164 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.164（acore v1.3.121 修自动搬石头扔石头时线速度写不进也照样发 LootRelease：Core.autoStoneThrow 对 part.AssemblyLinearVelocity / Velocity 只 pcall 看报错不读回，写报错 / 静默没动 / 被夹成别的速度也发 LootRelease、涨次数、进 flying；现在写完读回三轴误差 <= 0.5 格/秒才算成功，失败不发 LootRelease 并把已关掉的 HandWeld.Enabled 写回 true 并读回确认，LootRelease 失败恢复手焊也读回确认；核心 1.3.120 → 1.3.121，dcore 保持 1.0.24）
   v2.0.163（acore v1.3.120 修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回：Core._setRootLinearVelocity 对 AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，_airWalkFrame 照样调 ChangeState、进冷却、涨次数并返回 true；现在写完读回 AssemblyLinearVelocity（不行再读 Velocity）三轴误差 <= 0.5 格/秒才算成功，失败不调 ChangeState、不进冷却、不涨次数并写日志（一次按住一条）；核心 1.3.119 → 1.3.120，dcore 保持 1.0.24）
   v2.0.162（acore v1.3.119 修公共传送函数 teleportRoot 只看 pcall 不看结果也不读回：CFrame / Position 写报错 / 静默没动 / 被夹到别处也返回 true；现在传完读回 hrp.Position 和目标误差 <= 0.25 格才算成功，失败返回 false 由各调用方走失败分支；核心 1.3.118 → 1.3.119，dcore 保持 1.0.24）
   v2.0.161（acore v1.3.118 修传回记录点只看 pcall 不看结果也不读回：hrp.CFrame = saved / hrp.Position = pos 写报错 / 静默没动 / 被夹到别处也清速度、toolReturns+1、写已传回并返回 true；现在读回 hrp.Position 和记录点误差 <= 0.25 格才算成功，失败不涨统计、写「传回记录点：传送失败（角色没到记录位置，位置写不进或被拦下）」并返回 false；aui 失败 toast 改成「看日志（没记录先点「记录当前位置」）」；核心 1.3.117 → 1.3.118，dcore 保持 1.0.24）
@@ -41183,6 +41184,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.164（合并版）：修自动搬石头扔石头时线速度写不进也照样发 LootRelease——Core.autoStoneThrow 对 part.AssemblyLinearVelocity = 目标速度 / AssemblyAngularVelocity = 0 只 pcall 看报错不看结果也不读回，写报错 / 静默没动 / 被夹成别的速度照样关手焊、发 LootRelease、统计 stoneAutoThrow+1、进 flying，石头放出去却飞不到玻璃；现在写完读回 AssemblyLinearVelocity（不行再写 part.Velocity 并读回），三轴和要设的速度误差 <= 0.5 格/秒才算成功；速度写不进就不发 LootRelease、不涨次数、不进 flying，并把已经关掉的 HandWeld.Enabled 写回 true 且读回确认，失败写「手焊也恢复失败」日志；LootRelease 发不出去恢复手焊也改成写后读回确认
 -- v2.0.163（合并版）：修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回——Core._setRootLinearVelocity 对 hrp.AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 hrp.Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，Core._airWalkFrame 照样调 ChangeState、进 0.25 秒冷却、涨 MV.airJumps 和 stats.airWalkJumps 并返回 true，人其实没弹起来；现在写完读回 AssemblyLinearVelocity（失败再读 Velocity），三轴和要设的速度误差都在 0.5 格/秒内才算成功；`_airWalkFrame` 检查返回，失败不调 ChangeState、不进冷却、不涨次数，写「踏空：竖直速度写不进（这次不算跳）」日志（一次按住只写一条，松开再按可重试），moveText 的 lastWhy 也能看到
 -- v2.0.162（合并版）：修公共传送函数 teleportRoot 只看 pcall 不看结果也不读回——CFrame / Position 写报错 / 静默没动 / 被夹到别处也返回 true，防抓 / 防报警 / 防房客 / 自动丢进车里 / 自动搬石头 / 自动交互 / 狂暴攻击 / 近战范围等调用方以为已经位移成功（防抓涨脱身次数、自动丢车继续放手、石头写已传送到旁边）；现在传完读回 hrp.Position，和目标准确坐标误差 <= 0.25 格才算成功，读不回 / 没到位置先再试一次 Position 再判，失败返回 false 由各调用方走失败分支
 -- v2.0.161（合并版）：修传回记录点只看 pcall 不看结果也不读回——Core.gotoPosition 对 hrp.CFrame = saved / hrp.Position = pos 只 pcall 包住，写报错 / 静默没动 / 被夹到别处（甚至 CFrame 写失败但 saved 有 Position）也清速度、toolReturns+1、写日志「传回记录点：…」并返回 true，角色其实还留在原地；现在写完读回 hrp.Position，和记录点坐标误差 <= 0.25 格才算传回成功，读不回 / 没到位置不涨 toolReturns、写「传回记录点：传送失败（角色没到记录位置，位置写不进或被拦下）」并返回 false；aui「传回记录点」失败 toast 改成「看日志（没记录先点「记录当前位置」）」
@@ -41606,7 +41608,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.120"
+Core.VERSION = "1.3.121"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -45991,9 +45993,59 @@ function Core.autoStoneThrow()
 			return false, st.lastWhy
 		end
 	end
-	pcall(function()
-		part.AssemblyLinearVelocity = makeVec(vx, vy, vz)
+	-- v1.3.121：石头线速度写完读回确认（AssemblyLinearVelocity 不行再回落 Velocity，三轴误差 <= 0.5 格/秒才算成功）；
+	-- 写报错 / 静默没动 / 被夹成别的速度就不关手焊也不发 LootRelease（手焊已经先关了就把 HandWeld.Enabled 写回 true 并读回确认），
+	-- 以前只 pcall 不看结果，速度没设进去也照样发 LootRelease、涨次数、进 flying，石头放出去却飞不到玻璃。
+	local function velNear(vel)
+		if not vel then
+			return false
+		end
+		local x, y, z = tonumber(vel.X), tonumber(vel.Y), tonumber(vel.Z)
+		if not (x and y and z) then
+			return false
+		end
+		local ex, ey, ez = x - vx, y - vy, z - vz
+		return (ex * ex + ey * ey + ez * ez) <= 0.25
+	end
+	local function readVelOk()
+		local okA, cur = pcall(function() return part.AssemblyLinearVelocity end)
+		if okA and velNear(cur) then
+			return true
+		end
+		local okB, curB = pcall(function() return part.Velocity end)
+		return okB and velNear(curB)
+	end
+	local function restoreHw()
+		if not hw then
+			return true
+		end
+		local okRe = pcall(function()
+			hw.Enabled = true
+		end)
+		local okRead, reVal = pcall(function()
+			return hw.Enabled
+		end)
+		return okRe and okRead and reVal == true
+	end
+	local want = makeVec(vx, vy, vz)
+	local okLin = pcall(function()
+		part.AssemblyLinearVelocity = want
 	end)
+	local velOk = okLin and readVelOk()
+	if not velOk then
+		local okLin2 = pcall(function()
+			part.Velocity = want
+		end)
+		velOk = okLin2 and readVelOk()
+	end
+	if not velOk then
+		local hwBack = restoreHw()
+		st.lastWhy = "石头速度写不进（AssemblyLinearVelocity / Velocity 读回对不上），没扔" .. (hwBack and "" or "；手焊也恢复失败")
+		if not hwBack then
+			Core.log("自动搬石头：" .. st.lastWhy)
+		end
+		return false, st.lastWhy
+	end
 	pcall(function()
 		part.AssemblyAngularVelocity = makeVec(0, 0, 0)
 	end)
@@ -46007,12 +46059,11 @@ function Core.autoStoneThrow()
 		Core.log("自动搬石头：朝 " .. tostring(st.targetName) .. " 扔出 " .. tostring(st.stoneName) .. "（" .. string.format("%.2f", T) .. " 秒后报 StoneHit）")
 		return true
 	end
-	if hw then
-		pcall(function()
-			hw.Enabled = true
-		end)
+	local hwBack = restoreHw()
+	st.lastWhy = "LootRelease 没发出去（石头没扔出去）" .. (hwBack and "" or "；手焊也恢复失败")
+	if not hwBack then
+		Core.log("自动搬石头：" .. st.lastWhy)
 	end
-	st.lastWhy = "LootRelease 没发出去（石头没扔出去）"
 	return false, st.lastWhy
 end
 
@@ -64525,8 +64576,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.163（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.120）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.164（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.121）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.164：acore v1.3.121 修自动搬石头扔石头时线速度写不进也照样发 LootRelease——Core.autoStoneThrow 对 part.AssemblyLinearVelocity / part.Velocity 只 pcall 看报错不看结果也不读回，写报错 / 静默没动 / 被夹成别的速度也照发 LootRelease、涨次数、进 flying，石头飞不到玻璃；现在写完读回，三轴误差 <= 0.5 格/秒才算成功，失败不发 LootRelease、涨次数，把已关掉的 HandWeld.Enabled 写回 true 并读回确认；LootRelease 失败恢复手焊也读回确认（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.163：acore v1.3.120 修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回——Core._setRootLinearVelocity 对 AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，Core._airWalkFrame 照样调 ChangeState、进冷却、涨次数并返回 true，人没弹起来；现在写完读回 AssemblyLinearVelocity（不行再读 Velocity），三轴误差 <= 0.5 格/秒才算成功；_airWalkFrame 失败不调 ChangeState、不进冷却、不涨次数并写日志，一次按住只写一条（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.162：acore v1.3.119 修公共传送函数 teleportRoot 只看 pcall 不看结果也不读回——CFrame / Position 写报错 / 静默没动 / 被夹到别处也返回 true，防抓 / 防报警 / 防房客 / 自动丢进车里 / 自动搬石头 / 自动交互 / 狂暴攻击 / 近战范围等调用方以为已经位移成功；现在传完读回 hrp.Position，和目标误差 <= 0.25 格才算成功，读不回 / 没到位置再试一次 Position 后仍不行就返回 false 由各调用方走失败分支（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.161：acore v1.3.118 修传回记录点只看 pcall 不看结果也不读回——Core.gotoPosition 对 hrp.CFrame = saved / hrp.Position = pos 只 pcall 包住，写报错 / 静默没动 / 被夹到别处也清速度、toolReturns+1、写已传回并返回 true，角色其实还在原地；现在写完读回 hrp.Position，和记录点坐标误差 <= 0.25 格才算成功，读不回 / 没到位置不涨统计、写「传回记录点：传送失败（角色没到记录位置，位置写不进或被拦下）」并返回 false；aui「传回记录点」失败 toast 改成「看日志（没记录先点「记录当前位置」）」（dcore 保持 v1.0.24）
@@ -64668,7 +64720,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.163"
+local MERGED_VERSION = "2.0.164"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
