@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.55
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.56
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.55" -- 2027-01-02 Bug 修复：多指同时各拖各的滑块不再互相覆盖 app.drag（含 v1.0.54 静止帧早退与关动效视差统一）
+Config.VERSION = "1.0.56" -- 2027-01-02 性能优化：收回态流光 ticker 不再每帧尝试 syncPanelFlow（隐藏面板跳过 Util.isShown 链，新增 perf.flow.hiddenSkips）
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5112,7 +5112,8 @@ function Runtime.new(opts)
 		sparks = { writes = 0 },
 		-- v1.0.8：流光分层计数（panelWrites=金箔+边框实际换帧次数，islandWrites=灵动岛换帧次数，skips=面板隐藏/已同步跳过）
 		-- v1.0.54：idleSkips=流光关闭且面板/灵动岛均已回静态帧后的整帧早退次数
-		flow = { panelWrites = 0, islandWrites = 0, skips = 0, idleSkips = 0 },
+		-- v1.0.56：hiddenSkips=收回态面板隐藏时流光 ticker 跳过的逐帧补绘尝试次数（不再每帧调用 syncPanelFlow）
+		flow = { panelWrites = 0, islandWrites = 0, skips = 0, idleSkips = 0, hiddenSkips = 0 },
 		-- v1.0.9：改值热路径去重计数（writes=真实属性写，skips=状态未变 / 索引为空跳过）
 		dot = { writes = 0, skips = 0 },
 		-- v1.0.17：scans=_refreshPending 全表扫描次数，scanSkips=改值热路径按增量待生效数跳过全表扫描的次数
@@ -6115,7 +6116,16 @@ function Runtime:_startTickers()
 				app.flowFrame = -1
 				app:paintFlow(-1)
 			elseif app.flowPanelFrame ~= -1 then
-				app:syncPanelFlow(-1)
+				-- v1.0.56：收回态面板已隐藏，不再每帧 syncPanelFlow 走 Util.isShown 链；展开态（非 collapsed）再补绘静态帧
+				if app.state == "collapsed" then
+					local pf = app.perf and app.perf.flow
+					if pf then
+						pf.skips = pf.skips + 1
+						pf.hiddenSkips = pf.hiddenSkips + 1
+					end
+				else
+					app:syncPanelFlow(-1)
+				end
 			else
 				-- v1.0.54：流光关闭且面板/灵动岛都已回静态帧 → 整帧早退，不再每帧读设置/比较帧号
 				local pf = app.perf and app.perf.flow
@@ -6135,7 +6145,16 @@ function Runtime:_startTickers()
 			app:paintFlow(fi)
 		elseif app.flowPanelFrame ~= fi then
 			-- 面板从隐藏（收回）恢复可见：补绘当前帧
-			app:syncPanelFlow(fi)
+			-- v1.0.56：收回态面板不可见，不再每帧尝试补绘（旧版每帧走一次 Util.isShown 链）；仅记跳过计数，等非 collapsed 自动补绘
+			if app.state == "collapsed" then
+				local pf = app.perf and app.perf.flow
+				if pf then
+					pf.skips = pf.skips + 1
+					pf.hiddenSkips = pf.hiddenSkips + 1
+				end
+			else
+				app:syncPanelFlow(fi)
+			end
 		end
 	end)
 
@@ -8737,7 +8756,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.55",
+	version = "1.0.56",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
