@@ -1,0 +1,51 @@
+name: xk-v1077-update
+
+on:
+  push:
+    branches: ["3.2.81"]
+    paths:
+      - '.github/workflows/xk_v1077_final.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download verify and push
+        env:
+          URL: "https://aka.doubaocdn.com/s/mhmKH0W8ax"
+        run: |
+          set -euo pipefail
+          ok=0
+          for i in 1 2 3 4 5 6 7 8; do
+            if curl -4 --connect-timeout 30 --max-time 240 --retry 3 --retry-delay 5 --retry-all-errors -fsSL "$URL" -o /tmp/xk_new.lua; then ok=1; break; fi
+            sleep 5
+          done
+          test "$ok" = "1"
+          test -s /tmp/xk_new.lua
+          ls -l /tmp/xk_new.lua
+          md5sum /tmp/xk_new.lua
+          [ "$(stat -c%s /tmp/xk_new.lua)" = "7359232" ]
+          [ "$(md5sum /tmp/xk_new.lua | awk '{print $1}')" = "8840dd051890de5114e0202d8c462d07" ]
+          grep -q 'Config.VERSION = "1.0.77"' /tmp/xk_new.lua
+          cp /tmp/xk_new.lua "67 星空 UI.lua"
+          git rm -f .github/workflows/xk_v1077_final.yml || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git commit -m "update 67 星空 UI to v1.0.77"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then exit 0; fi
+            git fetch origin 3.2.81
+            git rebase origin/3.2.81 || true
+            sleep 4
+          done
+          exit 1
