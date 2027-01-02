@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.69
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.70
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.69" -- 2027-01-02 优化：页签 builder 内批量 Add* 不再逐条全量重排/刷圆点/更新滚动，builder 收尾统一重排一次；Panel.relayout 改用固定写入器并跳过同值写入
+Config.VERSION = "1.0.70" -- 2027-01-02 修复：设置页 live 镜像控件同步后补刷圆点；视口尺寸变化（窗口缩放/转屏）重排主界面/提示条/原画弹层；灵动岛弹跳中途重触发平滑衔接并回收涟漪环
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2937,9 +2937,11 @@ function Island.new(app, stage)
 		dx = 0,
 		bouncing = false,
 		bounceCount = 0,
+		bounceRetriggers = 0,
 		pressTarget = 0,
 		pressK = 0,
 		frameIdx = -1,
+		ringSeq = 0,
 		phase = 0,
 		phaseOffset = 0.0,
 		rings = {},
@@ -2969,9 +2971,10 @@ function Island.new(app, stage)
 		ring.ImageTransparency = 1
 		ring.Visible = false
 		ring.ZIndex = 5
-		rings[i] = { img = ring, active = false, t = 0, dur = 0, delay = 0, from = 0.6, to = 3.4 }
+		rings[i] = { img = ring, key = "islandRing" .. tostring(i), active = false, seq = 0, t = 0, dur = 0, delay = 0, from = 0.6, to = 3.4 }
 	end
 	state.rings = rings
+	local ringSeq = 0
 
 	local wrap = Instance.new("Frame")
 	wrap.Name = "IslandWrap"
@@ -3114,40 +3117,55 @@ function Island.new(app, stage)
 	end
 
 	function island:ring(delay, duration, fromScale, toScale)
+		local r = nil
 		for i = 1, #rings do
-			local r = rings[i]
-			if not r.active then
-				r.active = true
-				r.t = -1
-				r.delay = delay or 0
-				r.dur = duration or 0.72
-				r.from = fromScale or 0.55
-				r.to = toScale or 3.3
-				Motion.cancel(app, "islandRing" .. tostring(i))
-				Motion.anim(app, "islandRing" .. tostring(i), r.dur + r.delay, "cubicOut", function(e, p)
-					local perfI = app.perf and app.perf.island
-					if perfI then
-						perfI.ringFrames = perfI.ringFrames + 1
-					end
-					local tt = p * (r.dur + r.delay)
-					if tt < r.delay then
-						return
-					end
-					local u = (tt - r.delay) / r.dur
-					if u > 1 then
-						u = 1
-					end
-					local eu = Util.ease("cubicOut", u)
-					local sc = r.from + (r.to - r.from) * eu
-					local sz = 300 * sc
-					pcall(writeRing, r.img, IS.CX / W, IS.CY / H, sz / W, sz / H, 0.1 + 0.9 * u)
-				end, function()
-					r.active = false
-					pcall(hideRing, r.img)
-				end)
-				return
+			if not rings[i].active then
+				r = rings[i]
+				break
 			end
 		end
+		if not r then
+			-- v1.0.70：弹岛连发时两环都在飞，回收最早启动的那一环重启，保证每次弹跳仍有两圈涟漪
+			local oldest = rings[1]
+			for i = 2, #rings do
+				if (rings[i].seq or 0) < (oldest.seq or 0) then
+					oldest = rings[i]
+				end
+			end
+			r = oldest
+			Motion.cancel(app, r.key)
+		end
+		ringSeq = ringSeq + 1
+		state.ringSeq = ringSeq
+		r.active = true
+		r.seq = ringSeq
+		r.t = -1
+		r.delay = delay or 0
+		r.dur = duration or 0.72
+		r.from = fromScale or 0.55
+		r.to = toScale or 3.3
+		Motion.cancel(app, r.key)
+		Motion.anim(app, r.key, r.dur + r.delay, "cubicOut", function(e, p)
+			local perfI = app.perf and app.perf.island
+			if perfI then
+				perfI.ringFrames = perfI.ringFrames + 1
+			end
+			local tt = p * (r.dur + r.delay)
+			if tt < r.delay then
+				return
+			end
+			local u = (tt - r.delay) / r.dur
+			if u > 1 then
+				u = 1
+			end
+			local eu = Util.ease("cubicOut", u)
+			local sc = r.from + (r.to - r.from) * eu
+			local sz = 300 * sc
+			pcall(writeRing, r.img, IS.CX / W, IS.CY / H, sz / W, sz / H, 0.1 + 0.9 * u)
+		end, function()
+			r.active = false
+			pcall(hideRing, r.img)
+		end)
 	end
 
 	-- 浮动 + 流光 + 光晕呼吸 + 按压平滑（v1.0.5：写入去重/量化/降频，待机尺寸 0 写入）
@@ -3289,6 +3307,17 @@ function Island.new(app, stage)
 	-- 弹一下
 	function island:bounce(power)
 		power = power or 1
+		-- v1.0.70：上一段弹跳还没播完又再次弹（收回刚落位马上点岛展开 / 开场等待期点岛 / 重播开场）时，
+		-- 旧版 Motion.anim 直接覆盖同 key 动画，新弹跳第一帧从 (1,1,0) 重新开始，灵动岛会从半途形变瞬间跳回原形；
+		-- 现在先取消旧弹跳并记下当前形变，按 (1-p)^2 叠在新弹跳上衰减，衔接连续不跳变。
+		local fromSx, fromSy, fromDy = 1, 1, 0
+		if app.ticker:has("islandBounce") then
+			fromSx = state.sx or 1
+			fromSy = state.sy or 1
+			fromDy = state.bounceDy or 0
+			Motion.cancel(app, "islandBounce")
+			state.bounceRetriggers = (state.bounceRetriggers or 0) + 1
+		end
 		state.bouncing = true
 		state.haloPulse = 1
 		local dur = 0.62
@@ -3297,9 +3326,11 @@ function Island.new(app, stage)
 			local sx = v[1] or 1
 			local sy = v[2] or 1
 			local dy = v[3] or 0
-			state.sx = 1 + (sx - 1) * power
-			state.sy = 1 + (sy - 1) * power
-			state.bounceDy = dy * power
+			local k = 1 - p
+			local decay = k * k
+			state.sx = 1 + (sx - 1) * power + (fromSx - 1) * decay
+			state.sy = 1 + (sy - 1) * power + (fromSy - 1) * decay
+			state.bounceDy = dy * power + fromDy * decay
 		end, function()
 			state.sx = 1
 			state.sy = 1
@@ -3727,6 +3758,61 @@ function Popup.new(app, gui)
 		local cx = pos.X.Offset
 		local cy = pos.Y.Offset
 		return { x = cx - w / 2, y = cy - h / 2, w = w, h = h, cx = cx, cy = cy }
+	end
+
+	-- v1.0.70：视口尺寸变化（窗口缩放/转屏）时，原画弹层按新旧视口比例映射预览原位与关闭目标。
+	-- 打开中的弹层直接落到新视口居中的最大方形卡片；关闭动画途中则直接收尾隐藏，避免卡片停在旧屏幕中心。
+	function popup:onViewportChanged(oldVw, oldVh)
+		local vw, vh = viewportSize()
+		oldVw = tonumber(oldVw) or vw
+		oldVh = tonumber(oldVh) or vh
+		if oldVw <= 0 or oldVh <= 0 then
+			return false
+		end
+		local kx, ky = vw / oldVw, vh / oldVh
+		if math.abs(kx - 1) < 1e-9 and math.abs(ky - 1) < 1e-9 then
+			return false
+		end
+		local ks = math.min(kx, ky)
+		local function mapRect(r)
+			if not r then
+				return nil
+			end
+			return { cx = r.cx * kx, cy = r.cy * ky, w = r.w * ks, h = r.h * ks }
+		end
+		local side = math.min(vw, vh) * 0.80
+		local newTarget = { cx = vw * 0.5, cy = vh * 0.5, w = side, h = side }
+		local mappedCur = mapRect(self.cur)
+		local mappedRect = mapRect(self.rect)
+		self.target = newTarget
+		if mappedRect then
+			self.rect = mappedRect
+		end
+		if not self.layer.Visible then
+			if mappedCur then
+				self.cur = mappedCur
+			end
+			return false
+		end
+		local wasOpen = self.isOpen
+		Motion.cancel(app, "popup")
+		self._settle = nil
+		if wasOpen then
+			self.cur = copyRect(newTarget)
+			applyRect(self.cur)
+			setDim(1)
+			caption.Visible = true
+			closeHit.Visible = true
+		else
+			-- 关闭动画途中：直接落到映射后的预览原位并收尾隐藏
+			self.cur = mappedRect or mappedCur or copyRect(newTarget)
+			applyRect(self.cur)
+			setDim(0)
+			self.layer.Visible = false
+			caption.Visible = true
+			closeHit.Visible = true
+		end
+		return true
 	end
 
 	return popup
@@ -5341,6 +5427,7 @@ function Runtime.new(opts)
 
 	-- 输入与帧循环
 	app:_bindInput()
+	app:_bindViewport()
 	app:_bindPanelChrome()
 	app:_bindIsland()
 	app:_startTickers()
@@ -6213,6 +6300,80 @@ function Runtime:_bindInput()
 	self.conns[#self.conns + 1] = UIS.InputBegan:Connect(onBegan)
 	self.conns[#self.conns + 1] = UIS.InputChanged:Connect(onChanged)
 	self.conns[#self.conns + 1] = UIS.InputEnded:Connect(onEnded)
+end
+
+-- v1.0.70：窗口缩放 / 手机转屏后按新视口重排。旧版只在启动时 relayout 一次，运行期 ViewportSize 变了
+-- 主面板仍按旧尺寸缩放定位（小窗口/转屏后可能超出屏幕或偏到一边）、所有文字/描边字号不更新、提示条停在旧屏幕底部。
+-- 主面板/灵动岛/页面/滚动条都挂在按比例缩放的 Stage 内，重排 Stage 即可跟随；这里再补提示条与打开中的原画弹层。
+function Runtime:_layoutToast()
+	local t = self.toast
+	if not t or not t.frame then
+		return false
+	end
+	local W = self.vw or 1280
+	local H = self.vh or 720
+	local ok = pcall(function()
+		t.frame.Position = UDim2.fromOffset(W / 2, H - 86)
+		t.frame.Size = UDim2.fromOffset(math.max(60, math.min(640, W - 60)), 56)
+	end)
+	return ok
+end
+
+function Runtime:_relayoutViewport()
+	if self.isDestroyed then
+		return false
+	end
+	local oldVw, oldVh = self.vw, self.vh
+	Panel.relayout(self)
+	self:_layoutToast()
+	if self.popup and type(self.popup.onViewportChanged) == "function" then
+		pcall(self.popup.onViewportChanged, self.popup, oldVw, oldVh)
+	end
+	self:_updateScrollBar()
+	return true
+end
+
+function Runtime:_bindViewport()
+	if self._viewportConn then
+		return true
+	end
+	local ws = self.workspace
+	if not ws then
+		return false
+	end
+	local cam = nil
+	pcall(function()
+		cam = ws.CurrentCamera
+	end)
+	if not cam then
+		return false
+	end
+	-- mock 的 CurrentCamera 是普通表，GetPropertyChangedSignal 返回通用桩表（type 不是 function），这里安全跳过
+	local gpn = nil
+	pcall(function()
+		gpn = cam.GetPropertyChangedSignal
+	end)
+	if type(gpn) ~= "function" then
+		return false
+	end
+	local sig = nil
+	local okS = pcall(function()
+		sig = cam:GetPropertyChangedSignal("ViewportSize")
+	end)
+	if not okS or sig == nil then
+		return false
+	end
+	local okC, conn = pcall(function()
+		return sig:Connect(function()
+			self:_relayoutViewport()
+		end)
+	end)
+	if not okC or conn == nil then
+		return false
+	end
+	self._viewportConn = conn
+	self.conns[#self.conns + 1] = conn
+	return true
 end
 
 function Runtime:_bindPanelChrome()
@@ -7912,7 +8073,6 @@ function Runtime:Notify(msg)
 		end)
 		return
 	end
-	local xMid = W / 2
 	Motion.anim(self, "toast", 2.3, "linear", function(e, p)
 		local perf = self.perf and self.perf.toast
 		if perf then
@@ -7926,8 +8086,13 @@ function Runtime:Notify(msg)
 		else
 			a = 1 - (p - 0.85) / 0.15
 		end
-		local yy = yBase + 18 * (1 - Util.ease("cubicOut", math.min(1, p / 0.09)))
-		pcall(writeToastFrame, t.frame, t.stroke, t.label, xMid, yy, 1 - 0.92 * a, 1 - 0.75 * a, 1 - a)
+		-- v1.0.70：每帧取当前视口宽高，动画途中窗口缩放/转屏后提示条仍贴在新屏幕底部居中
+		local curW = self.vw or 1280
+		local curH = self.vh or 720
+		local curXMid = curW / 2
+		local curYBase = curH - 86
+		local yy = curYBase + 18 * (1 - Util.ease("cubicOut", math.min(1, p / 0.09)))
+		pcall(writeToastFrame, t.frame, t.stroke, t.label, curXMid, yy, 1 - 0.92 * a, 1 - 0.75 * a, 1 - a)
 	end, function()
 		pcall(hideToastFrame, t.frame)
 	end)
@@ -8606,6 +8771,10 @@ function Runtime:_syncSettingWidget(key, value)
 			end
 		end
 	end
+	-- v1.0.70：live 设置镜像（set_parallax / set_flow / set_autosave 等）也有设置页圆点，
+	-- feat.value 同步成 target 之后必须按新值重刷圆点颜色/透明度，否则 API SetSetting 或运行期 LoadConfig
+	-- 改了设置，开关已经变过去、圆点还停在旧色的亮/暗状态
+	self:_refreshDots(feat)
 	return changed
 end
 
@@ -9137,7 +9306,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.69",
+	version = "1.0.70",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
