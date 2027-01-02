@@ -1,0 +1,51 @@
+name: Update XingKong UI v1.0.73
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/xk_v1073.yml'
+    branches:
+      - '3.2.81'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xk-v1073-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 3.2.81
+        uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download and verify v1.0.73
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/xk.lua "https://aka.doubaocdn.com/s/Zj80M0MOZq"
+          size=$(stat -c%s /tmp/xk.lua)
+          echo "size=$size"
+          test "$size" = "7353637"
+          md5=$(md5sum /tmp/xk.lua | awk '{print $1}')
+          echo "md5=$md5"
+          test "$md5" = "f0fc5cabc4a11f4ffe8ed93e0135bab5"
+          grep -q 'Config.VERSION = "1.0.73"' /tmp/xk.lua
+          cp /tmp/xk.lua "67 星空 UI.lua"
+          ls -l "67 星空 UI.lua"
+
+      - name: Commit fixed file and remove temp workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git rm .github/workflows/xk_v1073.yml
+          git commit -m "update 67 星空 UI to v1.0.73"
+          git push origin HEAD:3.2.81
