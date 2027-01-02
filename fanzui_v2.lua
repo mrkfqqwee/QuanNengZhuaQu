@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.165  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.166  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.122（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.123（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.122 和 1.0.24），
-      外层合并版号 v2.0.165，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.123 和 1.0.24），
+      外层合并版号 v2.0.166，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.165 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.166 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.166（acore v1.3.123 修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点：pinLootAt 写完读回 part.Position，和落点误差 <= 0.25 格（平方 <= 0.0625）才算成功，PivotTo / CFrame / Position 写报错 / 静默没动 / 被夹走 / 读不回都返回 false；load_pin / load_release_wait / unload_to_sell / unload_release_wait 先看 pin 结果，false 不发 LootRelease、不涨次数、不推进阶段，写落点写不进原因并按 pinFails 只写一条日志，恢复成功才发货；核心 1.3.122 → 1.3.123，aui / dcore 不动，dcore v1.0.24）
   v2.0.165（acore v1.3.122 修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回：Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false，_moveFrame 暂停清理和 stopMove 也只 pcall 写；写不进时仍清 Body / 写飞行关 / 断连接（stopMove 返回 true），角色卡在 PlatformStand=true 不能走；现在写入后读回确认，失败不清理飞行状态 / 不写关 / 恢复 cfg.fly=true / 保持 Stepped，写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试只写一条日志；stopMove 失败返回 false 并保留 Body / flying / conn；aui 全部停下失败 toast 把飞行算进没关掉还开着；核心 1.3.121 → 1.3.122，dcore 保持 1.0.24）
   v2.0.164（acore v1.3.121 修自动搬石头扔石头时线速度写不进也照样发 LootRelease：Core.autoStoneThrow 对 part.AssemblyLinearVelocity / Velocity 只 pcall 看报错不读回，写报错 / 静默没动 / 被夹成别的速度也发 LootRelease、涨次数、进 flying；现在写完读回三轴误差 <= 0.5 格/秒才算成功，失败不发 LootRelease 并把已关掉的 HandWeld.Enabled 写回 true 并读回确认，LootRelease 失败恢复手焊也读回确认；核心 1.3.120 → 1.3.121，dcore 保持 1.0.24）
   v2.0.163（acore v1.3.120 修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回：Core._setRootLinearVelocity 对 AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，_airWalkFrame 照样调 ChangeState、进冷却、涨次数并返回 true；现在写完读回 AssemblyLinearVelocity（不行再读 Velocity）三轴误差 <= 0.5 格/秒才算成功，失败不调 ChangeState、不进冷却、不涨次数并写日志（一次按住一条）；核心 1.3.119 → 1.3.120，dcore 保持 1.0.24）
@@ -41185,6 +41186,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.166（合并版）：修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点——Core.pinLootAt 对 item:PivotTo / part.CFrame / part.Position 全都只 pcall 不看结果，只要找到 PrimaryPart / 子部件就返回 true；调用方也全部忽略返回值，在 load_pin / load_release_wait / unload_to_sell / unload_release_wait 照样发 LootRelease、涨 loads / unloads 或过阶段，赃物写不进时其实掉在玩家脚边 / 原地，没进货区 / 卖货箱；现在 pinLootAt 写完读回 part.Position，和落点三轴误差平方和 <= 0.0625（每轴 <= 0.25 格）才算成功，PivotTo / CFrame / Position 写报错 / 静默没动 / 被夹走 / 读不回都返回 false；装车卖货四个发货阶段先看 pin 结果，false 时不发 LootRelease、不涨次数、不推进阶段，写「…落点写不进（手里「…」没到落点），没发 LootRelease，继续重试」并按 pinFails 只写一条日志（成功 / 换阶段 / 停止清零），pin 恢复成功才在 wait 到点后发货
 -- v2.0.165（合并版）：修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回——Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false；Core._moveFrame 暂停清理、Core.stopMove 也只 pcall 写；PlatformStand 写报错 / 静默没改时仍然清掉 BodyVelocity / BodyGyro、写「飞行：关」并断连接（stopMove 还返回 true），角色实际一直卡在 PlatformStand=true 不能走 / 跳，且没有连接能再重试还原；现在新增 Core._setPlatformStandChecked（写后读回确认），MOVE 记 psPending / psFailLogged；飞行时确认 PlatformStand=true 才记 psPending；关飞行 / 暂停清理 / stopMove 还原失败不清理飞行状态、不写「关」、保持/恢复 cfg.fly=true、Stepped 保持运行并写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试且日志只写一条，成功才清 Body / whySpeed / psPending 并断连接；stopMove 还原失败恢复 cfg.fly=true、保住 Body / flying / conn 并返回 false，aui 全部停下失败 toast 把「飞行」算进没关掉还开着
 -- v2.0.164（合并版）：修自动搬石头扔石头时线速度写不进也照样发 LootRelease——Core.autoStoneThrow 对 part.AssemblyLinearVelocity = 目标速度 / AssemblyAngularVelocity = 0 只 pcall 看报错不看结果也不读回，写报错 / 静默没动 / 被夹成别的速度照样关手焊、发 LootRelease、统计 stoneAutoThrow+1、进 flying，石头放出去却飞不到玻璃；现在写完读回 AssemblyLinearVelocity（不行再写 part.Velocity 并读回），三轴和要设的速度误差 <= 0.5 格/秒才算成功；速度写不进就不发 LootRelease、不涨次数、不进 flying，并把已经关掉的 HandWeld.Enabled 写回 true 且读回确认，失败写「手焊也恢复失败」日志；LootRelease 发不出去恢复手焊也改成写后读回确认
 -- v2.0.163（合并版）：修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回——Core._setRootLinearVelocity 对 hrp.AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 hrp.Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，Core._airWalkFrame 照样调 ChangeState、进 0.25 秒冷却、涨 MV.airJumps 和 stats.airWalkJumps 并返回 true，人其实没弹起来；现在写完读回 AssemblyLinearVelocity（失败再读 Velocity），三轴和要设的速度误差都在 0.5 格/秒内才算成功；`_airWalkFrame` 检查返回，失败不调 ChangeState、不进冷却、不涨次数，写「踏空：竖直速度写不进（这次不算跳）」日志（一次按住只写一条，松开再按可重试），moveText 的 lastWhy 也能看到
@@ -41610,7 +41612,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.122"
+Core.VERSION = "1.3.123"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44512,6 +44514,7 @@ Core._truckCargo = {
 	sells = 0,
 	tries = 0,
 	releaseFails = 0,
+	pinFails = 0,
 	failed = {},
 	beforeLoot = nil,
 	lastWhy = "未开始",
@@ -44617,19 +44620,20 @@ function Core.boxHas(box, pos)
 end
 
 -- 把手里赃物按到货区 / 卖货箱落点（真机用 PivotTo；mock 没有 CFrame 时退回改 PrimaryPart.Position）
+-- v2.0.166：写完读回 part.Position，和落点误差 <= 0.25 格（平方距离 <= 0.0625）才算成功；写报错 / 静默没动 / 被夹走 / 读不回都 false
 function Core.pinLootAt(item, spot)
 	if not (item and spot) then
 		return false
 	end
+	local tx = tonumber(spot.X) or 0
+	local ty = tonumber(spot.Y) or 0
+	local tz = tonumber(spot.Z) or 0
 	local cf = nil
 	if CFrame and CFrame.new then
-		local ok, v = pcall(CFrame.new, spot.X or 0, spot.Y or 0, spot.Z or 0)
+		local ok, v = pcall(CFrame.new, tx, ty, tz)
 		if ok then
 			cf = v
 		end
-	end
-	if cf and item.PivotTo then
-		pcall(item.PivotTo, item, cf)
 	end
 	local part = item.PrimaryPart
 	if not part then
@@ -44645,18 +44649,43 @@ function Core.pinLootAt(item, spot)
 			end
 		end
 	end
-	if part then
-		if cf then
-			pcall(function()
-				part.CFrame = cf
-			end)
-		end
-		pcall(function()
-			part.Position = spot
-		end)
-		return true
+	if not part then
+		return false
 	end
-	return false
+	local function near()
+		local okR, pos = pcall(function()
+			return part.Position
+		end)
+		if not okR or not pos then
+			return false
+		end
+		local px = tonumber(pos.X)
+		local py = tonumber(pos.Y)
+		local pz = tonumber(pos.Z)
+		if px == nil or py == nil or pz == nil then
+			return false
+		end
+		local dx, dy, dz = px - tx, py - ty, pz - tz
+		return dx * dx + dy * dy + dz * dz <= 0.0625
+	end
+	if cf and type(item.PivotTo) == "function" then
+		pcall(item.PivotTo, item, cf)
+		if near() then
+			return true
+		end
+	end
+	if cf then
+		pcall(function()
+			part.CFrame = cf
+		end)
+		if near() then
+			return true
+		end
+	end
+	pcall(function()
+		part.Position = spot
+	end)
+	return near()
 end
 
 function Core.findStashedTool()
@@ -44742,6 +44771,7 @@ function Core.stopTruckCargo(reason)
 	st.wait = 0
 	st.cool = 0
 	st.releaseFails = 0
+	st.pinFails = 0
 	st.tries = 0
 	st.failed = {}
 	st.beforeLoot = nil
@@ -44937,6 +44967,7 @@ function Core.tickTruckCargo(dt)
 				st.pending = nil
 				st.loads = 0
 				st.releaseFails = 0
+				st.pinFails = 0
 				st.item = nil
 				st.phase = "load_go"
 				st.lastWhy = "出发装车：开始把手里和已存赃物放进卡车货区"
@@ -44946,6 +44977,7 @@ function Core.tickTruckCargo(dt)
 				st.sells = 0
 				st.tries = 0
 				st.releaseFails = 0
+				st.pinFails = 0
 				st.failed = {}
 				st.phase = "unload_go"
 				st.lastWhy = "到达卸货：开始把卡车货区赃物搬进卖货箱"
@@ -44966,6 +44998,7 @@ function Core.tickTruckCargo(dt)
 			st.itemName = held.Name
 			st.phase = "load_pin"
 			st.wait = 0.2
+			st.pinFails = 0
 			Core.pinLootAt(held, st.cargoBox.drop)
 			st.lastWhy = "出发装车：正在把手里「" .. tostring(held.Name) .. "」放进货区"
 			return
@@ -45021,6 +45054,7 @@ function Core.tickTruckCargo(dt)
 			st.phase = "load_pin"
 			st.wait = 0.2
 			st.releaseFails = 0
+			st.pinFails = 0
 			return
 		end
 		if st.wait <= 0 then
@@ -45031,13 +45065,26 @@ function Core.tickTruckCargo(dt)
 	elseif st.phase == "load_pin" then
 		local held = Core.heldLoot()
 		if not held then
+			st.pinFails = 0
 			st.loads = (st.loads or 0) + 1
 			Core.stats.truckLoad = (Core.stats.truckLoad or 0) + 1
 			st.phase = "load_stash_start"
 			return
 		end
-		Core.pinLootAt(held, st.cargoBox.drop)
+		local pinned = Core.pinLootAt(held, st.cargoBox.drop)
 		st.wait = st.wait - dt
+		if not pinned then
+			st.pinFails = (st.pinFails or 0) + 1
+			st.lastWhy = "出发装车：货区落点写不进（手里「" .. tostring(held.Name) .. "」没到落点），没发 LootRelease，继续重试"
+			if st.pinFails == 1 then
+				Core.log("自动装车卖货：" .. st.lastWhy)
+			end
+			if st.wait <= 0 then
+				st.wait = 0.2
+			end
+			return
+		end
+		st.pinFails = 0
 		if st.wait <= 0 then
 			Core.fire("LootRelease")
 			st.phase = "load_release_wait"
@@ -45052,10 +45099,19 @@ function Core.tickTruckCargo(dt)
 		end
 		local held = Core.heldLoot()
 		if held and (st.releaseFails or 0) < 3 then
-			st.releaseFails = (st.releaseFails or 0) + 1
-			Core.pinLootAt(held, st.cargoBox.drop)
-			Core.fire("LootRelease")
-			st.wait = 0.4
+			if Core.pinLootAt(held, st.cargoBox.drop) then
+				st.pinFails = 0
+				st.releaseFails = (st.releaseFails or 0) + 1
+				Core.fire("LootRelease")
+				st.wait = 0.4
+			else
+				st.pinFails = (st.pinFails or 0) + 1
+				st.lastWhy = "出发装车：重试放货区时落点写不进（手里「" .. tostring(held.Name) .. "」没到落点），没发 LootRelease"
+				if st.pinFails == 1 then
+					Core.log("自动装车卖货：" .. st.lastWhy)
+				end
+				st.wait = 0.2
+			end
 			return
 		end
 		if held then
@@ -45095,6 +45151,7 @@ function Core.tickTruckCargo(dt)
 			st.phase = "unload_to_sell"
 			st.wait = 0.25
 			st.releaseFails = 0
+			st.pinFails = 0
 			st.lastWhy = "到达卸货：手里已有「" .. tostring(heldNow.Name) .. "」，先传去卖货箱放下"
 			return
 		end
@@ -45137,6 +45194,7 @@ function Core.tickTruckCargo(dt)
 			st.phase = "unload_to_sell"
 			st.wait = 0.25
 			st.releaseFails = 0
+			st.pinFails = 0
 			st.lastWhy = "到达卸货：拿起来了，传到卖货箱放下"
 			return
 		end
@@ -45151,14 +45209,27 @@ function Core.tickTruckCargo(dt)
 	elseif st.phase == "unload_to_sell" then
 		local held = Core.heldLoot()
 		if not held then
+			st.pinFails = 0
 			st.unloads = (st.unloads or 0) + 1
 			Core.stats.truckUnload = (Core.stats.truckUnload or 0) + 1
 			st.phase = "unload_go"
 			st.lastWhy = "到达卸货：已把「" .. tostring(st.itemName or "?") .. "」放进卖货箱"
 			return
 		end
-		Core.pinLootAt(held, st.sellBox.drop)
+		local pinned = Core.pinLootAt(held, st.sellBox.drop)
 		st.wait = st.wait - dt
+		if not pinned then
+			st.pinFails = (st.pinFails or 0) + 1
+			st.lastWhy = "到达卸货：卖货箱落点写不进（手里「" .. tostring(held.Name) .. "」没到落点），没发 LootRelease，继续重试"
+			if st.pinFails == 1 then
+				Core.log("自动装车卖货：" .. st.lastWhy)
+			end
+			if st.wait <= 0 then
+				st.wait = 0.2
+			end
+			return
+		end
+		st.pinFails = 0
 		if st.wait <= 0 then
 			Core.fire("LootRelease")
 			st.phase = "unload_release_wait"
@@ -45173,10 +45244,19 @@ function Core.tickTruckCargo(dt)
 		end
 		local held = Core.heldLoot()
 		if held and (st.releaseFails or 0) < 3 then
-			st.releaseFails = (st.releaseFails or 0) + 1
-			Core.pinLootAt(held, st.sellBox.drop)
-			Core.fire("LootRelease")
-			st.wait = 0.4
+			if Core.pinLootAt(held, st.sellBox.drop) then
+				st.pinFails = 0
+				st.releaseFails = (st.releaseFails or 0) + 1
+				Core.fire("LootRelease")
+				st.wait = 0.4
+			else
+				st.pinFails = (st.pinFails or 0) + 1
+				st.lastWhy = "到达卸货：重试放卖货箱时落点写不进（手里「" .. tostring(held.Name) .. "」没到落点），没发 LootRelease"
+				if st.pinFails == 1 then
+					Core.log("自动装车卖货：" .. st.lastWhy)
+				end
+				st.wait = 0.2
+			end
 			return
 		end
 		if held then
@@ -64650,8 +64730,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.165（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.122）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.166（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.123）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.166：acore v1.3.123 修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点——Core.pinLootAt 对 PivotTo / part.CFrame / part.Position 只 pcall 不看结果，找到部件就返回 true；调用方全忽略返回值，在 load_pin / load_release_wait / unload_to_sell / unload_release_wait 照样发 LootRelease、涨 loads / unloads 或过阶段，赃物其实掉在玩家脚边 / 原地；现在 pinLootAt 写完读回 part.Position，和落点误差 <= 0.25 格（平方 <= 0.0625）才算成功，写报错 / 静默没动 / 被夹走 / 读不回都 false；四个发货阶段先看 pin 结果，false 不发 LootRelease、不涨次数、不推进阶段，写落点写不进原因并按 pinFails 只写一条日志，恢复成功才在 wait 到点后发货（aui / dcore 保持不动，dcore v1.0.24）
 --   v2.0.165：acore v1.3.122 修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回——Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false；_moveFrame 暂停清理 / stopMove 也只 pcall 写；PlatformStand 写不进时仍清 Body、写飞行关并断连接（stopMove 还返回 true），角色一直卡在 PlatformStand=true 不能走；现在写后读回确认，失败不清理飞行状态 / 不写关 / 恢复 cfg.fly=true / 保持 Stepped，写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试只写一条日志；stopMove 失败返回 false 并保留 Body / flying / conn；aui 全部停下失败 toast 把飞行算进没关掉还开着（dcore 保持 v1.0.24）
 --   v2.0.164：acore v1.3.121 修自动搬石头扔石头时线速度写不进也照样发 LootRelease——Core.autoStoneThrow 对 part.AssemblyLinearVelocity / part.Velocity 只 pcall 看报错不看结果也不读回，写报错 / 静默没动 / 被夹成别的速度也照发 LootRelease、涨次数、进 flying，石头飞不到玻璃；现在写完读回，三轴误差 <= 0.5 格/秒才算成功，失败不发 LootRelease、涨次数，把已关掉的 HandWeld.Enabled 写回 true 并读回确认；LootRelease 失败恢复手焊也读回确认（aui 没动，dcore 保持 v1.0.24）
 --   v2.0.163：acore v1.3.120 修踏空·反检测写竖直速度只看 pcall / 非 nil 不读回——Core._setRootLinearVelocity 对 AssemblyLinearVelocity 只 pcall 看报错 + 非 nil 就当成功，回落写 Velocity 也不读回；写报错 / 静默没动 / 被改成别的速度也返回 true，Core._airWalkFrame 照样调 ChangeState、进冷却、涨次数并返回 true，人没弹起来；现在写完读回 AssemblyLinearVelocity（不行再读 Velocity），三轴误差 <= 0.5 格/秒才算成功；_airWalkFrame 失败不调 ChangeState、不进冷却、不涨次数并写日志，一次按住只写一条（aui 没动，dcore 保持 v1.0.24）
@@ -64795,7 +64876,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.165"
+local MERGED_VERSION = "2.0.166"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
