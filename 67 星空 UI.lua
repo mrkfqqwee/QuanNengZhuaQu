@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.64
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.65
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.64" -- 2027-01-02 Bug 修复：原画弹层关闭动画 0.26s 内 layer 仍盖住主界面（popupOpen 已为 false），滚轮改为按“弹层是否仍遮挡”判定，关闭动画期间不再穿透滚动背后页面
+Config.VERSION = "1.0.65" -- 2027-01-02 Bug 修复：原画弹层打开时结束页面滚动会话/惯性并复位滑块拖拽，弹层打开与关闭动画期间触屏拖动/滚动/点击统一按“弹层是否仍遮挡”拦截，触发长按的手指不再穿透滚动背后页面
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5704,7 +5704,8 @@ function Runtime:_startScrollInertia(tab, v)
 	local vel = v
 	app.ticker:del("scrollinertia")
 	app.ticker:set("scrollinertia", function(dt)
-		if app.isDestroyed or not tab or app.tabId ~= tab.id or not tab.page then
+		-- v1.0.65：弹层打开/关闭动画期间与面板非展开态立即停掉惯性，避免背后页面继续滚动
+		if app.isDestroyed or not tab or app.tabId ~= tab.id or not tab.page or app:_popupCovering() or app.state ~= "expanded" then
 			app.ticker:del("scrollinertia")
 			return
 		end
@@ -5933,7 +5934,8 @@ function Runtime:_bindInput()
 		sd.tracking = false
 		sd.active = false
 		sd.input = nil
-		if app.state == "expanded" and not app.popupOpen then
+		-- v1.0.65：弹层关闭动画期间 layer 仍盖住主界面（popupOpen 已为 false），不能开启新的页面滚动会话
+		if app.state == "expanded" and not app:_popupCovering() then
 			local tab = app.tabId and app.tabById[app.tabId]
 			if tab and app:_pointInPage(x, y) then
 				app:_updateScrollBounds(tab)
@@ -6007,7 +6009,8 @@ function Runtime:_bindInput()
 			app.pointer.screenY = y
 		end
 		-- v1.0.39：原画弹层打开时不再让仍在屏幕上的手指拖动/滚动弹层背后的页面
-		if app.popupOpen then
+		-- v1.0.65：弹层关闭动画期间 layer 仍遮挡，同样不能拖滑块/滚动/继续长按（旧版只看 popupOpen 会穿透）
+		if app:_popupCovering() then
 			return
 		end
 		-- v1.0.39：长按预览图后手指滑离起点超过阈值即取消长按（多指输入只认启动长按的那根手指）
@@ -6127,7 +6130,8 @@ function Runtime:_bindInput()
 			if sd.lastT == nil or (nowT - sd.lastT) > SD.holdStill then
 				sd.vel = 0
 			end
-			if tab and tab.id == app.tabId and math.abs(sd.vel) >= SD.minInertia then
+			-- v1.0.65：弹层遮挡期间不启动惯性滚动
+			if tab and tab.id == app.tabId and not app:_popupCovering() and math.abs(sd.vel) >= SD.minInertia then
 				app:_startScrollInertia(tab, sd.vel)
 			end
 		end
@@ -8072,6 +8076,13 @@ function Runtime:OpenPreview()
 	end
 	local ok = self.popup:open()
 	if ok then
+		-- v1.0.65：弹层接管后结束仍在进行的滑块拖拽、页面滚动会话与惯性；
+		-- 触发长按的手指还按在屏幕上时，弹层关闭动画期间/之后都不会继续滚动背后页面
+		endAllDrags(self)
+		self.scrollDrag.tracking = false
+		self.scrollDrag.active = false
+		self.scrollDrag.input = nil
+		self.ticker:del("scrollinertia")
 		-- v1.0.59：原画弹层盖住主界面后旧页按钮收不到 InputEnded，打开时复位当前页控件抬起态
 		resetTabLifts(self.tabById and self.tabById[self.tabId])
 		-- v1.0.60：弹层遮罩同样会挡住关闭按钮和灵动岛的松手事件，一并复位按住态，关闭弹层后不残留抬起/压扁
@@ -9036,7 +9047,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.64",
+	version = "1.0.65",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
