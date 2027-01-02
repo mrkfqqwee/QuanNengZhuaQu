@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.82
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.83
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.82" -- 2027-01-02 修复：AddToggle/AddSlider 自定义 labelX 非有限值导致构建报错/半构建条目或 NaN 坐标；滑块 labelX 支持与统一规范化
+Config.VERSION = "1.0.83" -- 2027-01-02 修复：滑块范围/步进极端值（step 大于量程卡最小值、等值巨数范围 max 被浮点吞掉）导致量化/控件出现 inf 或无法到达 max；Runtime 与 Widgets 共用 Util.sliderBounds / quantizeSlider
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -200,6 +200,77 @@ local function clamp(v, lo, hi)
 	return v
 end
 Util.clamp = clamp
+
+-- v1.0.83：滑块范围 / 步进统一规范化（Runtime.AddSlider、quantizeSliderRaw 与 Widgets.newSlider 共用）
+-- 修复：max <= min 时旧写法 min+1 在 |min| 很大（>=2^53）时被浮点精度吞掉，范围仍为 0 宽，
+-- 导致 pct/坐标出现 nan/inf；step 大于量程时（如 0..100 配 step=300）整个轨道几乎都量化回 min，
+-- 拖到最右也到不了 max。这里给等值范围一个可表示的跨度，并把超过跨度的 step 收到跨度。
+local function finiteOr(v, fallback)
+	local n = tonumber(v)
+	if n == nil or n ~= n or n == math.huge or n == -math.huge then
+		return fallback
+	end
+	return n
+end
+
+function Util.sliderBounds(minV, maxV, step)
+	minV = finiteOr(minV, 0)
+	maxV = finiteOr(maxV, 100)
+	if maxV <= minV then
+		local bump = math.abs(minV) * 1e-12
+		if bump < 1 then
+			bump = 1
+		end
+		local candidate = minV + bump
+		if candidate ~= candidate or candidate == math.huge or candidate == -math.huge or candidate <= minV then
+			candidate = minV + 1
+		end
+		maxV = candidate
+	end
+	step = finiteOr(step, 1)
+	if step <= 0 then
+		step = 1
+	end
+	local span = maxV - minV
+	if span > 0 and span == span and span ~= math.huge and step > span then
+		step = span
+	end
+	return minV, maxV, step
+end
+
+-- v1.0.83：滑块量化统一入口：结果必为有限数且夹在 [min, max] 内；
+-- |v| 很大时不再做 `v*1000`（旧版 1e308*1000 溢出成 inf，滑钮/填充宽度跟着变 inf），
+-- 3 位小数舍入后再夹一次边界，避免极小 min 被舍入到范围外。
+function Util.quantizeSlider(minV, maxV, step, raw)
+	minV, maxV, step = Util.sliderBounds(minV, maxV, step)
+	raw = finiteOr(raw, minV)
+	if raw < minV then
+		raw = minV
+	elseif raw > maxV then
+		raw = maxV
+	end
+	local ratio = (raw - minV) / step
+	if ratio < 0 then
+		ratio = 0
+	end
+	local v = minV + math.floor(ratio + 0.5) * step
+	if v ~= v or v == math.huge or v == -math.huge then
+		v = raw
+	elseif v < minV then
+		v = minV
+	elseif v > maxV then
+		v = maxV
+	end
+	if v > -1e12 and v < 1e12 then
+		v = math.floor(v * 1000 + 0.5) / 1000
+		if v < minV then
+			v = minV
+		elseif v > maxV then
+			v = maxV
+		end
+	end
+	return v
+end
 
 -- v1.0.43：主按压输入判断（鼠标左键 / 触摸）。
 -- Roblox 的 GuiObject.InputBegan 在鼠标悬停进入时也会以 UserInputType.MouseMovement 触发
@@ -2151,15 +2222,8 @@ function Widgets.newSlider(app, parent, spec)
 	local hitW = trackW + 24
 	local hitH = 58
 
-	local minV = finiteNumber(spec.min, 0)
-	local maxV = finiteNumber(spec.max, 100)
-	if maxV <= minV then
-		maxV = minV + 1
-	end
-	local step = finiteNumber(spec.step, 1)
-	if step <= 0 then
-		step = 1
-	end
+	-- v1.0.83：范围/步进与 Runtime.AddSlider 共用 Util.sliderBounds，逻辑不再各写一份
+	local minV, maxV, step = Util.sliderBounds(spec.min, spec.max, spec.step)
 	-- v1.0.81：suffix 进入 formatValue 的字符串拼接前先规范化，非法类型/NaN/±Inf 回退空串
 	local suffix = spec.suffix
 	if type(suffix) == "number" then
@@ -2301,16 +2365,9 @@ function Widgets.newSlider(app, parent, spec)
 		visKey = nil,
 	}
 
+	-- v1.0.83：与功能值共用 Util.quantizeSlider，保证控件显示值与 GetValue/Apply 永远一致且有限
 	local function quantize(raw)
-		local v = minV + math.floor((raw - minV) / step + 0.5) * step
-		if v < minV then
-			v = minV
-		end
-		if v > maxV then
-			v = maxV
-		end
-		v = math.floor(v * 1000 + 0.5) / 1000
-		return v
+		return Util.quantizeSlider(minV, maxV, step, raw)
 	end
 
 	local function formatValue(v)
@@ -5155,30 +5212,9 @@ end
 -- 与 Widgets.newSlider 的 quantize 规则一致：把连续值落到滑块的 min/step 网格上
 -- v1.0.37：抽成通用 quantizeSliderRaw，AddSlider / SetValue / 读档 / 设置镜像共用，修复功能值与控件显示值不在同一 step 网格
 -- v1.0.41：min / max / step / raw 全部做有限数校验，拒绝 NaN / ±Inf 污染量化结果
+-- v1.0.83：改走 Util.quantizeSlider（与 Widgets.newSlider 共用同一套范围/步进规范化与防溢出量化）
 local function quantizeSliderRaw(minV, maxV, step, raw)
-	minV = finiteNumber(minV, 0)
-	maxV = finiteNumber(maxV, 100)
-	if maxV <= minV then
-		maxV = minV + 1
-	end
-	step = finiteNumber(step, 1)
-	if step <= 0 then
-		step = 1
-	end
-	raw = finiteNumber(raw, minV)
-	if raw < minV then
-		raw = minV
-	elseif raw > maxV then
-		raw = maxV
-	end
-	local v = minV + math.floor((raw - minV) / step + 0.5) * step
-	if v < minV then
-		v = minV
-	end
-	if v > maxV then
-		v = maxV
-	end
-	return math.floor(v * 1000 + 0.5) / 1000
+	return Util.quantizeSlider(minV, maxV, step, raw)
 end
 
 local function quantizeSettingWidget(feat, raw)
@@ -7702,15 +7738,8 @@ function Runtime:AddSlider(tabId, opts)
 		end
 		opts.id = id
 		-- v1.0.41：min / max / step / default / value 全部拒绝 NaN 与 ±Inf，非法时回退默认值
-		local minV = finiteNumber(opts.min, 0)
-		local maxV = finiteNumber(opts.max, 100)
-		if maxV <= minV then
-			maxV = minV + 1
-		end
-		local step = finiteNumber(opts.step, 1)
-		if step <= 0 then
-			step = 1
-		end
+		-- v1.0.83：范围/步进统一经 Util.sliderBounds（等值巨数范围给出可表示跨度，step 超过量程时收到量程）
+		local minV, maxV, step = Util.sliderBounds(opts.min, opts.max, opts.step)
 		local rawDef = finiteNumber(opts.default, nil)
 		if rawDef == nil then
 			rawDef = minV
@@ -9666,7 +9695,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.82",
+	version = "1.0.83",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
