@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.173  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.174  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.130（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.131（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.130 和 1.0.24），
-      外层合并版号 v2.0.173，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.131 和 1.0.24），
+      外层合并版号 v2.0.174，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.173 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.174 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.174（acore v1.3.131 修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」：重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在读属性报错就保守当已标记，读回 true 才算已标记，读回 nil/false 才算没标记；核心 1.3.130 → 1.3.131，aui / dcore 不动，dcore v1.0.24）
   v2.0.173（acore v1.3.130 修清空已丢车里标记开头 GetAttribute 读属性报错被当成「没有属性」：以前 ok=false 也走 attrCleared=true，直接清本地记录 / 清 pending / 计 cleared 并写「清空 N 件」，可物品上 CSMCarDropped 可能还是 true；现在开头读属性报错保留本地标记和 pending、计 failed，恢复后再清；写回读报错原来已按失败处理；核心 1.3.129 → 1.3.130，aui / dcore 不动，dcore v1.0.24）
   v2.0.172（acore v1.3.129 修自动丢进车里标记赃物写 CSMCarDropped=true 不读回：写报错 / 静默没写进 / 读回报错照样涨 carDropDone 并写「已标记」；现在 carDropMark 写后读回确认成功才涨计数，失败保留本地标记不涨计数、记 pending 写清原因，Core.tick 每轮补写成功后再涨一次；clearCarDropMarks 同步清 pending，状态 / 日志不再写假已标记；核心 1.3.128 → 1.3.129，aui / dcore 不动，dcore v1.0.24）
   v2.0.171（acore v1.3.128 修自动装车卖货回 unload_go 时写的 0.15 / 0.1 秒冷却只在 idle 分支检查、unload_go 直接绕过：跳过超时 / 卖货箱里没了 / 收尾回 unload_go 后下一 tick 直接重扫货区 / 重新拿货；现在 unload_go 开头检查 st.cool，冷却没走完直接 return，走完照常继续，正常 cool=0 不受影响；核心 1.3.127 → 1.3.128，aui / dcore 不动，dcore v1.0.24）
@@ -41187,6 +41188,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.174（合并版）：修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在 pcall(GetAttribute) 失败就保守当已标记（lootWanted / findLootNear / findForceLiftNear / findAutoStone 都跳过这件），读回 true 才算已标记，读回 nil/false 才算没标记
 -- v2.0.173（合并版）：修清空已丢车里标记开头 GetAttribute 读属性报错被当成「没有属性」——clearCarDropMarks 用 pcall(GetAttribute) 后把 ok=false 和 v~=true 一律当没有属性，照样清本地弱键表 / 清 pending / 计 cleared 并写「清空 N 件」，可物品上 CSMCarDropped 可能还是 true，重进后仍被当已标记过滤；现在开头读属性报错就保留本地标记和 _carDropAttrPending、计 failed 写在原表里，下次再点重试；写回读（SetAttribute(nil) 后 GetAttribute 报错）本来就按失败处理不变
 -- v2.0.172（合并版）：修自动丢进车里标记赃物写 CSMCarDropped=true 只 pcall 不看返回也不读回——写报错 / 静默没写进 / 读汇报错也照样涨 carDropDone、日志和状态还写「已标记」；现在 carDropMark 写后读回确认，成功才涨计数；失败保留本地弱键表（当前会话照旧过滤）不涨计数、记进 _carDropAttrPending 写清失败日志，Core.tick 有 pending 就每轮自动补写（读到 true / 写回确认成功才清 pending 并补涨一次 carDropDone）；_carDropSetAttrChecked / retryCarDropAttrMarks 新增，clearCarDropMarks 同步清 pending；dropping / to_car 回原位 / 回安全点的状态和日志属性没写进时不再写「已标记」
 -- v2.0.171（合并版）：修自动装车卖货回 unload_go 时写的 0.15 / 0.1 秒冷却只在 idle 分支检查、unload_go 直接绕过——跳过超时、放不进卖货箱、收尾回 unload_go 后下一 tick 仍立刻重扫货区 / 重新拿货，冷却形同虚设；现在 unload_go 开头检查 st.cool，冷却没走完直接 return，走完照常继续，正常 cool=0 不受影响
@@ -41626,7 +41628,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.130"
+Core.VERSION = "1.3.131"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43995,6 +43997,8 @@ function Core.findCarDropTarget()
 end
 
 -- 是否已经标记成「丢过车里 / 已拾取过」
+-- v2.0.174：属性读报错时以前返回 false，被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头
+-- 会把读不到 CSMCarDropped 的赃物当成没丢过再捡再丢；现在读不到就保守当已标记（跳过这件），读回 true 才算，读回 nil/false 才算没标记。
 function Core.isCarDropMarked(m)
 	if not m then
 		return false
@@ -44005,7 +44009,10 @@ function Core.isCarDropMarked(m)
 	local ok, v = pcall(function()
 		return m:GetAttribute(Core.CAR_DROP_ATTR)
 	end)
-	return ok and v == true
+	if not ok then
+		return true
+	end
+	return v == true
 end
 
 -- 标记一件赃物（本地属性 + 弱键表；已经标记过不重复计数）
@@ -65019,8 +65026,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.173（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.130）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.174（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.131）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.174：acore v1.3.131 修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在读属性报错就保守当已标记，读回 true 才算已标记，读回 nil/false 才算没标记；核心 1.3.130 → 1.3.131，aui / dcore 不动，dcore v1.0.24
 --   v2.0.173：acore v1.3.130 修清空已丢车里标记开头 GetAttribute 读属性报错被当成「没有属性」——以前 ok=false 也走 attrCleared=true，直接清本地记录 / 清 pending / 计 cleared 并写「清空 N 件」，可物品上 CSMCarDropped 可能还是 true；现在开头读属性报错就保留本地标记和 pending、计 failed，恢复后再清；写回读报错原本已按失败处理；核心 1.3.129 → 1.3.130，aui / dcore 不动，dcore v1.0.24
 --   v2.0.172：acore v1.3.129 修自动丢进车里标记赃物写 CSMCarDropped=true 不读回——写报错 / 静默没写进也照样涨 carDropDone 并写「已标记」；现在 carDropMark 写后读回确认成功才涨计数，失败保留本地标记不涨计数、记 pending 写清原因，Core.tick 每轮补写成功后再涨一次；clearCarDropMarks 同步清 pending，状态 / 日志不再写假已标记；核心 1.3.128 → 1.3.129，aui / dcore 不动，dcore v1.0.24
 --   v2.0.171：acore v1.3.128 修自动装车卖货回 unload_go 时写的 0.15 / 0.1 秒冷却只在 idle 分支检查、unload_go 直接绕过——跳过超时 / 放不进卖货箱 / 收尾回 unload_go 后下一 tick 仍立刻重扫货区 / 重新拿货；现在 unload_go 开头检查 st.cool，冷却没走完直接 return，走完照常继续，正常 cool=0 不受影响；核心 1.3.127 → 1.3.128，aui / dcore 不动，dcore v1.0.24
@@ -65172,7 +65180,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.173"
+local MERGED_VERSION = "2.0.174"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
