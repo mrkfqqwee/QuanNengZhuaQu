@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.61
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.62
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.61" -- 2027-01-02 性能优化：FPS 状态栏采样改为 0.25 秒窗口均值（每帧只累加帧数，0.25 秒才算一次 FPS 并刷新），去掉每帧 1/dt 与指数平滑，读数更稳
+Config.VERSION = "1.0.62" -- 2027-01-02 Bug 修复：桌面鼠标拖拽输入归属（MouseButton1 按下 / MouseMovement 移动是不同 InputObject）统一用 Util.samePointerInput 判定，修复鼠标拖滑块、拖页滚动、按住视差跟手、长按滑离不取消
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -207,6 +207,28 @@ function Util.isPressInput(input)
 		return true
 	end
 	return ut == Enum.UserInputType.MouseButton1 or ut == Enum.UserInputType.Touch
+end
+
+-- v1.0.62：判断两次输入事件是否属于同一指针/同一根手指。
+-- 真机桌面端按住鼠标左键时：InputBegan / InputEnded 的 InputObject.UserInputType 是 MouseButton1，
+-- 但按住移动触发的 InputChanged 是另一个 MouseMovement InputObject（身份不同）；旧版用 `==` 比身份
+-- 会把鼠标拖拽误判成「另一根手指」，导致桌面端拖动滑块、拖页滚动、按住时视差跟手、长按滑动取消全部失效。
+-- 触摸（Touch）仍按 InputObject 身份区分多指；鼠标左键与鼠标移动视为同一指针。
+function Util.samePointerInput(a, b)
+	if a == b then
+		return true
+	end
+	if a == nil or b == nil then
+		return false
+	end
+	local ua = a.UserInputType
+	local ub = b.UserInputType
+	if ua == nil or ub == nil then
+		return false
+	end
+	local aMouse = ua == Enum.UserInputType.MouseButton1 or ua == Enum.UserInputType.MouseMovement
+	local bMouse = ub == Enum.UserInputType.MouseButton1 or ub == Enum.UserInputType.MouseMovement
+	return aMouse and bMouse
 end
 
 function Util.round(v, decimals)
@@ -1648,7 +1670,8 @@ function Motion.attachLift(app, hit, visual, opts)
 			return
 		end
 		-- v1.0.38：同一控件已被某根手指按住时忽略其它手指再次按下，别让第二指抢走按压态
-		if ctrl.pressed and ctrl.pressInput ~= nil and input ~= nil and ctrl.pressInput ~= input then
+		-- v1.0.62：鼠标左键与按住移动的 MouseMovement 属于同一指针（同 Util.samePointerInput）
+		if ctrl.pressed and ctrl.pressInput ~= nil and input ~= nil and not Util.samePointerInput(ctrl.pressInput, input) then
 			return
 		end
 		ctrl:press(input)
@@ -1660,7 +1683,7 @@ function Motion.attachLift(app, hit, visual, opts)
 		end
 		-- v1.0.38：多指触控时只认按下的那根手指；别的手指在按钮上抬起不提前松开抬起动效
 		local pi = ctrl.pressInput
-		if ctrl.pressed and (pi == nil or input == nil or pi == input) then
+		if ctrl.pressed and (pi == nil or input == nil or Util.samePointerInput(pi, input)) then
 			ctrl:release()
 		end
 	end)
@@ -2543,7 +2566,8 @@ function Widgets.newSlider(app, parent, spec)
 		end
 		-- v1.0.38：多指触控时只认启动拖拽的那根手指，别的手指抬起不结束滑块拖拽
 		local di = widget.drag.input
-		if di == nil or inp == nil or inp == di then
+		-- v1.0.62：鼠标左键松开 / 触摸抬起都按同一指针判定（兼容 MouseButton1 与 MouseMovement 不同 InputObject）
+		if di == nil or inp == nil or Util.samePointerInput(di, inp) then
 			widget:endDrag()
 		end
 	end)
@@ -4727,7 +4751,9 @@ local SETTING_LIVE_SPECS = {
 -- 旧版全局只有一个 app.drag 槽：第二指按到另一条滑轨会覆盖它，首指继续移动时不再更新首指正在拖的滑块。
 local function dragMatchesInput(widget, input)
 	local di = widget and widget.drag and widget.drag.input
-	return di == nil or input == nil or di == input
+	-- v1.0.62：鼠标拖拽中 InputChanged 的 InputObject 是 MouseMovement，与按下时的 MouseButton1 不同实例，
+	-- 统一走 Util.samePointerInput；触摸仍按各自 InputObject 区分多指
+	return di == nil or input == nil or Util.samePointerInput(di, input)
 end
 
 local function updateDragForInput(app, input, x)
@@ -4743,7 +4769,7 @@ local function updateDragForInput(app, input, x)
 	for i = 1, #list do
 		local w = list[i]
 		if w and w.drag and w.drag.active and dragMatchesInput(w, input) then
-			if w.drag.input == input then
+			if Util.samePointerInput(w.drag.input, input) then
 				w:updateDrag(x)
 				return
 			end
@@ -5787,12 +5813,12 @@ function Runtime:_bindInput()
 		-- v1.0.53：已有主按压输入时，后续手指（不论是否开启滚动会话）一律不抢主指针/滚动会话；
 		-- 若旧主按压输入已处于 End/Cancel（异常漏发 InputEnded）则先释放旧态，避免永久卡死。
 		local key = input or NIL_INPUT
-		if app._hasPrimaryPress and app._primaryPress ~= key then
+		if app._hasPrimaryPress and not Util.samePointerInput(app._primaryPress, key) then
 			if primaryInputStale() then
 				releaseStalePrimary()
 			end
 		end
-		if app._hasPrimaryPress and app._primaryPress ~= key then
+		if app._hasPrimaryPress and not Util.samePointerInput(app._primaryPress, key) then
 			if perfInp then
 				perfInp.beganOther = (perfInp.beganOther or 0) + 1
 			end
@@ -5857,8 +5883,8 @@ function Runtime:_bindInput()
 		-- v1.0.49：滚动会话属于另一根手指时，这根手指的移动不更新主指针坐标/视差；滑块拖拽仍在下面按自己的 input 独立处理
 		-- v1.0.53：主按压输入之外的后续手指（无滚动会话时同样）也只驱动各自命中的滑块，不改主指针/视差/滚动
 		local key = input or NIL_INPUT
-		local otherPressInput = app._hasPrimaryPress and app._primaryPress ~= key
-		local otherScrollInput = otherPressInput or (sd.tracking and sd.input ~= nil and sd.input ~= input)
+		local otherPressInput = app._hasPrimaryPress and not Util.samePointerInput(app._primaryPress, key)
+		local otherScrollInput = otherPressInput or (sd.tracking and sd.input ~= nil and not Util.samePointerInput(sd.input, input))
 		if otherScrollInput then
 			if perfInp then
 				perfInp.changedOther = perfInp.changedOther + 1
@@ -5873,7 +5899,7 @@ function Runtime:_bindInput()
 		end
 		-- v1.0.39：长按预览图后手指滑离起点超过阈值即取消长按（多指输入只认启动长按的那根手指）
 		local lpNow = app.lp
-		if lpNow and lpNow.active and (lpNow.input == nil or lpNow.input == input) then
+		if lpNow and lpNow.active and (lpNow.input == nil or Util.samePointerInput(lpNow.input, input)) then
 			local lx = lpNow.startX or x
 			local ly = lpNow.startY or y
 			if math.abs(x - lx) > LONGPRESS_MOVE or math.abs(y - ly) > LONGPRESS_MOVE then
@@ -5886,7 +5912,7 @@ function Runtime:_bindInput()
 		if otherScrollInput then
 			return
 		end
-		local scrollSameInput = sd.input == nil or sd.input == input
+		local scrollSameInput = sd.input == nil or Util.samePointerInput(sd.input, input)
 		if sd.tracking and scrollSameInput and not sliderBusy() then
 			local tab = sd.tab
 			if tab and tab.id == app.tabId and tab.page then
@@ -5967,14 +5993,14 @@ function Runtime:_bindInput()
 		local sd = app.scrollDrag
 		-- v1.0.53：非主按压手指抬起（例如无滚动页第二指点一下再松手）：不结束滚动、不清主指针按下态/视差
 		local key = input or NIL_INPUT
-		if app._hasPrimaryPress and app._primaryPress ~= key then
+		if app._hasPrimaryPress and not Util.samePointerInput(app._primaryPress, key) then
 			return
 		end
-		if sd.input ~= nil and sd.input ~= input then
+		if sd.input ~= nil and not Util.samePointerInput(sd.input, input) then
 			-- v1.0.38：别的手指抬起，不结束当前滚动拖拽、也不清主指针按下态
 			return
 		end
-		if app._hasPrimaryPress and app._primaryPress == key then
+		if app._hasPrimaryPress and Util.samePointerInput(app._primaryPress, key) then
 			app._hasPrimaryPress = false
 			app._primaryPress = nil
 		end
@@ -6042,7 +6068,7 @@ function Runtime:_bindIsland()
 		end
 		local key = input or NIL_KEY
 		-- v1.0.53：已有手指按住灵动岛时忽略其它手指再次按下；旧按压输入若已结束则清掉旧归属
-		if hasPress and pressKey ~= key then
+		if hasPress and not Util.samePointerInput(pressKey, key) then
 			local st = pressKey ~= NIL_KEY and pressKey.UserInputState or nil
 			if st ~= Enum.UserInputState.End and st ~= Enum.UserInputState.Cancel then
 				return
@@ -6060,7 +6086,7 @@ function Runtime:_bindIsland()
 		end
 		local key = input or NIL_KEY
 		-- v1.0.53：只认启动按压的那根手指，别的手指在岛上抬起不提前结束按压缩放
-		if hasPress and pressKey ~= key then
+		if hasPress and not Util.samePointerInput(pressKey, key) then
 			return
 		end
 		hasPress = false
@@ -7875,7 +7901,7 @@ function Runtime:_bindPreview(tab)
 		local lp = app.lp
 		-- v1.0.39：多指触控只认启动长按的那根手指，别的手指松开不取消长按
 		if lp.active and not lp.done then
-			if input ~= nil and lp.input ~= nil and input ~= lp.input then
+			if input ~= nil and lp.input ~= nil and not Util.samePointerInput(input, lp.input) then
 				return
 			end
 			lp.active = false
@@ -7889,7 +7915,7 @@ function Runtime:_bindPreview(tab)
 
 	pv.Activated:Connect(function(input)
 		local lp = app.lp
-		if lp.active and input ~= nil and lp.input ~= nil and input ~= lp.input then
+		if lp.active and input ~= nil and lp.input ~= nil and not Util.samePointerInput(input, lp.input) then
 			return
 		end
 		if lp.done then
@@ -8897,7 +8923,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.61",
+	version = "1.0.62",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
