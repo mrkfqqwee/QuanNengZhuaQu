@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.49
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.50
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.49"
+Config.VERSION = "1.0.50"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1842,20 +1842,26 @@ function Widgets.newToggle(app, parent, spec)
 			end
 			return
 		end
-		-- 关闭态已收敛到 0.42：无需每帧 exp/三角函数，直接跳过
-		if not widget.on and widget.glowA == 0.42 and widget._glowOut == 0.42 then
+		local animOn = not (app.settings and app.settings.anim == false)
+		local target = 0.42
+		if widget.on and (app.state == nil or app.state == "expanded") then
+			if animOn then
+				target = 0.20 + 0.09 * math.sin(t * 3.2 + widget.phase)
+			else
+				-- v1.0.50：关闭补间动效时开关光晕停在静态亮度，不再逐帧呼吸
+				target = 0.20
+			end
+		end
+		-- 已对齐目标（关闭态 0.42 / 关动效开启态 0.20）且上次写入已在量化阈值内：整帧跳过
+		if widget.glowA == target and widget._glowOut ~= nil and math.abs(widget._glowOut - target) <= 0.008 then
 			if perf then
 				perf.skips = perf.skips + 1
 				perf.earlySkips = perf.earlySkips + 1
 			end
 			return
 		end
-		local target = 0.42
-		if widget.on and (app.state == nil or app.state == "expanded") then
-			target = 0.20 + 0.09 * math.sin(t * 3.2 + widget.phase)
-		end
 		local a = widget.glowA or 0.42
-		if app.settings and app.settings.anim == false then
+		if not animOn then
 			a = target
 		else
 			local k = 1 - math.exp(-dt * 7)
@@ -2375,6 +2381,13 @@ function Widgets.newSlider(app, parent, spec)
 	app.ticker:set(sheenKey, function(dt, t)
 		local perf = app.perf and app.perf.sheen
 		if app.state ~= nil and app.state ~= "expanded" then
+			if perf then
+				perf.skips = perf.skips + 1
+			end
+			return
+		end
+		-- v1.0.50：关闭补间动效时冻结填充高光，不再逐帧扫动
+		if app.settings and app.settings.anim == false then
 			if perf then
 				perf.skips = perf.skips + 1
 			end
@@ -3036,7 +3049,10 @@ function Island.new(app, stage)
 
 	-- 浮动 + 流光 + 光晕呼吸 + 按压平滑（v1.0.5：写入去重/量化/降频，待机尺寸 0 写入）
 	app.ticker:set("island", function(dt, t)
-		state.phase = state.phase + dt
+		local animOn = not (app.settings and app.settings.anim == false)
+		if animOn then
+			state.phase = state.phase + dt
+		end
 		state.frameNo = state.frameNo + 1
 		-- 流光帧（由 Runtime 的 flow 控制器算出 app.flowFrame：0..5 或 -1；paintFlow 已写回 frameIdx）
 		local fi = app.flowFrame or -1
@@ -3045,12 +3061,15 @@ function Island.new(app, stage)
 			local key = fi >= 0 and ("island_f" .. tostring(fi)) or "island"
 			pcall(writeIslandImage, img, key)
 		end
-		-- 待机浮动
-		local bob = math.sin(state.phase * 2.05) * 2.6
+		-- 待机浮动（v1.0.50：关闭补间动效时不再浮动，待机位置静止）
+		local bob = 0
+		if animOn then
+			bob = math.sin(state.phase * 2.05) * 2.6
+		end
 		state.dx = state.bobDx or 0
 		-- 按压平滑（v1.0.48：关补间动效时直接落到目标按压缩放，不再逐帧逼近）
 		local target = state.pressTarget
-		if app.settings and app.settings.anim == false then
+		if not animOn then
 			state.pressK = target
 		else
 			local diff = target - state.pressK
@@ -3066,8 +3085,16 @@ function Island.new(app, stage)
 		local offY = px.cy * par * 7 + state.dy
 		local sxs = state.sx * (1 + 0.05 * state.pressK)
 		local sys = state.sy * (1 - 0.065 * state.pressK)
+		-- v1.0.50：关闭补间动效时清掉弹跳遗留的脉冲并冻结光晕呼吸，避免 island ticker 逐帧写位置/光晕
 		local extra = state.haloPulse or 0
-		local breath = math.sin(state.phase * 2.6)
+		if not animOn then
+			state.haloPulse = 0
+			extra = 0
+		end
+		local breath = 0
+		if animOn then
+			breath = math.sin(state.phase * 2.6)
+		end
 		local activeNow = state.bouncing or extra > 0.001 or state.pressK > 0.004 or math.abs(target - state.pressK) > 0.004
 		local perf = app.perf and app.perf.island
 
@@ -8473,7 +8500,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.49",
+	version = "1.0.50",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
