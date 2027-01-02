@@ -1,0 +1,33 @@
+name: update-xk-v1071
+on:
+  push:
+    paths:
+      - '.github/workflows/xk_v1071.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          curl -L --retry 3 -o /tmp/new.lua "https://aka.doubaocdn.com/s/rVDwwqzQYS"
+          ls -l /tmp/new.lua
+          echo "26877fc04e357a949dfe10eb0a1b3f2e  /tmp/new.lua" | md5sum -c -
+          [ "$(stat -c%s /tmp/new.lua)" = "7350881" ]
+      - name: Replace file and remove workflow
+        run: |
+          set -euo pipefail
+          cp /tmp/new.lua "67 星空 UI.lua"
+          git rm .github/workflows/xk_v1071.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git commit -m "chore: 67 星空 UI v1.0.71 动态页签导航自动压缩"
+          git push origin HEAD:3.2.81
