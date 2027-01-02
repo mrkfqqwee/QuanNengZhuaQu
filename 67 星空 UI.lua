@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.71
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.72
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.71" -- 2027-01-02 优化：自定义动态页签超过 7 个时导航自动压缩间距与标签/点击区高度，避免越出面板底边并同步选中胶囊
+Config.VERSION = "1.0.72" -- 2027-01-02 修复：压缩动态页签的选中胶囊高度随行高收窄并参与切页过渡，超多页签高度不重叠且导航底边避开品牌文字
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -68,7 +68,8 @@ Config.NAV = {
 	},
 	-- v1.0.71：自定义动态页签从内置项下方 startY 开始排，1~7 个保持 step=86 原坐标；
 	-- 超过 7 个时在 startY..bottomY 间均分并收窄标签/点击区高度，保证全部留在面板内且相邻点击区不重叠。
-	dyn = { startY = 492, step = 86, bottomY = 1072, labelW = 240, labelH = 54, hitW = 250, hitH = 58 },
+	-- v1.0.72：bottomY 从 1072 收到 1030，末项点击区底 ≤1059，避开底部品牌文字（Brand y=1066..1102），不再文字叠字。
+	dyn = { startY = 492, step = 86, bottomY = 1030, labelW = 240, labelH = 54, hitW = 250, hitH = 58 },
 }
 
 -- 页签标题（右上角标题位：原图 x≈420..620, y≈47..97）
@@ -5183,6 +5184,20 @@ local function hideToastFrame(frame)
 	frame.Visible = false
 end
 
+-- v1.0.72：压缩动态页签的选中胶囊高度按行距收窄，同时保证与相邻标签至少留 2px 间隙；
+-- 默认 1~7 个页签仍保持 292×108，8 个起按比例与邻项间隙约束取较小值。
+local function navPillHeight(step)
+	local base = Config.NAV.pill.h
+	local baseStep = (Config.NAV.dyn and Config.NAV.dyn.step) or 86
+	if not step or step >= baseStep then
+		return base
+	end
+	local labelH = (Config.NAV.dyn and Config.NAV.dyn.labelH) or 54
+	local lh = math.min(labelH, math.max(2, step - 4))
+	local fit = math.min(step * base / baseStep, 2 * step - lh - 4)
+	return math.max(6, math.min(base, fit))
+end
+
 -- v1.0.27：页签切换动画帧写入改为模块级固定函数，每帧不再新建 pcall 闭包
 local function applyTabFxFrame(ctx, p, eIn, eOut, eIcon, eNav, eTitle, eGhost)
 	local page = ctx.page
@@ -5197,8 +5212,10 @@ local function applyTabFxFrame(ctx, p, eIn, eOut, eIcon, eNav, eTitle, eGhost)
 		local pill = ctx.pill
 		if navPlan.pill then
 			local py = navPlan.pill.fromY + (navPlan.pill.toY - navPlan.pill.fromY) * Util.ease("backOutSoft", p)
+			local fromH = navPlan.pill.fromH or Config.NAV.pill.h
+			local toH = navPlan.pill.toH or Config.NAV.pill.h
 			pill.Position = UDim2.fromScale(Config.NAV.selX / P.W, py / P.H)
-			pill.Size = UDim2.fromScale(Config.NAV.pill.w / P.W, Config.NAV.pill.h / P.H)
+			pill.Size = UDim2.fromScale(Config.NAV.pill.w / P.W, (fromH + (toH - fromH) * eNav) / P.H)
 		end
 		for i = 1, #navPlan.icons do
 			local ic = navPlan.icons[i]
@@ -6744,6 +6761,7 @@ end
 -- 旧版每加一个动态页签固定 y = 492 + extra*86，第 8 个落在 1094（胶囊底 1148 超出面板 1144），第 9 个起排到面板外。
 -- 现在 1~7 个保持原坐标；超过 7 个时在 startY..bottomY 间均分，并按间距收窄标签/点击区高度避免重叠；
 -- 若当前选中动态页签，同步胶囊目标与位置（含正在进行的切页过渡 navPlan.pill.toY）。
+-- v1.0.72：标签/点击区高度下限从固定 16 改为按间距 clamp（步骤 2），超多页签不再重叠；胶囊高度按行距等比例收窄并参与过渡。
 function Runtime:_relayoutDynamicNav()
 	local dyn = {}
 	for i = 1, #self.tabs do
@@ -6773,8 +6791,8 @@ function Runtime:_relayoutDynamicNav()
 			step = fit
 		end
 	end
-	local lh = math.max(16, math.min(labelH, step - 4))
-	local hh = math.max(16, math.min(hitH, step - 1))
+	local lh = math.min(labelH, math.max(2, step - 4))
+	local hh = math.min(hitH, math.max(2, step - 1))
 	for i = 1, n do
 		local t = dyn[i]
 		local y = startY + (i - 1) * step
@@ -6791,13 +6809,17 @@ function Runtime:_relayoutDynamicNav()
 	local cur = self.tabId and self.tabById[self.tabId]
 	if cur and not cur.builtinNav and cur._navY then
 		local targetY = cur._navY
+		local targetH = navPillHeight(cur._navStep or step)
 		self.navPillTargetY = targetY
+		self.navPillTargetH = targetH
 		local activePlan = self._tabfxNavPlan
 		if activePlan and activePlan.pill then
 			activePlan.pill.toY = targetY
+			activePlan.pill.toH = targetH
 		elseif self.panel and self.panel.pill then
 			pcall(function()
 				self.panel.pill.Position = UDim2.fromScale(NAV.selX / P.W, targetY / P.H)
+				self.panel.pill.Size = UDim2.fromScale(NAV.pill.w / P.W, targetH / P.H)
 			end)
 		end
 	end
@@ -6955,18 +6977,28 @@ function Runtime:_updateNav(id, oldId, instant)
 	local plan = { icons = {}, labels = {}, pill = nil }
 
 	if targetY then
+		local targetH = Config.NAV.pill.h
+		if tab and not NAV.items[id] and tab._navStep then
+			targetH = navPillHeight(tab._navStep)
+		end
 		local targetPos = UDim2.fromScale(NAV.selX / P.W, targetY / P.H)
-		local targetSize = UDim2.fromScale(NAV.pill.w / P.W, NAV.pill.h / P.H)
+		local targetSize = UDim2.fromScale(NAV.pill.w / P.W, targetH / P.H)
 		if instant or self.settings.anim == false then
 			Motion.cancelTween(self.pillTween)
 			pill.Position = targetPos
 			pill.Size = targetSize
 		else
 			-- v1.0.4：只记录起点/终点，由 SetTab 的统一过渡 ticker 驱动（与页面/标题同一进度）
-			plan.pill = { fromY = pill.Position.Y.Scale * P.H, toY = targetY }
-			pill.Size = targetSize
+			-- v1.0.72：胶囊高度也在过渡中同步插值，避免瞬间跳变
+			plan.pill = {
+				fromY = pill.Position.Y.Scale * P.H,
+				toY = targetY,
+				fromH = pill.Size.Y.Scale * P.H,
+				toH = targetH,
+			}
 		end
 		self.navPillTargetY = targetY
+		self.navPillTargetH = targetH
 	end
 
 	for nid, img in pairs(self.panel.navItems) do
@@ -7273,6 +7305,7 @@ function Runtime:SetTab(id, opts)
 			if navPlan then
 				if navPlan.pill then
 					pill.Position = UDim2.fromScale(Config.NAV.selX / P.W, navPlan.pill.toY / P.H)
+					pill.Size = UDim2.fromScale(Config.NAV.pill.w / P.W, (navPlan.pill.toH or Config.NAV.pill.h) / P.H)
 				end
 				for i = 1, #navPlan.icons do
 					local ic = navPlan.icons[i]
@@ -9381,7 +9414,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.71",
+	version = "1.0.72",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
