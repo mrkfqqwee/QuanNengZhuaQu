@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.48
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.49
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.48"
+Config.VERSION = "1.0.49"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -4965,7 +4965,7 @@ function Runtime.new(opts)
 		-- v1.0.25：同值 set 早退计数（slideFrames=滑钮动画帧数，slideSettles=落位次数，sameSkips=同值 set 直接返回次数）
 		toggle = { slideFrames = 0, slideSettles = 0, sameSkips = 0 },
 		-- v1.0.19：全局 InputChanged 计数（changed=总事件，accepted=指针类输入正常处理，filtered=滚轮/键盘/手柄等非指针输入直接忽略）
-		input = { changed = 0, accepted = 0, filtered = 0, began = 0, beganAccepted = 0, beganFiltered = 0, ended = 0, endedAccepted = 0, endedFiltered = 0 },
+		input = { changed = 0, accepted = 0, filtered = 0, began = 0, beganAccepted = 0, beganFiltered = 0, ended = 0, endedAccepted = 0, endedFiltered = 0, beganOther = 0, changedOther = 0 },
 		-- v1.0.21：滑块改值热路径计数（valueChanges=量化后数值真的变化次数，sameSkips=量化同值直接早退跳过多余视觉写入/ticker 重启次数）
 		slider = { valueChanges = 0, sameSkips = 0 },
 		-- v1.0.22：滚动写入计数（applies=真正执行 applyScroll 写入页面/滚动条次数，sameSkips=拖拽/惯性夹取后 scrollY 未变而跳过的次数）
@@ -5530,12 +5530,20 @@ function Runtime:_bindInput()
 		if perfInp then
 			perfInp.beganAccepted = perfInp.beganAccepted + 1
 		end
+		local sd = app.scrollDrag
+		-- v1.0.49：滚动会话已被另一根手指持有（tracking）时，后续手指按下不再重置滚动跟踪、不覆盖主指针/视差；
+		-- 旧版任何第二指按下都会清掉滚动会话（按在页面外）或把滚动切给第二指，导致首指滑到一半突然失效、松手还会清掉按下态。
+		if sd.tracking and sd.input ~= nil and sd.input ~= input then
+			if perfInp then
+				perfInp.beganOther = perfInp.beganOther + 1
+			end
+			return
+		end
 		local pos = input.Position
 		local x, y = pos.X, pos.Y
 		app.pointer.screenX = x
 		app.pointer.screenY = y
 		app.pointer.down = true
-		local sd = app.scrollDrag
 		sd.tracking = false
 		sd.active = false
 		sd.input = nil
@@ -5584,8 +5592,17 @@ function Runtime:_bindInput()
 			return
 		end
 		local x, y = pos.X, pos.Y
-		app.pointer.screenX = x
-		app.pointer.screenY = y
+		local sd = app.scrollDrag
+		-- v1.0.49：滚动会话属于另一根手指时，这根手指的移动不更新主指针坐标/视差；滑块拖拽仍在下面按自己的 input 独立处理
+		local otherScrollInput = sd.tracking and sd.input ~= nil and sd.input ~= input
+		if otherScrollInput then
+			if perfInp then
+				perfInp.changedOther = perfInp.changedOther + 1
+			end
+		else
+			app.pointer.screenX = x
+			app.pointer.screenY = y
+		end
 		-- v1.0.39：原画弹层打开时不再让仍在屏幕上的手指拖动/滚动弹层背后的页面
 		if app.popupOpen then
 			return
@@ -5606,7 +5623,10 @@ function Runtime:_bindInput()
 				app.drag:updateDrag(x)
 			end
 		end
-		local sd = app.scrollDrag
+		-- v1.0.49：非滚动归属手指的移动到此为止（滑块拖拽已在上面处理），不驱动滚动、不改视差目标
+		if otherScrollInput then
+			return
+		end
 		local scrollSameInput = sd.input == nil or sd.input == input
 		if sd.tracking and scrollSameInput and not sliderBusy() then
 			local tab = sd.tab
@@ -8453,7 +8473,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.48",
+	version = "1.0.49",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
