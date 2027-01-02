@@ -6,7 +6,7 @@ Roblox · 安卓 Delta（忍者）执行器单文件脚本合集。
 | --- | --- | --- |
 | [`11.lua`](./11.lua) | 全能抓取工具 · 离线单文件版（WindUI 界面） | 3.2.82 |
 | [`fanzui_v2.lua`](./fanzui_v2.lua) | 犯罪模拟器助手+绘制 · 合并版（21 个页签） | v2.0.89 |
-| [`yingUI AI 乱改版.lua`](./yingUI%20AI%20%E4%B9%B1%E6%94%B9%E7%89%88.lua) | yingUI · Ying UI 复刻 AI 乱改版 | v4.0.53 |
+| [`yingUI AI 乱改版.lua`](./yingUI%20AI%20%E4%B9%B1%E6%94%B9%E7%89%88.lua) | yingUI · Ying UI 复刻 AI 乱改版 | v4.1.19 |
 | [`67 星空 UI.lua`](./67%20%E6%98%9F%E7%A9%BA%20UI.lua) | 星空UI库 · 3D 裸眼动效 UI 库（单文件） | v1.0.70 |
 
 用 Delta「本地文件 / 导入脚本」导入执行。
@@ -53,8 +53,9 @@ Roblox 通用客户端抓取工具 · 离线单文件版 · WindUI 界面 · 约
 
 ## yingUI（`yingUI AI 乱改版.lua`）
 
-- Ying UI v1.0 复刻 · AI 乱改版（v4.0.53）：984×676 横屏窗口，开窗 / 收起成胶囊 / 页签淡入 / 滑块 / 卡片折叠等动效，带魔改动效工具箱（NEO）
-- 约 425 KB，Delta 里直接执行即可（自动建 UI 并返回 app 表）
+- Ying UI v1.0 复刻 · AI 乱改版（v4.1.19）：984×676 横屏窗口 + 灵动岛；全量魔改「熔金裂变」+ 幻觉中毒动效，任意处拖窗电光青变色，七页全部重排；内置幻觉街机（20 种靶含炼金靶「炼」：化毒成金 / 点石成金 / 空槽炼金，镜像复制、诅咒降毒、超频续时、连击护符、狂热、超载等连锁）
+- 约 550 KB，单文件 11,434 行；Delta 里直接执行即可（自动建 UI 并返回 app 表）；真机未验证
+- raw 链接：`https://raw.githubusercontent.com/mrkfqqwee/QuanNengZhuaQu/3.2.81/yingUI%20AI%20%E4%B9%B1%E6%94%B9%E7%89%88.lua`
 
 ## 星空UI库（`67 星空 UI.lua`）
 
