@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.63
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.64
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.63" -- 2027-01-02 桌面体验优化：鼠标滚轮在可滚动页签上支持上下滚动（单格 132px、单次最多 3 格，顶/底边界回弹光晕；弹层打开、拖拽中或不可滚动页仍忽略）
+Config.VERSION = "1.0.64" -- 2027-01-02 Bug 修复：原画弹层关闭动画 0.26s 内 layer 仍盖住主界面（popupOpen 已为 false），滚轮改为按“弹层是否仍遮挡”判定，关闭动画期间不再穿透滚动背后页面
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5740,11 +5740,21 @@ function Runtime:_startScrollInertia(tab, v)
 	end)
 end
 
+-- v1.0.64：原画弹层关闭动画（0.26s）期间 popupOpen 已为 false，但 layer.Visible 仍为 true、遮罩还盖在主界面上；
+-- 判断弹层是否仍在遮挡时两者取并集，避免滚轮穿透关闭动画滚动背后页面（也覆盖关闭途中再次打开的场景）。
+function Runtime:_popupCovering()
+	if self.popupOpen then
+		return true
+	end
+	local popup = self.popup
+	return popup ~= nil and popup.layer ~= nil and popup.layer.Visible == true
+end
+
 -- v1.0.63：桌面鼠标滚轮滚动。仅在主面板展开、无原画弹层、无按压/拖拽、光标位于当前页内容区且当前页可滚动时消费滚轮：
 -- 读 MouseWheel InputObject.Position.Z（兼容旧执行器/测试桩的 .Delta.Z），正数向上滚（scrollY 减小），负数向下滚（scrollY 增大）。
 -- 单格 132px、单次事件最多 3 格；到达顶/底边界时滚动位置夹住，只点亮滚动条光晕并返回 true（事件被消费，不算过滤）。
 function Runtime:_handleWheel(input)
-	if self.state ~= "expanded" or self.popupOpen then
+	if self.state ~= "expanded" or self:_popupCovering() then
 		return false
 	end
 	if self._hasPrimaryPress or self.pointer.down or self.scrollDrag.tracking then
@@ -9026,7 +9036,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.63",
+	version = "1.0.64",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
