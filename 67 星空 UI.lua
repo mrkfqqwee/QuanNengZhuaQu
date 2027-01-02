@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.89
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.90
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.89" -- 2027-01-02 滑块触屏修复：触屏滑出命中区不再提前结束拖拽 + 命中区加高到 68；沿用 v1.0.88 67 原画整幅对齐与 2 秒渐隐
+Config.VERSION = "1.0.90" -- 2027-01-02 收回遮挡：主面板收回时向灵动岛同心缩小并被灵动岛覆盖（PanelWrap z1 < IslandFX z2 < IslandWrap z3）；沿用 v1.0.89 滑块触屏修复
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -3154,6 +3154,8 @@ function Island.new(app, stage)
 	fx.BorderSizePixel = 0
 	fx.Size = UDim2.fromScale(1, 1)
 	fx.Position = UDim2.fromScale(0, 0)
+	-- v1.0.90：灵动岛涟漪/星芒层 ZIndex=2，高于主面板 (PanelWrap=1)，收回时面板不会盖住岛特效
+	fx.ZIndex = 2
 	fx.Parent = stage
 
 	-- 涟漪环（先建 2 个复用，平时隐藏）
@@ -3176,6 +3178,9 @@ function Island.new(app, stage)
 	wrap.AnchorPoint = Vector2.new(0.5, 0.5)
 	wrap.Position = UDim2.fromScale(IS.CX / W, IS.CY / H)
 	wrap.Size = UDim2.fromScale(IS.W / W, IS.H / H)
+	-- v1.0.90：灵动岛本体 ZIndex=3，明确高于主面板 (1) 与岛特效层 (2)；
+	-- 主界面收回缩小到岛中心时由灵动岛覆盖，不再依赖同 ZIndex 的创建顺序
+	wrap.ZIndex = 3
 	wrap.Parent = stage
 
 	local halo = Util.image(wrap, "Halo", Assets.path("glow"), nil, nil, nil, nil)
@@ -4018,6 +4023,9 @@ function Panel.new(app)
 	wrap.AnchorPoint = Vector2.new(0, 0)
 	wrap.Position = UDim2.fromScale(P.X / DW, P.Y / DH)
 	wrap.Size = UDim2.fromScale(P.W / DW, P.H / DH)
+	-- v1.0.90：显式固定主面板层 ZIndex=1，必须低于灵动岛（IslandFX=2、IslandWrap=3）与灵动岛特效；
+	-- 不再依赖「同为默认 ZIndex=1 时按创建顺序覆盖」的隐式行为，收回缩小时由灵动岛盖住主面板
+	wrap.ZIndex = 1
 	wrap.Parent = stage
 
 	-- 底部投影（放在 wrap 外扩一点，营造悬浮感）
@@ -5039,7 +5047,8 @@ local LONGPRESS_SEC = 0.55
 local LONGPRESS_MOVE = 18 -- v1.0.39：按住预览图后手指滑离起点超过该屏幕像素即取消长按
 local PANEL_CX = 619
 local PANEL_CY = 788
-local COLLAPSE_CY = 240
+-- v1.0.90：收回目标中心改成灵动岛圆心（CX=619, CY=88），主面板缩到 0.075 后整幅落在岛内并被灵动岛盖住
+local COLLAPSE_CY = Config.ISLAND.CY
 local COLLAPSE_SMALL = 0.075
 local COLLAPSE_DUR = 0.86
 -- v1.0.10：设置滑块这类连续改值写盘做尾部防抖（最后一次改动后 0.35s 只写一次）
@@ -9736,7 +9745,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.89",
+	version = "1.0.90",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
