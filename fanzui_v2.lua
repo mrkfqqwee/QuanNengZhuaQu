@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.157  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.158  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.114（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.115（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.114 和 1.0.24），
-      外层合并版号 v2.0.157，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.115 和 1.0.24），
+      外层合并版号 v2.0.158，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.157 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.158 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.158（acore v1.3.115 修「清空已丢车里标记」失败也假装清空：Core.clearCarDropMarks 对 CSMCarDropped 的 SetAttribute(nil) 用 pcall 包住不看返回也不读回，失败 / 静默没清掉照样清本地弱键表、carDropCleared 计数 +1、日志写「清空 N 件」，物品属性还是 true，isCarDropMarked 继续过滤但界面说清掉了；现在写完读回确认属性不是 true 才算清掉，失败留在新的本地弱键表（仍算已标记）返回 (cleared, failed)，日志写成功 / 失败件数，下次再清会重试；aui「清空已丢车里标记」按钮按 failed 提示「清掉 N 件；M 件没清掉还标着（看日志）」；核心 1.3.114 → 1.3.115，dcore 保持 1.0.24）
   v2.0.157（aui 全部停下失败 toast 补上自动丢车里：停止时传回原位失败核心会留 Core._carDrop.retryBack 等补传，cfg.autoCarDrop 已关但角色还在车上 / 没回原位；之前全部停下 leftParts 没看 retryBack，会误弹「所有自动开关都关了」；现在 retryBack 还在就把「自动丢车里（待补传回原位）」算进没关掉还开着，恢复后再次全部停下传回成功就不提；acore 仍 1.3.114，dcore 保持 1.0.24）
   v2.0.156（acore v1.3.114 修自动丢进车里正常流程（不是手动取消）传回原位失败也清 origin：to_car 手里物品没了 / LootRelease 没发出去 / dropping 确实放下后三条回原位调用都忽略 carDropBack 返回，失败仍走 back 0.12 秒后清空 origin；现在三处都检查返回，失败保留 origin + retryBack + retryFromStop=false + retryText 结果前缀，wait=0 由 tickCarDrop 开头补传（autoCarDrop 关着也补），成功写结果前缀 +「（已补传回原位）」并写日志、失败写结果前缀 +「；回原位失败，稍后重试」；carDropText 非停止 retryBack 显示「待补传回原位」；skipBack 回安全点分支照旧不重试原点；carDropCancel 成功 / 正常 back 清理 / carDropResetFlow / setAutoCarDrop 开时清 retryFromStop / retryText；核心 1.3.113 → 1.3.114，dcore 保持 1.0.24）
   v2.0.155（acore v1.3.113 修关自动丢进车里 / 全部停下 / 关窗 / 读配置取消流程时 carDropCancel 不检查 carDropBack 返回、传回原位失败也清掉 origin：角色留在车上、原位快照丢了没法重试；现在传回失败保留 origin + 新增 st.retryBack / phase=back，tickCarDrop 开头即使 cfg.autoCarDrop 已关也每轮补传（Core.tick 对 retryBack 不被装车排队挡住），成功才清状态写「已补传回原位」；setAutoCarDrop(true) 遇到 retryBack 不重置 origin，先补传再开新流程；装车卖货开始要取消自动丢进车里时传回失败不再继续装车，保持 pending 2 秒后重试；重复 stopCarDrop / interruptCarDrop 也不丢 origin；核心 1.3.112 → 1.3.113，dcore 保持 1.0.24）
@@ -41177,6 +41178,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.158（合并版）：修「清空已丢车里标记」失败也假装清空——Core.clearCarDropMarks 对 CSMCarDropped 的 SetAttribute(nil) 用 pcall 包住不看返回也不读回，失败 / 静默没清掉照样清本地弱键表、carDropCleared 计数 +1、日志写「清空 N 件」，物品属性还是 true，isCarDropMarked 继续过滤但界面说清掉了；现在写完读回确认属性不是 true 才算清掉，失败留在新的本地弱键表（仍算已标记）返回 (cleared, failed)，日志写成功 / 失败件数，下次再清会重试；aui「清空已丢车里标记」按钮按 failed 提示「清掉 N 件；M 件没清掉还标着（看日志）」
 -- v2.0.156（合并版）：修自动丢进车里正常流程（不是手动取消）传回原位失败也清 origin——to_car 发现手里物品没了 / LootRelease 没发出去 / dropping 确实放下后这三条回原位调用都忽略 carDropBack 返回，失败仍走 back 0.12 秒后清空 origin，人留在车里、下一轮又继续；现在三处都检查返回，失败保留 origin + retryBack + retryFromStop=false + retryText 结果前缀，wait=0 由 tickCarDrop 开头补传（autoCarDrop 关着也补），成功写结果前缀 +「（已补传回原位）」并写日志、失败写结果前缀 +「；回原位失败，稍后重试」；carDropText 对非停止的 retryBack 显示「待补传回原位」；skipBack 回安全点分支照旧不重试原点；carDropCancel 成功 / 正常 back 清理 / carDropResetFlow / setAutoCarDrop 开时清 retryFromStop / retryText
 -- v2.0.155（合并版）：修关自动丢进车里 / 全部停下 / 关窗 / 读配置取消流程时 carDropCancel 不检查 carDropBack 返回、传回原位失败也把 origin 清掉——角色留在车上、原位快照丢了没法重试；现在 carDropBack 失败保留 origin + 新增 st.retryBack / phase=back，tickCarDrop 开头即使 cfg.autoCarDrop 已关也每轮补传（Core.tick 对 retryBack 不被装车排队挡住），成功才清状态写「已补传回原位」；setAutoCarDrop(true) 遇到 retryBack 不重置 origin，先补传再开新流程；装车卖货开始要取消自动丢进车里时传回失败不再继续装车，保持 pending 2 秒后重试；重复 stopCarDrop / interruptCarDrop 也不会丢掉 origin
 -- v2.0.154（合并版）：修关自动交互 / 读配置 / 恢复默认时 Core.stopAutoPrompt 无条件 releasePromptHold，会把自动装车卖货正在按住的卖货拉杆提前松开——自动装车卖货 sell_go 也共用 Core.firePrompt / Core._promptHold，拉杆 HoldDuration > 0 时还记在 st.leverPrompt；用户在装车拉杆按住中关自动交互（哪怕自动交互没开）或 syncRuntimeState 关 autoPrompt，stopAutoPrompt 把拉杆提前 InputHoldEnd，卖货拉杆被松开可能卖不出去/触发异常，还写「自动交互：已松开（关）」；现在 stopAutoPrompt 先看 Core._truckCargo.leverPrompt，如果 _promptHold 正是装车记下的那根拉杆就只清 AP 状态不松开（等 tickPromptHold 到点或 stopTruckCargo / 全部停下松开）；装车松开失败时 stopTruckCargo 已清 leverPrompt，随后的 stopAutoPrompt（全部停下 / 窗口销毁）仍会重试松开
@@ -41594,7 +41596,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.114"
+Core.VERSION = "1.3.115"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43970,8 +43972,14 @@ end
 
 -- 清空全部「已丢车里」标记（本地弱键表 + 赃物上的 CSMCarDropped 属性），返回清掉的件数
 function Core.clearCarDropMarks()
+	-- v2.0.158：属性写不进 / 静默没清掉时不再假装清空——之前 pcall 不看返回也不读回，照样清本地弱键表、计数、写日志「清空 N 件」，
+	-- 可物品上 CSMCarDropped 还是 true，isCarDropMarked 继续认它已标记、继续过滤，按钮 toast 却说清掉了。
+	-- 现在 SetAttribute(nil) 后读回确认属性不再是 true 才算清掉；失败把这件留在新的本地弱键表里（仍算已标记），返回 (cleared, failed)，
+	-- 下次再点会重试（已标记但只有属性没有本地记录的也走同一路径）。
 	local cleared = 0
+	local failed = 0
 	local seen = {}
+	local kept = setmetatable({}, { __mode = "k" })
 	local function clearOne(m)
 		if m and not seen[m] then
 			seen[m] = true
@@ -43980,13 +43988,23 @@ function Core.clearCarDropMarks()
 				return m:GetAttribute(Core.CAR_DROP_ATTR)
 			end)
 			local hadAttr = ok and v == true
+			local attrCleared = true
 			if hadAttr then
-				pcall(function()
+				local okSet = pcall(function()
 					m:SetAttribute(Core.CAR_DROP_ATTR, nil)
 				end)
+				local okGet, after = pcall(function()
+					return m:GetAttribute(Core.CAR_DROP_ATTR)
+				end)
+				attrCleared = okSet and okGet and after ~= true
 			end
-			if wasLocal or hadAttr then
-				cleared = cleared + 1
+			if attrCleared then
+				if wasLocal or hadAttr then
+					cleared = cleared + 1
+				end
+			else
+				kept[m] = true
+				failed = failed + 1
 			end
 		end
 	end
@@ -43996,10 +44014,14 @@ function Core.clearCarDropMarks()
 	for _, m in ipairs(Core.lootList()) do
 		clearOne(m)
 	end
-	Core._carDropDone = setmetatable({}, { __mode = "k" })
+	Core._carDropDone = kept
 	Core.stats.carDropCleared = (Core.stats.carDropCleared or 0) + cleared
-	Core.log("自动丢车里：清空已丢标记 " .. tostring(cleared) .. " 件")
-	return cleared
+	if failed > 0 then
+		Core.log("自动丢车里：清空已丢标记 " .. tostring(cleared) .. " 件，失败 " .. tostring(failed) .. " 件（属性清不掉，仍算已标记，稍后重试）")
+	else
+		Core.log("自动丢车里：清空已丢标记 " .. tostring(cleared) .. " 件")
+	end
+	return cleared, failed
 end
 
 -- 传回原位
@@ -57216,6 +57238,7 @@ Core.onLog = nil
 -- 依赖：Core；全局 WindUI 由 build 出来的 head 部分 loadstring 得到
 -- v1.1.0：在原来 6 个页签后面新增 5 个页签（信息 / 自动+ / 抢劫 / 快捷 / 提醒），共 100 种新功能
 -- v1.2.0：再追加 5 个页签（统计 / 挂机 / 搜索 / 预设 / 杂项），再 100 种功能，共 16 个页签
+-- v2.0.158（合并版）：清空已丢车里标记按钮按 Core.clearCarDropMarks() 的 (cleared, failed) 提示——属性清不掉的件还标着，toast 写「清掉 N 件；M 件没清掉还标着（看日志）」，全部清掉时才照旧写「清掉 N 件」
 -- v2.0.157（合并版）：全部停下失败 toast 补上自动丢车里（停止时传回原位失败会留 Core._carDrop.retryBack 等补传，cfg 已关但原角色还在车上 / 没回原位；之前 leftParts 没看 retryBack，会误说「所有自动开关都关了」）
 -- v2.0.151（合并版）：全部停下失败 toast 补上自动交互（按住中的提示 InputHoldEnd 报错时核心保留 Core._promptHold 等重试，实际还按着；之前只关了 cfg.autoPrompt 并清 AP 状态，leftParts 没看 _promptHold，会误说「所有自动开关都关了」）
 -- v2.0.150（合并版）：全部停下失败 toast 补上全亮夜视 / 超远镜头 / 秒开交互（关的时候 cfg 虽已变 false，但原值还原写不进会留着快照，实际还停在全亮 / 2000 格 / 提示 0 秒，之前只看 cfg 会误说「所有自动开关都关了」）
@@ -57936,9 +57959,14 @@ local function buildUI(Core, WindUI)
 		end })
 		s2:Space()
 		mkButton(s2, { title = "清空已丢车里标记", desc = "把标记成已丢过（CSMCarDropped）的赃物全部恢复成可拾取；本地记录一起清", icon = "solar:refresh-circle-bold", color = C_ORANGE, cb = function()
-			local n = Core.clearCarDropMarks()
+			-- v2.0.158：属性写不进 / 静默没清掉时核心会把失败的留着重试，toast 要按 failed 说明没清干净，别只说清掉几件
+			local n, failed = Core.clearCarDropMarks()
 			UI.refresh()
-			toast("已清空已丢标记", "清掉 " .. tostring(n) .. " 件", "solar:refresh-circle-bold", 3)
+			if (failed or 0) > 0 then
+				toast("已清空已丢标记", "清掉 " .. tostring(n or 0) .. " 件；" .. tostring(failed) .. " 件没清掉还标着（看日志）", "solar:refresh-circle-bold", 4)
+			else
+				toast("已清空已丢标记", "清掉 " .. tostring(n or 0) .. " 件", "solar:refresh-circle-bold", 3)
+			end
 		end })
 		s2:Space()
 		mkButton(s2, { title = "打开手中包裹", desc = "OpenPackage:FireServer()", icon = "solar:gift-bold", color = C_BLUE, cb = function()
@@ -64376,8 +64404,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.157（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.114）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.158（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.115）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.158：acore v1.3.115 修「清空已丢车里标记」失败也假装清空——Core.clearCarDropMarks 对 CSMCarDropped 的 SetAttribute(nil) 用 pcall 包住不看返回也不读回，失败 / 静默没清掉照样清本地弱键表、carDropCleared 计数 +1、日志写「清空 N 件」，物品属性还是 true，isCarDropMarked 继续过滤但界面说清掉了；现在写完读回确认属性不是 true 才算清掉，失败留在新的本地弱键表（仍算已标记）返回 (cleared, failed)，日志写成功 / 失败件数，下次再清会重试；aui「清空已丢车里标记」按钮按 failed 提示「清掉 N 件；M 件没清掉还标着（看日志）」（dcore 保持 v1.0.24）
 --   v2.0.157：aui 全部停下失败 toast 补上自动丢车里——停止时传回原位失败核心会留 Core._carDrop.retryBack 等补传（cfg.autoCarDrop 已关但角色还在车上 / 没回原位），之前 leftParts 没看 retryBack，会误弹「所有自动开关都关了」；现在 retryBack 还在就把「自动丢车里（待补传回原位）」算进没关掉还开着，恢复后再次全部停下传回成功就不提（acore 仍 v1.3.114，dcore 保持 v1.0.24）
 --   v2.0.156：acore v1.3.114 修自动丢进车里正常流程（不是手动取消）传回原位失败也清 origin——to_car 手里物品没了 / LootRelease 没发出去 / dropping 确实放下后 三条回原位调用都忽略 carDropBack 返回、失败仍走 back 0.12 秒后清空 origin；现在三处都检查返回，失败保留 origin + retryBack + retryFromStop=false + retryText 结果前缀，wait=0 由 tickCarDrop 开头补传（autoCarDrop 关着也补），成功写结果前缀 +「（已补传回原位）」并写日志、失败写结果前缀 +「；回原位失败，稍后重试」；carDropText 非停止 retryBack 显示「待补传回原位」；skipBack 回安全点分支照旧不重试原点；carDropCancel 成功 / 正常 back 清理 / carDropResetFlow / setAutoCarDrop 开时清 retryFromStop / retryText（dcore 保持 v1.0.24）
 --   v2.0.155：acore v1.3.113 修关自动丢进车里 / 全部停下 / 关窗 / 读配置取消流程时 carDropCancel 不检查 carDropBack 返回、传回原位失败也清掉 origin——角色留在车上、原位快照丢了没法重试；现在传回失败保留 origin + 新增 st.retryBack / phase=back，tickCarDrop 开头即使 cfg.autoCarDrop 已关也每轮补传（Core.tick 对 retryBack 不被装车排队挡住），成功才清状态写「已补传回原位」；setAutoCarDrop(true) 遇到 retryBack 不重置 origin，先补传再开新流程；装车卖货开始要取消自动丢进车里时传回失败不再继续装车，保持 pending 2 秒后重试；重复 stopCarDrop / interruptCarDrop 也不丢 origin（dcore 保持 v1.0.24）
@@ -64513,7 +64542,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.157"
+local MERGED_VERSION = "2.0.158"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
