@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.185  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.186  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.142（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.143（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.142 和 1.0.24），
-      外层合并版号 v2.0.185，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.143 和 1.0.24），
+      外层合并版号 v2.0.186，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.185 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.186 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.186：acore v1.3.143 修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底：Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide 改 pcall（穿墙坏部件这次跳过、下一轮重试），穿墙·反检测 hum.MoveDirection / hrp.Position / RaycastResult.Distance 改 pcall（读报错这次不穿墙、下一帧重试），踏空读 hum.ChangeState 改 pcall（读报错只跳过 ChangeState、照常算跳）；读报错不再抛到 RunService.Stepped，恢复后照常；核心 1.3.142 → 1.3.143，aui / dcore 不动，dcore v1.0.24）
   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）：findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24）
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
   v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字：Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24）
@@ -41199,6 +41200,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.186（合并版）：修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底——Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide、hum.MoveDirection / hrp.Position / RaycastResult.Distance、hum.ChangeState 全改 pcall；读报错不抛到 RunService.Stepped，坏部件 / 这次不穿墙 / 这次不调 ChangeState，下一帧照常重试；恢复后照常
 -- v2.0.185（合并版）：把剩下路径里的 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常
 -- v2.0.184（合并版）：修 Humanoid 属性直接读报错（上一轮清完 GetAttribute，剩下 Health / MaxHealth / WalkSpeed 还有一批直接读）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错吞掉不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常
 -- v2.0.183（合并版）：修最后一轮直接 GetAttribute 读报错抛异常——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame（Stepped 每帧）/ setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；另外 heldCard 的 Kind（自动刷卡 / 按钮）、tryPin 的 Template（自动输 PIN / 按钮）、hasMedKit 的 Template（自动复活）、titleText 的 Title / Titles（称号状态，读不到显示「读不到」）改 pcall；恢复后照常
@@ -41650,7 +41652,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.142"
+Core.VERSION = "1.3.143"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42002,9 +42004,39 @@ end
 function Core._writeField(inst, name, val)
 	inst[name] = val
 end
+-- v2.0.186：读 Vector3 / RaycastResult / 子对象也走共享 pcall 函数（不每帧造闭包）
+function Core._vecXZ(v)
+	if not v then
+		return nil, nil
+	end
+	return v.X, v.Z
+end
+function Core._vecXYZ(v)
+	if not v then
+		return nil, nil, nil
+	end
+	return v.X, v.Y, v.Z
+end
+function Core._hitDistance(hit)
+	return hit.Distance
+end
+function Core._getDescendants(inst)
+	return inst:GetDescendants()
+end
+function Core._isBasePart(part)
+	return part:IsA("BasePart")
+end
 -- v2.0.184：取自己 Humanoid；Core.hum 自己读报错也不能抛出去（返回 nil 当没有 / 读不到）
 function Core._safeHum()
 	local ok, h = pcall(Core.hum)
+	if ok then
+		return h
+	end
+	return nil
+end
+-- v2.0.186：取自己根部件；Core.hrp / Core.char 读报错也不能抛到 Stepped 每帧回调（返回 nil 当这帧没角色）
+function Core._safeHrp()
+	local ok, h = pcall(Core.hrp)
 	if ok then
 		return h
 	end
@@ -50652,39 +50684,52 @@ function Core._stealthClipFrame(dt, hrp, hum)
 	if cd > 0 or not hrp or not hum then
 		return false
 	end
-	local md = hum.MoveDirection
-	if not md then
+	-- v2.0.186：MoveDirection / Position / RaycastResult.Distance 读报错不能抛到 Stepped 每帧回调——这次不穿墙、下一帧重试
+	local okMD, md = pcall(Core._readField, hum, "MoveDirection")
+	if not okMD or not md then
 		return false
 	end
-	local mx = tonumber(md.X) or 0
-	local mz = tonumber(md.Z) or 0
+	local okXZ, mdx, mdz = pcall(Core._vecXZ, md)
+	if not okXZ then
+		return false
+	end
+	local mx = tonumber(mdx) or 0
+	local mz = tonumber(mdz) or 0
 	local len = math.sqrt(mx * mx + mz * mz)
 	if len < 0.05 then
 		return false
 	end
 	mx = mx / len
 	mz = mz / len
-	local ch = Core.char()
-	if not ch then
+	local okCh, ch = pcall(Core.char)
+	if not okCh or not ch then
 		return false
 	end
 	local params = Core._stealthRayParams(ch)
 	if not params then
 		return false
 	end
-	local pos = hrp.Position
-	if not pos then
+	local okPos, pos = pcall(Core._readField, hrp, "Position")
+	if not okPos or not pos then
 		return false
 	end
-	local ox = tonumber(pos.X) or 0
-	local oy = tonumber(pos.Y) or 0
-	local oz = tonumber(pos.Z) or 0
+	local okXYZ, px, py, pz = pcall(Core._vecXYZ, pos)
+	if not okXYZ then
+		return false
+	end
+	local ox = tonumber(px) or 0
+	local oy = tonumber(py) or 0
+	local oz = tonumber(pz) or 0
 	local probe = tonumber(MV.stealthProbe) or 1.8
 	local nearHit = Core._stealthCast(pos, mx, 0, mz, probe, params)
 	if not nearHit then
 		return false
 	end
-	local nearD = tonumber(nearHit.Distance)
+	local okND, nearDv = pcall(Core._hitDistance, nearHit)
+	if not okND then
+		return false
+	end
+	local nearD = tonumber(nearDv)
 	if not nearD or nearD < 0 or nearD > probe + 0.05 then
 		return false
 	end
@@ -50695,7 +50740,11 @@ function Core._stealthClipFrame(dt, hrp, hum)
 	if not farHit then
 		return false
 	end
-	local backD = tonumber(farHit.Distance)
+	local okBD, backDv = pcall(Core._hitDistance, farHit)
+	if not okBD then
+		return false
+	end
+	local backD = tonumber(backDv)
 	if not backD or backD < 0 or backD > scanMax then
 		return false
 	end
@@ -50895,8 +50944,10 @@ function Core._airWalkFrame(dt, hrp, hum)
 		return false
 	end
 	MV.airVelFailLogged = false
-	if type(hum.ChangeState) == "function" then
-		pcall(hum.ChangeState, hum, Enum.HumanoidStateType.Jumping)
+	-- v2.0.186：读 ChangeState 报错不能抛到 Stepped——这次只跳过 ChangeState，照常算跳
+	local okCS, cs = pcall(Core._readField, hum, "ChangeState")
+	if okCS and type(cs) == "function" then
+		pcall(cs, hum, Enum.HumanoidStateType.Jumping)
 	end
 	MV.airCooldown = tonumber(MV.airJumpGap) or 0.25
 	MV.airJumps = (tonumber(MV.airJumps) or 0) + 1
@@ -51041,7 +51092,7 @@ function Core._moveFrame(dt)
 	local airOn = cfg.airWalk and not cfg.paused
 	local hrp, hum
 	if flyOn or clipOn or airOn or MV.flying or MV.bodyVel or MV.bodyGyro or MV.psPending then
-		hrp = Core.hrp()
+		hrp = Core._safeHrp()
 		hum = Core._safeHum()
 	end
 	if flyOn and hrp and hum and Core.alive() then
@@ -51145,19 +51196,24 @@ function Core._moveFrame(dt)
 		end
 	end
 	if cfg.noClip and not cfg.paused then
-		local ch = Core.char()
-		if ch then
+		-- v2.0.186：Core.char / GetDescendants / IsA / part.CanCollide 读报错不能抛到 Stepped 每帧回调——坏部件这次跳过，下一轮重试
+		local okCh, ch = pcall(Core.char)
+		if okCh and ch then
 			local parts = MV.clipParts
 			MV.clipTimer = (MV.clipTimer or 0) - dt
 			if MV.clipChar ~= ch or not parts or MV.clipTimer <= 0 then
 				MV.clipChar = ch
 				MV.clipTimer = MV.clipRefresh or 0.5
 				parts = {}
-				local n = 0
-				for _, part in ipairs(ch:GetDescendants()) do
-					if part:IsA("BasePart") then
-						n = n + 1
-						parts[n] = part
+				local okDesc, desc = pcall(Core._getDescendants, ch)
+				if okDesc and type(desc) == "table" then
+					local n = 0
+					for _, part in ipairs(desc) do
+						local okIs, isPart = pcall(Core._isBasePart, part)
+						if okIs and isPart then
+							n = n + 1
+							parts[n] = part
+						end
 					end
 				end
 				MV.clipParts = parts
@@ -51166,11 +51222,14 @@ function Core._moveFrame(dt)
 			local saved = MV.saved
 			for i = 1, #parts do
 				local part = parts[i]
-				if saved[part] == nil then
-					saved[part] = (part.CanCollide ~= false)
-				end
-				if part.CanCollide ~= false then
-					pcall(Core._setCollide, part, false)
+				local okCC, cc = pcall(Core._readField, part, "CanCollide")
+				if okCC then
+					if saved[part] == nil then
+						saved[part] = (cc ~= false)
+					end
+					if cc ~= false then
+						pcall(Core._setCollide, part, false)
+					end
 				end
 			end
 		end
@@ -65673,8 +65732,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.185（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.142）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.186（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.143）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.186：acore v1.3.143 修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底——Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide 改 pcall（穿墙坏部件这次跳过、下一轮重试），穿墙·反检测 hum.MoveDirection / hrp.Position / RaycastResult.Distance 改 pcall（读报错这次不穿墙、下一帧重试），踏空读 hum.ChangeState 改 pcall（读报错只跳过 ChangeState、照常算跳）；读报错不再抛到 RunService.Stepped，恢复后照常；核心 1.3.142 → 1.3.143，aui / dcore 不动，dcore v1.0.24
 --   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24
 --   v2.0.184：acore v1.3.141 修 Humanoid 属性直接读报错（Health / MaxHealth / WalkSpeed）抛异常打断 Core.tick / Stepped / 状态文字——Core.alive 读 Health、Core.lowHpNow 读 Health / MaxHealth、tickNotices 低血提醒读 Health / MaxHealth 改 pcall（alive 读不到当不在 / 死；lowHpNow 读不到当低血停手先停攻击；低血提醒读不到这轮不判断、不清边沿状态）；静步不减速 _quietWalkFrame（Stepped 每帧）读 Health / WalkSpeed / 写 WalkSpeed / 读 SprintClient.Parent 改 pcall（读不到这帧不发不抛，写报错不让每帧回调报错）；quietWalkText / charParamsText 读 WalkSpeed 改 pcall，读不到显示「-」不打断 AUI.refresh 整轮文字刷新；恢复后照常；核心 1.3.140 → 1.3.141，aui / dcore 不动，dcore v1.0.24
 --   v2.0.183：acore v1.3.140 修最后一轮直接 GetAttribute 读报错打断 Core.tick / Stepped / 按钮——静步不减速 / 防报警 / 防房客：sprintClientSneaking / quietPushClient / _quietWalkFrame / setQuietWalk 读 SprintClient 的 Sneak 改 pcall，读报错当没在潜行（Stepped 这帧不抢速度，开关照常切 / 照常释放）；NP.camActive / NP.camEyeCF 读摄像头 Broken / Hacked / HackedAt / Phase / Sweep / YawCentre / LensOffset 改 pcall，读报错这一台跳过；sightThreat / witnessThreat 读 KnockedOutUntil / Sight 改 pcall，读报错这个 NPC 这轮跳过；noPoliceHackTarget 读 Broken / Cut / Hacked / HackedAt 改 pcall，读报错这个摄像头跳过；heldCard 的 Kind、tryPin 的 Template、hasMedKit 的 Template、titleText 的 Title / Titles 改 pcall（称号坏项显示读不到）；恢复后照常；核心 1.3.139 → 1.3.140，aui / dcore 不动，dcore v1.0.24
@@ -65838,7 +65898,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.185"
+local MERGED_VERSION = "2.0.186"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
