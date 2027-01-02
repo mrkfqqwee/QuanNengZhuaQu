@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.66
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.67
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.66" -- 2027-01-02 Bug 修复：重播开场（PlayIntro）隐藏面板前取消长按、结束所有活跃滑块拖拽、清空滚动会话与惯性，修复开场等待/再展开期间旧手指继续改隐藏页滑块或滚动页面
+Config.VERSION = "1.0.67" -- 2027-01-02 优化：收回/展开过渡与弹层等 blocked 状态禁止启动控件抬起/悬停，运行中的抬起立即落回，收起完成再兜底复位当前页与关闭按钮，修复过渡中按住控件、面板隐藏后松手丢失导致的卡抬起
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1356,6 +1356,14 @@ local Util = __mods["Core.Util"]
 
 local Motion = {}
 
+-- v1.0.67：面板收回/展开过渡（collapsing/expanding）、原画弹层打开等 blocked 状态下，
+-- 控件仍留在屏幕上但回调已被 isBlocked 拦住；若此时按下/悬停仍启动抬起，面板隐藏后收不到松手事件，
+-- 抬起 ticker 会停在 pressed=true/vis=1，再展开后控件卡在抬起态且新按压被旧归属吞掉。
+-- 统一在抬起层入口与运行中拦截，blocked 时不启动新按压/悬停，已有动画立即落回 0。
+local function liftBlocked(app)
+	return app ~= nil and type(app.isBlocked) == "function" and app:isBlocked() == true
+end
+
 -- v1.0.7：控件抬起/回落动画改用 ticker（不再每次按下/松手/悬停都创建 TweenService 补间）
 local liftUid = 0
 
@@ -1562,6 +1570,15 @@ function Motion.attachLift(app, hit, visual, opts)
 			app.ticker:del(liftKey)
 			return
 		end
+		-- v1.0.67：过渡/弹层等 blocked 状态不保持抬起，立即落回基准并摘除 ticker
+		if liftBlocked(app) then
+			ctrl.pressed = false
+			ctrl.hovered = false
+			ctrl.pressInput = nil
+			ctrl.level = 0
+			finishLift()
+			return
+		end
 		-- v1.0.48：运行中途关补间动效，当帧即落目标抬起量
 		if app.settings and app.settings.anim == false then
 			finishLift()
@@ -1626,6 +1643,11 @@ function Motion.attachLift(app, hit, visual, opts)
 		if not ctrl.enabled then
 			return
 		end
+		if liftBlocked(app) then
+			ctrl.pressed = false
+			ctrl.hovered = false
+			ctrl.pressInput = nil
+		end
 		local target = 0
 		if ctrl.pressed then
 			target = 1
@@ -1640,6 +1662,9 @@ function Motion.attachLift(app, hit, visual, opts)
 	end
 
 	function ctrl:press(input)
+		if liftBlocked(app) then
+			return
+		end
 		self.pressInput = input
 		self.pressed = true
 		refresh(0.11)
@@ -1672,6 +1697,10 @@ function Motion.attachLift(app, hit, visual, opts)
 		if not Util.isPressInput(input) then
 			return
 		end
+		-- v1.0.67：收回/展开过渡等 blocked 状态不启动新的控件按压抬起
+		if liftBlocked(app) then
+			return
+		end
 		-- v1.0.38：同一控件已被某根手指按住时忽略其它手指再次按下，别让第二指抢走按压态
 		-- v1.0.62：鼠标左键与按住移动的 MouseMovement 属于同一指针（同 Util.samePointerInput）
 		if ctrl.pressed and ctrl.pressInput ~= nil and input ~= nil and not Util.samePointerInput(ctrl.pressInput, input) then
@@ -1692,6 +1721,10 @@ function Motion.attachLift(app, hit, visual, opts)
 	end)
 	pcall(function()
 		hit.MouseEnter:Connect(function()
+			-- v1.0.67：面板收放过渡等 blocked 状态不接受新的悬停抬起
+			if liftBlocked(app) then
+				return
+			end
 			ctrl.hovered = true
 			if not ctrl.pressed then
 				refresh(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -8196,6 +8229,11 @@ function Runtime:_runPanelAnim(toCollapsed)
 		Motion.cancel(app, "panelCollapse")
 		local okF, errF = pcall(function()
 			if toCollapsed then
+				-- v1.0.67：收回收尾再兜底清一次控件抬起（过渡期间第三方路径若仍启动了抬起，也绝不让它带进隐藏态）
+				pcall(function()
+					resetTabLifts(app.tabById and app.tabById[app.tabId])
+					resetHeldLift(app.closeLift)
+				end)
 				-- 先隐藏，再收尾：即使后续某步异常也不会在屏幕上留半透明残影
 				pcall(function()
 					app.panel.wrap.Visible = false
@@ -9055,7 +9093,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.66",
+	version = "1.0.67",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
