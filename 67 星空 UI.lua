@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.59
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.60
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.59" -- 2027-01-02 Bug 修复：切页/收回/打开原画弹层时复位页面控件抬起状态，不再因 InputEnded 被遮挡或禁用而卡在抬起态
+Config.VERSION = "1.0.60" -- 2027-01-02 Bug 修复：按住关闭按钮/灵动岛时被原画弹层遮罩或收回隐藏，复位关闭按钮抬起态与灵动岛按压归属，关闭弹层/再展开不残留抬起/压扁
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -4816,6 +4816,17 @@ local function resetTabLifts(tab)
 	return count
 end
 
+-- v1.0.60：关闭按钮（closeLift）是面板 chrome，不属于任何页签的 widgets；按住它时若被原画弹层遮罩
+-- 或收回/重播开场隐藏面板，closeHit 同样收不到 InputEnded，会卡在 pressed=true/vis=1。
+-- 只复位仍被按住的关闭按钮（pressed 或 pressInput 还在），正常松手后的回落动画不被截断。
+local function resetHeldLift(lift)
+	if lift and type(lift.reset) == "function" and (lift.pressed or lift.pressInput ~= nil) then
+		lift:reset(true)
+		return true
+	end
+	return false
+end
+
 -- v1.0.41：非有限数值统一回退，避免 NaN/±Inf 从公开 API 渗入功能值、控件与配置
 local function finiteNumber(v, fallback)
 	local n = tonumber(v)
@@ -6060,6 +6071,12 @@ function Runtime:_bindIsland()
 			app:ToggleIsland()
 		end
 	end)
+	-- v1.0.60：原画弹层盖住灵动岛时按岛的输入收不到 InputEnded，需从外部清掉闭包里的按压归属并松开按压态
+	function app.island:cancelPress()
+		hasPress = false
+		pressKey = nil
+		app.island:setPress(false)
+	end
 end
 
 -- ============================================================
@@ -7892,6 +7909,11 @@ function Runtime:OpenPreview()
 	if ok then
 		-- v1.0.59：原画弹层盖住主界面后旧页按钮收不到 InputEnded，打开时复位当前页控件抬起态
 		resetTabLifts(self.tabById and self.tabById[self.tabId])
+		-- v1.0.60：弹层遮罩同样会挡住关闭按钮和灵动岛的松手事件，一并复位按住态，关闭弹层后不残留抬起/压扁
+		resetHeldLift(self.closeLift)
+		if self.island and type(self.island.cancelPress) == "function" then
+			self.island:cancelPress()
+		end
 		self.counters.previewOpen = self.counters.previewOpen + 1
 		self:_log("弹出 67 原画（盖住主界面）")
 	end
@@ -8176,6 +8198,8 @@ function Runtime:Collapse()
 	endAllDrags(self)
 	-- v1.0.59：收回前复位当前页控件抬起态，避免面板隐藏后收不到 InputEnded 卡在抬起态
 	resetTabLifts(self.tabById and self.tabById[self.tabId])
+	-- v1.0.60：若另一根手指正按住关闭按钮，面板隐藏后收不到松手事件，同样立即复位；正常点关闭已松手，保留回落动画
+	resetHeldLift(self.closeLift)
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
 	self.scrollDrag.input = nil
@@ -8207,6 +8231,9 @@ end
 function Runtime:PlayIntro()
 	self.counters.intro = self.counters.intro + 1
 	self.ticker:del("intro")
+	-- v1.0.60：重播开场会隐藏面板，先复位仍被按住的关闭按钮与当前页控件抬起态，避免松手事件落空后残留
+	resetTabLifts(self.tabById and self.tabById[self.tabId])
+	resetHeldLift(self.closeLift)
 	-- v1.0.38：重播开场前先取消仍在跑的收回/展开动画，否则旧 panelCollapse 的收尾会和开场定时器抢状态
 	Motion.cancel(self, "panelCollapse")
 	self._panelFinish = nil
@@ -8844,7 +8871,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.59",
+	version = "1.0.60",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
