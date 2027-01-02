@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.176  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.177  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.133（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.134（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.133 和 1.0.24），
-      外层合并版号 v2.0.176，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.134 和 1.0.24），
+      外层合并版号 v2.0.177，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.176 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.177 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.177（acore v1.3.134 修自动搬石头整条链路直接 GetAttribute 读报错抛异常打断 Core.tick：heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24）
   v2.0.176（acore v1.3.133 修自动搬石头读玻璃属性报错被当成「没破 / 不是斧头专用」：新增 Core.glassState 三态 broken / intact / unknown，findGlassTarget 跳过 unknown、HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔，flying 读不到继续飞，hitwait 读不到不涨砸破也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24）
   v2.0.175（acore v1.3.132 修自动丢车里状态段落「已标记 N 件」少算：carDropText 原来用 stats.carDropDone - stats.carDropCleared，重进后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件；现在直接数本地弱键表 _carDropDone 里非 pending 的件数，pending 属性没写进不算、补写成功才算，不读属性；核心 1.3.131 → 1.3.132，aui / dcore 不动，dcore v1.0.24）
   v2.0.174（acore v1.3.131 修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」：重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在读属性报错就保守当已标记，读回 true 才算已标记，读回 nil/false 才算没标记；核心 1.3.130 → 1.3.131，aui / dcore 不动，dcore v1.0.24）
@@ -41190,6 +41191,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.177（合并版）：修自动搬石头整条链路剩的直接 GetAttribute 读报错会把异常抛给 Core.tick 整轮打断——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程、返回 false、0.5 秒后再试；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下，也不扣倒计时不扔；全部保持不抛异常
 -- v2.0.176（合并版）：修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState(part) 三态（broken / intact / unknown：Broken / Cut 任一个读到 true 就 broken；没有 true 但有一次 pcall 失败就 unknown；全读到 false 才 intact），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 只要不是确认 false 就跳过；aim 读不到回 to_glass 换下一块，autoStoneThrow 读不到不扔（不动手焊），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 会凭空涨砸破计数并写玻璃破了；glassBroken 旧接口保留（unknown 返回 false）
 -- v2.0.175（合并版）：修自动丢车里状态段落「已标记 N 件」少算——carDropText 原来用 stats.carDropDone - stats.carDropCleared 算：重进 / 重新注入后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件（清过旧 N 件就少算 N 件）；现在直接数本地弱键表 _carDropDone 里非 _carDropAttrPending 的件数（pending 属性没写进不算，补写成功才算），不读属性
 -- v2.0.174（合并版）：修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在 pcall(GetAttribute) 失败就保守当已标记（lootWanted / findLootNear / findForceLiftNear / findAutoStone 都跳过这件），读回 true 才算已标记，读回 nil/false 才算没标记
@@ -41632,7 +41634,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.133"
+Core.VERSION = "1.3.134"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42490,7 +42492,11 @@ function Core.heldLoot()
 		return nil
 	end
 	for _, m in ipairs(kids) do
-		if m:GetAttribute("HeldBy") == uid then
+		-- v2.0.177：读 HeldBy 报错跳过这一件，不能把 pcall 异常抛给 Core.tick / 界面刷新（以前直接 GetAttribute，一件读报错整轮手持查询中断）
+		local okH, held = pcall(function()
+			return m:GetAttribute("HeldBy")
+		end)
+		if okH and held == uid then
 			return m
 		end
 	end
@@ -46153,7 +46159,19 @@ function Core.findAutoStone(pos)
 	local bad = Core._autoStoneBad
 	local now = Core.now()
 	for _, m in ipairs(Core.lootList()) do
-		if m.Parent and m:GetAttribute("Kind") == "Stone" and m:GetAttribute("HeldBy") == nil
+		-- v2.0.177：Kind / HeldBy 读报错都跳过这一件（读不到 Kind 不知道是不是石头，读不到 HeldBy 不知道有没有人拿），不能抛异常中断 tick
+		local okK, kind, okH, heldBy = false, nil, false, nil
+		if m.Parent then
+			okK, kind = pcall(function()
+				return m:GetAttribute("Kind")
+			end)
+			if okK and kind == "Stone" then
+				okH, heldBy = pcall(function()
+					return m:GetAttribute("HeldBy")
+				end)
+			end
+		end
+		if okK and kind == "Stone" and okH and heldBy == nil
 			and not (Core.isCarDropMarked and Core.isCarDropMarked(m)) then
 			local untilT = bad[m]
 			if not (untilT and untilT > now) then
@@ -46369,7 +46387,11 @@ function Core.autoStoneThrow()
 		return false, "石头离玻璃太近，算不出投掷方向"
 	end
 	local K = Core.AUTO_STONE
-	local weight = tonumber(stone:GetAttribute("Weight")) or 1
+	-- v2.0.177：Weight 读报错按缺省 1 走（轻石头速度 85），不能抛异常让整轮 Core.tick 中断、石头卡在手里
+	local okW, wRaw = pcall(function()
+		return stone:GetAttribute("Weight")
+	end)
+	local weight = okW and tonumber(wRaw) or 1
 	local speed = weight >= 2 and K.HEAVY_SPEED or K.FLY_SPEED
 	local T = D / speed
 	if T < 0.05 then
@@ -46475,11 +46497,19 @@ function Core.clearHandStep(held, st, tag)
 	if not held or not st then
 		return false
 	end
-	local kind = held:GetAttribute("Kind")
+	local name = tostring(held.Name)
+	-- v2.0.177：Kind 读报错不再抛异常；不认识手里是不是石头就什么也不做（避免误把石头放下 / 入库）
+	local okK, kind = pcall(function()
+		return held:GetAttribute("Kind")
+	end)
+	if not okK then
+		st.lastWhy = "手里拿着 " .. name .. "，Kind 读不到（属性报错），先不腾手"
+		st.cool = 0.5
+		return false
+	end
 	if kind == "Stone" then
 		return false
 	end
-	local name = tostring(held.Name)
 	if kind == "Package" and (cfg.autoPackage or cfg.comboPack) then
 		Core.stats.packageSent = Core.stats.packageSent + 1
 		Core.fire("OpenPackage")
@@ -46489,14 +46519,23 @@ function Core.clearHandStep(held, st, tag)
 		Core.stats.drinkSent = Core.stats.drinkSent + 1
 		Core.fire("DrinkEnergy")
 		st.lastWhy = "手里拿着饮料 " .. name .. "，先喝掉腾手"
-	elseif Core.isStashable(held) then
-		Core.stats.stashSent = Core.stats.stashSent + 1
-		Core.fire("Hotbar", "Stash")
-		st.lastWhy = "手里拿着 " .. name .. "，先入库腾手"
 	else
-		Core.stats.dropSent = Core.stats.dropSent + 1
-		Core.fire("LootRelease")
-		st.lastWhy = "手里拿着 " .. name .. "，先放下腾手"
+		-- v2.0.177：isStashable 里面还要读 Stashable / Weight / Value，读报错也先不腾手（不乱放下 / 入库）
+		local okS, stashable = pcall(Core.isStashable, held)
+		if not okS then
+			st.lastWhy = "手里拿着 " .. name .. "，能不能入库读不到（属性报错），先不腾手"
+			st.cool = 0.5
+			return false
+		end
+		if stashable then
+			Core.stats.stashSent = Core.stats.stashSent + 1
+			Core.fire("Hotbar", "Stash")
+			st.lastWhy = "手里拿着 " .. name .. "，先入库腾手"
+		else
+			Core.stats.dropSent = Core.stats.dropSent + 1
+			Core.fire("LootRelease")
+			st.lastWhy = "手里拿着 " .. name .. "，先放下腾手"
+		end
 	end
 	st.cool = 0.5
 	Core.log(tostring(tag or "接管位") .. "：" .. st.lastWhy)
@@ -46544,7 +46583,16 @@ function Core.tickAutoStone(dt)
 		end
 		local held = Core.heldLoot()
 		if held then
-			if held:GetAttribute("Kind") == "Stone" then
+			-- v2.0.177：Kind 读报错不能抛到 Core.tick；不知道是不是石头就先不动，0.5 秒后再试
+			local okK, heldKind = pcall(function()
+				return held:GetAttribute("Kind")
+			end)
+			if not okK then
+				st.lastWhy = "手里赃物 Kind 读不到（属性报错），先不动"
+				st.cool = 0.5
+				return
+			end
+			if heldKind == "Stone" then
 				st.stone = held
 				st.stoneName = tostring(held.Name)
 				st.phase = "to_glass"
@@ -46603,13 +46651,20 @@ function Core.tickAutoStone(dt)
 			return
 		end
 		st.wait = st.wait + dt
-		if stone:GetAttribute("HeldBy") == LP.UserId then
+		-- v2.0.177：HeldBy 读报错不抛异常；没确认到手就继续等 / 走原来的超时换石头
+		local okH, heldBy = pcall(function()
+			return stone:GetAttribute("HeldBy")
+		end)
+		if okH and heldBy == LP.UserId then
 			st.phase = "to_glass"
 			st.wait = 0
 			st.tries = 0
 			st.lastWhy = "已拿到石头 " .. st.stoneName .. "，准备去玻璃旁"
 			Core.log("自动搬石头：拿到 " .. st.stoneName)
 			return
+		end
+		if not okH then
+			st.lastWhy = "石头 HeldBy 读不到（属性报错），再等等"
 		end
 		if st.wait >= K.GRAB_WAIT then
 			if (st.tries or 0) < 1 then
@@ -46636,13 +46691,25 @@ function Core.tickAutoStone(dt)
 	end
 	if phase == "to_glass" then
 		local stone = st.stone
-		if not stone or not stone.Parent or stone:GetAttribute("HeldBy") ~= LP.UserId then
+		-- v2.0.177：HeldBy 读报错不抛异常，也不当成被放下；保持 to_glass 下 tick 再读
+		local gone = not stone or not stone.Parent
+		local okH, heldBy = false, nil
+		if not gone then
+			okH, heldBy = pcall(function()
+				return stone:GetAttribute("HeldBy")
+			end)
+		end
+		if gone or (okH and heldBy ~= LP.UserId) then
 			st.phase = "idle"
 			st.stone = nil
 			st.stoneName = ""
 			st.target = nil
 			st.targetName = ""
 			st.lastWhy = "手里的石头没了 / 被放下了，重新找石头"
+			return
+		end
+		if not okH then
+			st.lastWhy = "石头 HeldBy 读不到（属性报错），先等着"
 			return
 		end
 		if not Core.alive() then
@@ -46701,7 +46768,15 @@ function Core.tickAutoStone(dt)
 	if phase == "aim" then
 		local stone = st.stone
 		local target = st.target
-		if not stone or not stone.Parent or stone:GetAttribute("HeldBy") ~= LP.UserId then
+		-- v2.0.177：HeldBy 读报错不抛异常、不扣瞄准倒计时也不扔；恢复读回再接着等 / 扔
+		local gone = not stone or not stone.Parent
+		local okH, heldBy = false, nil
+		if not gone then
+			okH, heldBy = pcall(function()
+				return stone:GetAttribute("HeldBy")
+			end)
+		end
+		if gone or (okH and heldBy ~= LP.UserId) then
 			st.phase = "idle"
 			st.stone = nil
 			st.stoneName = ""
@@ -46709,6 +46784,10 @@ function Core.tickAutoStone(dt)
 			st.targetName = ""
 			st.wait = 0
 			st.lastWhy = "等着扔的时候石头没了，重新找石头"
+			return
+		end
+		if not okH then
+			st.lastWhy = "石头 HeldBy 读不到（属性报错），先不扔"
 			return
 		end
 		local gs = target and Core.glassState(target) or "broken"
@@ -65094,8 +65173,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.176（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.133）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.177（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.134）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.177：acore v1.3.134 修自动搬石头整条链路剩的直接 GetAttribute 读报错抛异常打断 Core.tick——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24
 --   v2.0.176：acore v1.3.133 修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState 三态（broken / intact / unknown），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔（回 to_glass / 手焊不动），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24
 --   v2.0.175：acore v1.3.132 修自动丢车里状态段落「已标记 N 件」少算——carDropText 原来用 stats.carDropDone - stats.carDropCleared，重进后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件；现在直接数本地弱键表 _carDropDone 里非 pending 的件数（pending 属性没写进不算，补写成功才算），不读属性；核心 1.3.131 → 1.3.132，aui / dcore 不动，dcore v1.0.24
 --   v2.0.174：acore v1.3.131 修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在读属性报错就保守当已标记，读回 true 才算已标记，读回 nil/false 才算没标记；核心 1.3.130 → 1.3.131，aui / dcore 不动，dcore v1.0.24
@@ -65250,7 +65330,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.176"
+local MERGED_VERSION = "2.0.177"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
