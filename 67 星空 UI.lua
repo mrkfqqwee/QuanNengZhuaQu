@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.80
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.81
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.80" -- 2027-01-02 修复：自定义条目非法坐标/字号/尺寸/颜色导致 API 报错并留下半构建条目；按钮 id 统一字符串
+Config.VERSION = "1.0.81" -- 2027-01-02 修复：滑块 suffix 非法值导致构建/切页抛错与半构建条目；可选 opts 非 table、按钮确认文案/标签非字符串的健壮性防护
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2160,7 +2160,17 @@ function Widgets.newSlider(app, parent, spec)
 	if step <= 0 then
 		step = 1
 	end
-	local suffix = spec.suffix or ""
+	-- v1.0.81：suffix 进入 formatValue 的字符串拼接前先规范化，非法类型/NaN/±Inf 回退空串
+	local suffix = spec.suffix
+	if type(suffix) == "number" then
+		if suffix ~= suffix or suffix == math.huge or suffix == -math.huge then
+			suffix = ""
+		else
+			suffix = tostring(suffix)
+		end
+	elseif type(suffix) ~= "string" then
+		suffix = ""
+	end
 
 	local hit = Instance.new("TextButton")
 	hit.Name = "Slider_" .. tostring(spec.id or "s")
@@ -2868,8 +2878,11 @@ function Widgets.newButton(app, parent, spec)
 	local needConfirm = (style == "danger") and spec.confirm ~= false
 	local armed = false
 	local armUntil = 0
-	local baseText = spec.label or ""
-	local confirmText = spec.confirmText or "再次点击确认"
+	local baseText = tostring(spec.label or "按钮")
+	local confirmText = spec.confirmText
+	if type(confirmText) ~= "string" then
+		confirmText = "再次点击确认"
+	end
 	confirmSeq = confirmSeq + 1
 	local confirmKey = "btnconfirm:" .. tostring(root.Name) .. ":" .. tostring(confirmSeq)
 	widget.confirmKey = confirmKey
@@ -4999,6 +5012,21 @@ local function colorOverride(v)
 		return v
 	end
 	return nil
+end
+
+-- v1.0.81：滑块后缀只接受字符串与有限数字（数字转字符串）；table/boolean/NaN/±Inf 回退空串，
+-- 避免 Widgets.newSlider 的 formatValue 在 `txt .. suffix` 处抛错并留下半构建滑块
+local function sliderSuffixOverride(v)
+	if type(v) == "string" then
+		return v
+	end
+	if type(v) == "number" then
+		if v ~= v or v == math.huge or v == -math.huge then
+			return ""
+		end
+		return tostring(v)
+	end
+	return ""
 end
 
 -- v1.0.55：多指同时各拖各的滑块 —— app._activeDrags 记录全部活跃滑块拖拽，app.drag 保留为最近启动的活跃滑块。
@@ -7252,7 +7280,10 @@ function Runtime:_updateTitle(tab, oldTab, instant)
 end
 
 function Runtime:SetTab(id, opts)
-	opts = opts or {}
+	-- v1.0.81：可选 opts 传非 table（如布尔/数字）按空表处理，不再索引报错
+	if type(opts) ~= "table" then
+		opts = {}
+	end
 	-- v1.0.41：SetTab(77) 与 AddTab({ id = 77 }) 保持一致，先规范成字符串再查表
 	if id == nil then
 		return false
@@ -7558,7 +7589,10 @@ function Runtime:AddToggle(tabId, opts)
 		opts = tabId
 		tabId = self.tabId
 	end
-	opts = opts or {}
+	-- v1.0.81：可选 opts 传非 table（如字符串/数字/布尔）按空表处理，不再在 shallowCopy 的 pairs() 处报错
+	if type(opts) ~= "table" then
+		opts = {}
+	end
 	-- v1.0.46：不改调用方传入的 opts 表（旧版把自动 id / 去重 id 写回 opts，复用同一张表会串 id）
 	opts = shallowCopy(opts)
 	local tab = self:_ensureTabRecord(tabId)
@@ -7633,7 +7667,10 @@ function Runtime:AddSlider(tabId, opts)
 		opts = tabId
 		tabId = self.tabId
 	end
-	opts = opts or {}
+	-- v1.0.81：可选 opts 传非 table 按空表处理，不再在 shallowCopy 的 pairs() 处报错
+	if type(opts) ~= "table" then
+		opts = {}
+	end
 	-- v1.0.46：不改调用方传入的 opts 表（与 AddToggle 一致，复制一份再规范化 id / 参数）
 	opts = shallowCopy(opts)
 	local tab = self:_ensureTabRecord(tabId)
@@ -7698,7 +7735,7 @@ function Runtime:AddSlider(tabId, opts)
 			min = minV,
 			max = maxV,
 			step = step,
-			suffix = opts.suffix or "",
+			suffix = sliderSuffixOverride(opts.suffix),
 			onChange = opts.onChange,
 			onApply = opts.onApply,
 			live = opts.live and true or false,
@@ -7720,7 +7757,10 @@ function Runtime:AddButton(tabId, opts)
 		opts = tabId
 		tabId = self.tabId
 	end
-	opts = opts or {}
+	-- v1.0.81：可选 opts 传非 table 按空表处理，不再在 shallowCopy 的 pairs() 处报错
+	if type(opts) ~= "table" then
+		opts = {}
+	end
 	-- v1.0.80：不修改调用方传入的 opts 表；id 与 AddToggle/AddSlider 一样规范成字符串，
 	-- cx / y 只收有限数字（数字字符串可转），非法值回退默认居中/自动流式排布
 	opts = shallowCopy(opts)
@@ -8082,7 +8122,10 @@ function Runtime:_buildItem(tab, item, cy)
 end
 
 function Runtime:setFeatureValue(id, v, opts)
-	opts = opts or {}
+	-- v1.0.81：内部/公开可选 opts 传非 table 时按空表处理
+	if type(opts) ~= "table" then
+		opts = {}
+	end
 	id = keyString(id)
 	local feat = self.features[id]
 	if not feat then
@@ -8162,7 +8205,10 @@ function Runtime:GetValue(id)
 end
 
 function Runtime:SetValue(id, v, opts)
-	opts = opts or {}
+	-- v1.0.81：可选 opts 传非 table（如布尔/字符串）按空表处理，不再索引 animate 报错
+	if type(opts) ~= "table" then
+		opts = {}
+	end
 	local ok = self:setFeatureValue(id, v, { animate = opts.animate ~= false, silent = opts.silent })
 	if opts.apply then
 		self:Apply()
@@ -9620,7 +9666,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.80",
+	version = "1.0.81",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
