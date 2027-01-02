@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.60
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.61
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.60" -- 2027-01-02 Bug 修复：按住关闭按钮/灵动岛时被原画弹层遮罩或收回隐藏，复位关闭按钮抬起态与灵动岛按压归属，关闭弹层/再展开不残留抬起/压扁
+Config.VERSION = "1.0.61" -- 2027-01-02 性能优化：FPS 状态栏采样改为 0.25 秒窗口均值（每帧只累加帧数，0.25 秒才算一次 FPS 并刷新），去掉每帧 1/dt 与指数平滑，读数更稳
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5123,6 +5123,10 @@ function Runtime.new(opts)
 	-- v1.0.57：切页过渡被打断时暂存仍在场的旧页（降为背景层），避免新过渡起跑时旧页瞬隐留下空白
 	app._tabfxBackdrops = {}
 	app.fps = 60
+	-- v1.0.61：FPS 0.25 秒窗口均值采样状态（_fpsActive=主页可见窗口是否已起跑，_fpsT0=窗口起点，_fpsFrames=窗口内帧数）
+	app._fpsActive = false
+	app._fpsT0 = 0
+	app._fpsFrames = 0
 	app.ping = 0
 	app.isDestroyed = false
 	app.lp = { active = false, t = 0, progress = 0, done = false, suppressUntil = 0 }
@@ -5137,8 +5141,9 @@ function Runtime.new(opts)
 		-- v1.0.33：posWrites/posSkips=位置层写入/跳帧数，sizeWrites/sizeSkips=尺寸层写入/跳帧数
 		-- v1.0.54：calls=applyParallax 实际进入次数（静止早退后不再每帧进入），idleSkips=展开静息态整帧早退次数
 		parallax = { calls = 0, writes = 0, skips = 0, expSkips = 0, earlySkips = 0, idleSkips = 0, posWrites = 0, posSkips = 0, sizeWrites = 0, sizeSkips = 0 },
-		-- v1.0.16：earlySkips=主页不可见（别的页签/收回/收放过渡）时整帧早退次数（不再做 1/dt、FPS 平滑与 0.25s 刷新）
-		stats = { writes = 0, skips = 0, earlySkips = 0 },
+		-- v1.0.16：earlySkips=主页不可见（别的页签/收回/收放过渡）时整帧早退次数（不做 1/dt、FPS 平滑与 0.25s 刷新）
+		-- v1.0.61：frameTicks=主页展开时状态栏 ticker 实际跑过的帧数，fpsComputes=按 0.25s 窗口真正计算 FPS 的次数（正常约 4 次/秒）
+		stats = { writes = 0, skips = 0, earlySkips = 0, frameTicks = 0, fpsComputes = 0 },
 		-- v1.0.28：ringFrames=灵动岛涟漪环动画帧数；v1.0.54：idleSkips=关动效后静止状态整帧早退次数
 		island = { posWrites = 0, posSkips = 0, sizeWrites = 0, sizeSkips = 0, haloWrites = 0, haloSkips = 0, ringFrames = 0, idleSkips = 0 },
 		-- v1.0.13：earlySkips=开关光晕隐藏/收起或关闭态已收敛时，未做 sin/exp 直接跳过的帧数
@@ -6278,21 +6283,42 @@ function Runtime:_startTickers()
 	end)
 
 	-- FPS / Ping / 在线人数
-	self.ticker:set("stats", function(dt, t)
+	self.ticker:set("stats", function(_, t)
 		local perf = app.perf and app.perf.stats
 		-- v1.0.16：主页不可见（别的页签 / 收回 / 收放过渡态）时整帧早退：不再每帧做 1/dt 与 FPS 指数平滑，
 		-- 也不每 0.25s 进 _refreshStats 查可见性；切回主页第一帧自动恢复
 		if app.tabId ~= "home" or app.state ~= "expanded" then
+			-- v1.0.61：标记窗口未起跑，下次回到主页第一帧重新起算 0.25s 窗口，不把隐藏期间的空档算进 FPS
+			app._fpsActive = false
 			if perf then
 				perf.skips = perf.skips + 1
 				perf.earlySkips = perf.earlySkips + 1
 			end
 			return
 		end
-		local inst = 1 / math.max(dt, 0.001)
-		app.fps = app.fps * 0.9 + inst * 0.1
-		if t - (app._statT or 0) >= 0.25 then
-			app._statT = t
+		if perf then
+			perf.frameTicks = perf.frameTicks + 1
+		end
+		-- v1.0.61：旧版每帧做 1/dt + 指数平滑，实际只在 0.25s 边界刷新一次；现在每帧只累加窗口帧数，
+		-- 到 0.25s 窗口结束才算一次窗口均值 FPS 并刷新，读数更稳定且每帧热路径只加一。
+		if app._fpsActive ~= true then
+			app._fpsActive = true
+			app._fpsT0 = t
+			app._fpsFrames = 0
+		end
+		app._fpsFrames = app._fpsFrames + 1
+		local span = t - (app._fpsT0 or t)
+		-- 1e-6 容差：60fps 下 15 帧累加的浮点跨度可能略低于 0.25，仍按 0.25s 边界结算
+		if span >= 0.25 - 1e-6 then
+			local fps = app._fpsFrames / span
+			if fps > 0 and fps == fps then
+				app.fps = fps
+			end
+			app._fpsT0 = t
+			app._fpsFrames = 0
+			if perf then
+				perf.fpsComputes = perf.fpsComputes + 1
+			end
 			app:_refreshStats()
 		end
 	end)
@@ -8871,7 +8897,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.60",
+	version = "1.0.61",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
