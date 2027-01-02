@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.78
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.79
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.78" -- 2027-01-02 修复：切页过渡中 Collapse / PlayIntro / 关动效先收尾切页过渡，避免半途标题/导航透明度被采成淡入淡出基准导致展开后残留半透明
+Config.VERSION = "1.0.79" -- 2027-01-02 修复：滑块拖到 0% 松手后滑钮光晕停在拖动亮度 0.28 不恢复静态 0.5；光晕同步独立于高光是否可见/扫动
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2285,7 +2285,7 @@ function Widgets.newSlider(app, parent, spec)
 		textWrites = 0,
 		_fillVisible = nil,
 		_valueText = nil,
-		_sliderGlowOut = nil,
+		_sliderGlowOut = 0.5,
 		visPct = nil,
 		visWrites = 0,
 		visKey = nil,
@@ -2507,6 +2507,17 @@ function Widgets.newSlider(app, parent, spec)
 	local function writeSliderGlow(at)
 		glow.ImageTransparency = at
 	end
+	-- v1.0.79：滑钮光晕目标（拖动 0.28 / 静止 0.5）同步独立于「填充高光是否可见/是否在扫动」。
+	-- 旧版把 dragK→0.28/0.5 写在 ticker 末尾，pct<=0.02 或高光移出填充裁剪区时提前 return，
+	-- 导致拖到 0% 松手后光晕永久停在拖动亮度 0.28（从 0% 起拖时也不会亮起）。
+	local function syncSliderGlow(dragActive)
+		local gat = dragActive and 0.28 or 0.5
+		if widget._sliderGlowOut ~= gat then
+			widget._sliderGlowOut = gat
+			pcall(writeSliderGlow, gat)
+			widget.sheenGlowWrites = widget.sheenGlowWrites + 1
+		end
+	end
 	-- v1.0.5：隐藏页/收回态整帧跳过（不写属性、不算三角函数）；可见时位置逐帧写，
 	-- 透明度变化不足 0.012 只写位置，滑钮光晕只在拖动状态变化时写一次
 	app.ticker:set(sheenKey, function(dt, t)
@@ -2517,14 +2528,19 @@ function Widgets.newSlider(app, parent, spec)
 			end
 			return
 		end
-		-- v1.0.50：关闭补间动效时冻结填充高光，不再逐帧扫动
+		-- v1.0.50：关闭补间动效时冻结填充高光，不再逐帧扫动；v1.0.79 仍把滑钮光晕收回到静态 0.5
 		if app.settings and app.settings.anim == false then
+			if Util.isShown(hit) then
+				syncSliderGlow(false)
+			end
 			if perf then
 				perf.skips = perf.skips + 1
 			end
 			return
 		end
+		local dragK = (widget.drag and widget.drag.active) and 1 or 0
 		if (widget.pct or 0) <= 0.02 then
+			syncSliderGlow(dragK == 1)
 			if perf then
 				perf.skips = perf.skips + 1
 			end
@@ -2542,13 +2558,13 @@ function Widgets.newSlider(app, parent, spec)
 		if x + 0.21 <= 0 or x - 0.21 >= 1 then
 			widget._sheenHidden = true
 			widget.sheenSkips = widget.sheenSkips + 1
+			syncSliderGlow(dragK == 1)
 			if perf then
 				perf.skips = perf.skips + 1
 			end
 			return
 		end
 		widget._sheenHidden = false
-		local dragK = (widget.drag and widget.drag.active) and 1 or 0
 		local at = 0.82 - 0.3 * dragK - 0.1 * math.sin(ph * math.pi)
 		if widget._sheenAt == nil or math.abs(at - widget._sheenAt) > 0.012 then
 			widget._sheenAt = at
@@ -2558,12 +2574,7 @@ function Widgets.newSlider(app, parent, spec)
 			pcall(writeSheenPos, x)
 		end
 		widget.sheenWrites = widget.sheenWrites + 1
-		local gat = dragK == 1 and 0.28 or 0.5
-		if widget._sliderGlowOut ~= gat then
-			widget._sliderGlowOut = gat
-			pcall(writeSliderGlow, gat)
-			widget.sheenGlowWrites = widget.sheenGlowWrites + 1
-		end
+		syncSliderGlow(dragK == 1)
 		if perf then
 			perf.writes = perf.writes + 1
 		end
@@ -9572,7 +9583,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.78",
+	version = "1.0.79",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
