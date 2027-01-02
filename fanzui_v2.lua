@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.144  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.145  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.105（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.106（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.105 和 1.0.24），
-      外层合并版号 v2.0.144，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.106 和 1.0.24），
+      外层合并版号 v2.0.145，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.144 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.145 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.145（修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，关掉先置 active=false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，重开复用旧连接并恢复 active=true 不接第二条；stopCharParams 只剩 pending 时重试断开不重复计还原，syncCharParams 恢复激活；核心 1.3.105 → 1.3.106，dcore 保持 1.0.24）
   v2.0.144（修静步不减速关掉时 Core.stopQuietWalk() 先把 QW.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 QW 增加 active 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 QW.conn、置 _quietConnPending=true、写「静步连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureQuietConn 复用旧连接并恢复 active=true 不接第二条；closeAllSneakHolds 在 cfg.quietWalk 已关但 _quietConnPending 还在时重试 stopQuietWalk；核心 1.3.104 → 1.3.105，dcore 保持 1.0.24）
   v2.0.143（修移动 Stepped 连接关掉时 _maybeStopMoveConn / stopMove 先把 MV.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 MOVE 增加 moveActive 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 MV.conn、写「移动连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureMoveConn 复用旧连接并恢复 moveActive=true 不接第二条，stopMove 失败也保留 conn 可重试；aui 全部停下在 cfg 都关了但 MOVE.conn 还在时也调 stopMove 重试断开；核心 1.3.103 → 1.3.104，dcore 保持 1.0.24）
   v2.0.142（修关快捷键监听时 Core.disableHotkeys() 先把 MV.hotkeyConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、清 hook 并返回 true，旧 InputBegan 监听还活着继续按 N / H 改开关，新窗口再 ensureHotkeys 又接第二条监听按一次切两下；现在用 Core._connDisconnect(c) 确认断开，断不开保留 hotkeyConn、清 hotkeyHook（_onMoveHotkey 开头 hook 为空直接 return 挡住旧监听）、写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条；核心 1.3.102 → 1.3.103，dcore 保持 1.0.24）
@@ -41164,6 +41165,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.145（合并版）：修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，_charFrame 开头 active 不是 true 直接 return，_charDisconnect 先置 active=false，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，setCharParams / syncCharParams 重开复用旧连接并恢复 active=true 不接第二条；stopCharParams 只剩 connPending 时重试断开不重复计还原，syncCharParams 在 cfg 开着但 active 不是 true 时也走 setCharParams 恢复激活
 -- v2.0.144（合并版）：修静步不减速关掉时 Core.stopQuietWalk() 先把 QW.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开 _ensureQuietConn 又接第二条连接；现在 QW 增加 active 布尔，_quietWalkFrame 开头 active 不是 true 直接 return，stopQuietWalk 先置 active=false，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 QW.conn、置 _quietConnPending=true、写「静步连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureQuietConn 复用旧连接并恢复 active=true 不接第二条；closeAllSneakHolds 在 cfg.quietWalk 已关但 _quietConnPending 还在时重试 stopQuietWalk，正常关成功清 pending
 -- v2.0.143（合并版）：修移动 Stepped 连接关掉时 _maybeStopMoveConn / stopMove 先把 MV.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 RunService.Stepped 回调还活着，重新打开飞行 / 穿墙 / 穿墙·反检测 / 踏空又接第二条连接两条一起跑；现在 MOVE 增加 moveActive 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 MV.conn、写「移动连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureMoveConn 复用旧连接并恢复 moveActive=true 不接第二条，stopMove 失败也保留 conn 可重试；aui 全部停下在 cfg 都关了但 MOVE.conn 还在时也调 stopMove 重试断开
 -- v2.0.142（合并版）：修关快捷键监听时 Core.disableHotkeys() 先把 MV.hotkeyConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、清 hook 并返回 true，旧 InputBegan 监听还活着继续按 N / H 改开关，新窗口再 ensureHotkeys 又接第二条监听按一次切两下；现在用 Core._connDisconnect(c) 确认断开，断不开保留 hotkeyConn、清 hotkeyHook（_onMoveHotkey 开头 hook 为空直接 return 挡住旧监听）、写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条
@@ -41572,7 +41574,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.105"
+Core.VERSION = "1.3.106"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -56534,6 +56536,8 @@ end
 -- ---------------------------------------------------------------------------
 Core.CHAR = {
 	conn = nil,
+	active = false,
+	connPending = false,
 	saved = setmetatable({}, { __mode = "k" }),
 	fovSaved = setmetatable({}, { __mode = "k" }),
 	gravitySaved = nil,
@@ -56734,21 +56738,33 @@ end
 
 -- Stepped 每帧：在客户端 SprintClient 的 RenderStepped 之后、物理之前写回 WalkSpeed 等
 function Core._charFrame()
+	-- v1.3.106：连接关掉并停用后，断不开的旧 Stepped 回调直接 return（重开复用旧连接时再置 active=true）
+	if Core.CHAR.active ~= true then
+		return
+	end
 	if not Core.cfg.charParams then
 		return
 	end
 	Core.applyCharParamsNow()
 end
 
+-- v1.3.106：先置 active=false 挡住旧回调，再确认 Stepped 断开（Connected 读回，没字段判 Disconnect 是否抛错）；
+-- 断不开保留 C.conn、置 connPending=true、写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，
+-- 重新打开复用旧连接不接第二条，全部停下 / 同步 / 关窗还能重试
 function Core._charDisconnect()
 	local C = Core.CHAR
+	C.active = false
 	if C.conn then
 		local c = C.conn
+		if not Core._connDisconnect(c) then
+			C.connPending = true
+			Core._charMsg("人物参数连接：关失败（RunService.Stepped 连接断不开）")
+			return false
+		end
 		C.conn = nil
-		pcall(function()
-			c:Disconnect()
-		end)
 	end
+	C.connPending = false
+	return true
 end
 
 -- 按当前 Humanoid / 相机 / 重力把原值还原（关掉 / 全部停下 / 恢复默认 / 窗口销毁共用）
@@ -56813,7 +56829,7 @@ function Core.setCharParams(on)
 	local cfg = Core.cfg
 	local C = Core.CHAR
 	if on then
-		if cfg.charParams and C.conn then
+		if cfg.charParams and C.conn and C.active then
 			return true
 		end
 		cfg.charParams = true
@@ -56848,6 +56864,7 @@ function Core.setCharParams(on)
 			end
 			C.conn = conn
 		end
+		C.active = true
 		Core.stats.charParamToggles = (Core.stats.charParamToggles or 0) + 1
 		Core._charMsg("人物参数：开（走路 " .. tostring(cfg.charWalkSpeed) .. " / 跳跃 " .. tostring(cfg.charJumpPower)
 			.. " / 重力 " .. tostring(cfg.charGravity) .. " / 视野 " .. tostring(cfg.charFov)
@@ -56880,9 +56897,15 @@ end
 function Core.stopCharParams(reason)
 	local cfg = Core.cfg
 	local C = Core.CHAR
-	local has = cfg.charParams or C.conn ~= nil or C.gravitySaved ~= nil or next(C.saved) ~= nil or next(C.fovSaved) ~= nil
+	local hasState = C.gravitySaved ~= nil or next(C.saved) ~= nil or next(C.fovSaved) ~= nil
+	local has = cfg.charParams or C.conn ~= nil or hasState
 	if not has then
 		cfg.charParams = false
+		return 0
+	end
+	-- v1.3.106：上次关时属性已还原、只是 Stepped 连接断不开（只剩 connPending + C.conn）：重试断开，不重复计还原
+	if C.connPending and not cfg.charParams and not hasState then
+		Core._charDisconnect()
 		return 0
 	end
 	cfg.charParams = false
@@ -56907,7 +56930,7 @@ function Core.syncCharParams()
 	local C = Core.CHAR
 	local active = C.conn ~= nil or C.gravitySaved ~= nil or next(C.saved) ~= nil or next(C.fovSaved) ~= nil
 	if cfg.charParams == true then
-		if not active or not C.conn then
+		if not active or not C.conn or C.active ~= true then
 			Core.setCharParams(true)
 		else
 			Core.applyCharParamsNow()
@@ -64083,8 +64106,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.144（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.105）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.145（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.106）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.145：acore v1.3.106 修人物参数关掉时 Core._charDisconnect() 先把 C.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 Core.CHAR 增加 active / connPending，关掉先置 active=false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开，断不开保留 C.conn / connPending=true / 写「人物参数连接：关失败（RunService.Stepped 连接断不开）」并返回 false，重开复用旧连接恢复 active=true 不接第二条；stopCharParams 只剩 pending 时重试断开，syncCharParams 能恢复激活；dcore 保持 v1.0.24
 --   v2.0.144：acore v1.3.105 修静步不减速关掉时 Core.stopQuietWalk() 先把 QW.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 QW 增加 active 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开，断不开保留 QW.conn / _quietConnPending=true / 写「静步连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureQuietConn 复用旧连接恢复 active=true 不接第二条；closeAllSneakHolds 在 cfg.quietWalk 已关但 pending 还在时重试；dcore 保持 v1.0.24
 --   v2.0.143：acore v1.3.104 修移动 Stepped 连接关掉时 _maybeStopMoveConn / stopMove 先把 MV.conn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用，旧 Stepped 回调还活着，重新打开又接第二条连接；现在 MOVE 增加 moveActive 布尔，关掉时先置 false 让旧回调直接 return，再用 Core._connDisconnect(c) 确认断开（Connected 读回，没字段判 Disconnect 是否抛错），断不开保留 MV.conn、写「移动连接：关失败（RunService.Stepped 连接断不开）」并返回 false，_ensureMoveConn 复用旧连接并恢复 moveActive=true 不接第二条，stopMove 失败也保留 conn 可重试；aui 全部停下在 cfg 都关了但 MOVE.conn 还在时也调 stopMove 重试断开；dcore 保持 v1.0.24
 --   v2.0.142：acore v1.3.103 修关快捷键监听时 Core.disableHotkeys() 先把 MV.hotkeyConn 清 nil 再只 pcall c:Disconnect() 不检查结果，Disconnect 抛错 / 静默不断开也清引用、清 hook 并返回 true，旧 InputBegan 监听还活着继续按 N / H 改开关，新窗口再 ensureHotkeys 又接第二条监听按一次切两下；现在用 Core._connDisconnect(c) 确认断开，断不开保留 hotkeyConn、清 hotkeyHook（_onMoveHotkey 开头 hook 为空直接 return 挡住旧监听）、写「快捷键监听：关失败（InputBegan 连接断不开）」并返回 false，下次 disableHotkeys 还能重试，新窗口 ensureHotkeys 复用旧连接不接第二条；dcore 保持 v1.0.24
@@ -64207,7 +64231,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.144"
+local MERGED_VERSION = "2.0.145"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
