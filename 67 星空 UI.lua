@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.84
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.85
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.84" -- 2027-01-02 修复：滑块一负一正巨数范围跨度溢出成 inf（pct 恒 0/到不了 max）、min=max=DBL_MAX 等值范围仍 0 宽；pageToScreen/applyScroll 非法参数与数字 tabId 规范化
+Config.VERSION = "1.0.85" -- 2027-01-02 优化：滑块数值文本抽到 Util.fmtSliderValue，|v|>=1e12 改用紧凑科学计数（1e307 不再生成 307 位长串），正常范围沿用最多 3 位小数去尾零
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -881,6 +881,39 @@ function Util.fmtNum(v, decimals)
 		return string.format("%.1f", v)
 	end
 	return string.format("%." .. tostring(decimals) .. "f", v)
+end
+
+-- v1.0.85：滑块数值文本统一格式化（最多 3 位小数 + 去尾零；正常范围输出与旧版逐字符一致）
+-- 修复：|v| >= 1e12 时旧版 string.format("%.3f", v) 对 1e307 会生成 307 位数字长串，
+-- 每次滑块改值都要分配/排版超长 TextLabel；现在该区间改紧凑科学计数（1e307 / -1.25e20），
+-- 非有限值回退 0，-0 归一为 "0"。
+function Util.fmtSliderValue(v)
+	local n = finiteOr(v, 0)
+	if n == 0 then
+		return "0"
+	end
+	local av = math.abs(n)
+	if av >= 1e12 then
+		local s = string.format("%.3e", n)
+		local mant, exp = string.match(s, "^([^eE]+)[eE]([+-]?%d+)$")
+		if mant == nil or exp == nil then
+			return s
+		end
+		mant = string.gsub(mant, "0+$", "")
+		mant = string.gsub(mant, "%.$", "")
+		if exp:sub(1, 1) == "+" then
+			exp = exp:sub(2)
+		end
+		exp = string.gsub(exp, "^0+(%d)", "%1")
+		return mant .. "e" .. exp
+	end
+	local txt = string.format("%.3f", n)
+	txt = string.gsub(txt, "0+$", "")
+	txt = string.gsub(txt, "%.$", "")
+	if txt == "-0" or txt == "-" or txt == "" then
+		txt = "0"
+	end
+	return txt
 end
 
 function Util.trimStr(s)
@@ -2394,12 +2427,8 @@ function Widgets.newSlider(app, parent, spec)
 	local function formatValue(v)
 		-- v1.0.39：按实际数值去尾零显示（最多 3 位小数），修复 step<1 只留 1 位、step>=1 强行取整
 		-- 以及负半值取整方向错误；整数值仍显示为无小数的 "60%" / "50" / "80 格"
-		local txt = string.format("%.3f", v)
-		txt = txt:gsub("0+$", ""):gsub("%.$", "")
-		if txt == "-0" then
-			txt = "0"
-		end
-		return txt .. suffix
+		-- v1.0.85：交给 Util.fmtSliderValue 统一格式化，|v|>=1e12 走紧凑科学计数，避免巨数文本 307 位长串
+		return Util.fmtSliderValue(v) .. suffix
 	end
 
 	-- v1.0.6：滑块视觉（填充宽度 + 滑钮 + 滑钮光晕）改由单个 ticker 指数跟手，
@@ -9728,7 +9757,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.84",
+	version = "1.0.85",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
