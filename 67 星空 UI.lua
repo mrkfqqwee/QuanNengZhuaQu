@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.88
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.89
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.88" -- 2027-01-02 新动效：67 原画弹层与主面板整幅对齐（同圆角/同边框/整幅覆盖），弹出停留 2 秒后渐隐消失
+Config.VERSION = "1.0.89" -- 2027-01-02 滑块触屏修复：触屏滑出命中区不再提前结束拖拽 + 命中区加高到 68；沿用 v1.0.88 67 原画整幅对齐与 2 秒渐隐
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2289,7 +2289,8 @@ function Widgets.newSlider(app, parent, spec)
 	local cy = spec.cy
 	local COLORS = Config.COLORS
 	local hitW = trackW + 24
-	local hitH = 58
+	-- v1.0.89：触屏命中区从 58 加高到 68（与开关同高），手指上下偏移更不容易滑出热区；行距 76 仍留 8px 间隙不压邻行
+	local hitH = 68
 
 	-- v1.0.83：范围/步进与 Runtime.AddSlider 共用 Util.sliderBounds，逻辑不再各写一份
 	local minV, maxV, step = Util.sliderBounds(spec.min, spec.max, spec.step)
@@ -2773,6 +2774,14 @@ function Widgets.newSlider(app, parent, spec)
 
 	hit.InputEnded:Connect(function(inp)
 		if not Util.isPressInput(inp) then
+			return
+		end
+		-- v1.0.89：真机触屏上 GuiObject.InputEnded 在手指「滑出按钮区域」时就会提前触发（手指还没抬起），
+		-- 旧版在这里直接 endDrag，手指一滑出滑轨/命中区（或上下稍微漂移）拖拽就被打断，表现为滑不动或拖到一半卡住。
+		-- 触屏的结束统一交给 Runtime 里 UserInputService.InputEnded（按 InputObject 归属，多指互不干扰）；
+		-- 这里只处理鼠标左键真正松开（鼠标移出按钮不会触发 GuiObject.InputEnded，必须靠松手结束）。
+		local ut = inp and inp.UserInputType
+		if ut == Enum.UserInputType.Touch then
 			return
 		end
 		-- v1.0.38：多指触控时只认启动拖拽的那根手指，别的手指抬起不结束滑块拖拽
@@ -9727,7 +9736,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.88",
+	version = "1.0.89",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
