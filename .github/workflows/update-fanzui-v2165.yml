@@ -1,3 +1,4 @@
+# trigger fanzui v2.0.165
 name: update-fanzui-v2165
 on:
   push:
