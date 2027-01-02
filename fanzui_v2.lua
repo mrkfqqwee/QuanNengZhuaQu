@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.189  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.190  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.146（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.147（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.146 和 1.0.24），
-      外层合并版号 v2.0.189，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.147 和 1.0.24），
+      外层合并版号 v2.0.190，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.189 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.190 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.190：acore v1.3.147 修移动共享辅助 `makeVec` / `teleportRoot` 里剩下的直接读函数 / 分量不兜底：`makeVec` 读 `Vector3.new`（`if` 和 `pcall` 两处都在 pcall 外）、`teleportRoot` 读 `CFrame.new` 以及 `pos.X,Y,Z` / 读回 `hrp.Position` 的 `X,Y,Z` 都在 pcall 外，飞行 / 穿墙·反检测 / 踏空每帧调它们，一读报错就抛出去打断 `RunService.Stepped`；现在 `makeVec` 用 `pcall(Core._readField, Vector3, "new")`、`teleportRoot` 用 `pcall(Core._readField, CFrame, "new")` 读函数，`pcall(Core._vecXYZ, ...)` 读 pos 和读回坐标，读报错 / 不是函数 / 调用报错各自降级不抛，恢复后照常；核心 1.3.146 → 1.3.147，aui / dcore 不动，dcore v1.0.24）
   v2.0.189：acore v1.3.146 修穿墙·反检测 Stepped 路径最后两处直接读函数不兜底：`_stealthRayParams` 直接读 RaycastParams.new、`_stealthCast` 直接读 workspace.Raycast 并直接传给 pcall（字段读取在 pcall 外），读报错会抛异常打断 RunService.Stepped；现在都先用 pcall(Core._readField, ...) 读函数，读报错 / 不是函数 / 调用报错返回 nil 这次不穿墙、下一帧重试，恢复后照常；核心 1.3.145 → 1.3.146，aui / dcore 不动，dcore v1.0.24）
   v2.0.188：acore v1.3.145 修飞行回退朝向从来没存：v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.144 → 1.3.145，aui / dcore 不动，dcore v1.0.24）
   v2.0.187：acore v1.3.144 修移动 Stepped 回调里剩下的直接读属性：飞行相机 CurrentCamera / CFrame / LookVector / X,Y,Z 与输入函数 IsKeyDown、飞行 Body.Parent、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 的速度向量 X,Y,Z 读报错全改 pcall / 共享辅助（Core._camLook / Core._parentIs）；相机读报错退上次朝向 / 默认朝前且这帧不跟 gyro，输入读报错当没按，Body.Parent 读报错清掉重建，状态名读报错退回 tostring，速度向量读报错当前速度按 0 或判失败不抛到 RunService.Stepped，恢复后照常；核心 1.3.143 → 1.3.144，aui / dcore 不动，dcore v1.0.24）
@@ -41203,6 +41204,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.190（合并版）：修移动共享辅助里剩下的直接读函数 / 分量不兜底——`makeVec` 读 `Vector3.new`、`teleportRoot` 读 `CFrame.new` / `pos.X,Y,Z` / 读回 `hrp.Position` 的 `X,Y,Z` 都在 pcall 外，飞行 / 穿墙·反检测 / 踏空每帧调它们，一读报错就抛出去打断 `RunService.Stepped`；现在 `makeVec` 用 `pcall(Core._readField, Vector3, "new")` 读函数，`teleportRoot` 用 `pcall(Core._readField, CFrame, "new")` 读函数、`pcall(Core._vecXYZ, ...)` 读 pos 和读回坐标，读报错 / 不是函数 / 调用报错各自降级（makeVec 退回普通表向量、teleportRoot 返回 false 这次不位移），不抛到 Stepped，恢复后照常
 -- v2.0.189（合并版）：修穿墙·反检测 Stepped 路径里最后两处直接读函数不兜底——`Core._stealthRayParams` 直接读 `RaycastParams.new`、`Core._stealthCast` 直接读 `workspace.Raycast` 并把 `workspace.Raycast` 直接传给 pcall（字段读取发生在 pcall 外），读报错会抛异常打断 `RunService.Stepped` 整条移动回调；现在两处都先用 `pcall(Core._readField, ...)` 读函数、读报错 / 不是函数 / 调用报错都返回 nil 这次不穿墙、下一帧重试，恢复后照常
 -- v2.0.188（合并版）：修飞行相机读报错时的「上次朝向」根本没存——v2.0.187 加了 MV.fallbackLook 回退但相机正常时从没写进去，一读报错永远退回默认 -Z，不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后把最终朝向写进 MV.fallbackLook，之后读报错才真的退上次朝向，没成功过 / 回退向量读坏才用默认 -Z；恢复后照常跟相机
 -- v2.0.187（合并版）：修移动 Stepped 回调里剩下的直接读属性抛异常——飞行相机（CurrentCamera / CFrame / LookVector / X,Y,Z）与输入函数 IsKeyDown、飞行 Body 父级、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 速度向量 X,Y,Z 读报错全改 pcall / 共享辅助；读报错退默认朝向 / 当没按键 / 重建 Body / 当前速度按 0 或判定失败不抛到 Stepped，恢复后照常
@@ -41658,7 +41660,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.146"
+Core.VERSION = "1.3.147"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44096,8 +44098,10 @@ Core.ANTI_ARREST_DANGER = ANTI_ARREST_DANGER
 Core.ANTI_ARREST_ESCAPE_DIST = ANTI_ARREST_ESCAPE_DIST
 
 local function makeVec(x, y, z)
-	if Vector3 and Vector3.new then
-		local ok, v = pcall(Vector3.new, x, y, z)
+	-- v2.0.190：Vector3.new 读报错不能抛到 Stepped——读不到 / 不是函数 / 调用报错退回普通表向量
+	local okFn, fn = pcall(Core._readField, Vector3, "new")
+	if okFn and type(fn) == "function" then
+		local ok, v = pcall(fn, x, y, z)
 		if ok and v then
 			return v
 		end
@@ -44111,23 +44115,33 @@ local function teleportRoot(hrp, pos)
 	if not hrp or not pos then
 		return false
 	end
-	local tx = tonumber(pos.X) or 0
-	local ty = tonumber(pos.Y) or 0
-	local tz = tonumber(pos.Z) or 0
+	-- v2.0.190：pos.X/Y/Z、读回的 Position X/Y/Z、CFrame.new 读报错都不能抛到 Stepped
+	local okP, px, py, pz = pcall(Core._vecXYZ, pos)
+	if not okP then
+		return false
+	end
+	local tx = tonumber(px) or 0
+	local ty = tonumber(py) or 0
+	local tz = tonumber(pz) or 0
 	local function landed()
 		local okR, cur = pcall(function() return hrp.Position end)
 		if not okR or not cur then
 			return false
 		end
-		local cx, cy, cz = tonumber(cur.X), tonumber(cur.Y), tonumber(cur.Z)
+		local okV, cx0, cy0, cz0 = pcall(Core._vecXYZ, cur)
+		if not okV then
+			return false
+		end
+		local cx, cy, cz = tonumber(cx0), tonumber(cy0), tonumber(cz0)
 		if not (cx and cy and cz) then
 			return false
 		end
 		local dx, dy, dz = cx - tx, cy - ty, cz - tz
 		return (dx * dx + dy * dy + dz * dz) <= 0.0625
 	end
-	if CFrame and CFrame.new then
-		local ok, cf = pcall(CFrame.new, tx, ty, tz)
+	local okFn, cfn = pcall(Core._readField, CFrame, "new")
+	if okFn and type(cfn) == "function" then
+		local ok, cf = pcall(cfn, tx, ty, tz)
 		if ok and cf then
 			local ok2 = pcall(function()
 				hrp.CFrame = cf
@@ -65812,8 +65826,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.189（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.146）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.190（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.147）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.190：acore v1.3.147 修移动共享辅助 `makeVec` / `teleportRoot` 里剩下的直接读函数 / 分量不兜底——`makeVec` 读 `Vector3.new`（`if` 和 `pcall` 两处都在 pcall 外）、`teleportRoot` 读 `CFrame.new` 以及 `pos.X,Y,Z` / 读回 `hrp.Position` 的 `X,Y,Z` 都在 pcall 外，飞行 / 穿墙·反检测 / 踏空每帧调它们，一读报错就抛出去打断 `RunService.Stepped`；现在 `makeVec` 用 `pcall(Core._readField, Vector3, "new")`、`teleportRoot` 用 `pcall(Core._readField, CFrame, "new")` 读函数，`pcall(Core._vecXYZ, ...)` 读 pos 和读回坐标，读报错 / 不是函数 / 调用报错各自降级不抛，恢复后照常；核心 1.3.146 → 1.3.147，aui / dcore 不动，dcore v1.0.24
 --   v2.0.189：acore v1.3.146 修穿墙·反检测 Stepped 路径最后两处直接读函数不兜底——`_stealthRayParams` 直接读 RaycastParams.new、`_stealthCast` 直接读 workspace.Raycast 并直接传给 pcall（字段读取在 pcall 外），读报错会抛异常打断 RunService.Stepped；现在都先用 pcall(Core._readField, ...) 读函数，读报错 / 不是函数 / 调用报错返回 nil 这次不穿墙、下一帧重试，恢复后照常；核心 1.3.145 → 1.3.146，aui / dcore 不动，dcore v1.0.24
 --   v2.0.188：acore v1.3.145 修飞行回退朝向从来没存——v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.144 → 1.3.145，aui / dcore 不动，dcore v1.0.24
 --   v2.0.187：acore v1.3.144 修移动 Stepped 回调里剩下的直接读属性——飞行相机 CurrentCamera / CFrame / LookVector / X,Y,Z 与输入函数 IsKeyDown、飞行 Body.Parent、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 的速度向量 X,Y,Z 读报错全改 pcall / 共享辅助（Core._camLook / Core._parentIs）；相机读报错退上次朝向 / 默认朝前且这帧不跟 gyro，输入读报错当没按，Body.Parent 读报错清掉重建，状态名读报错退回 tostring，速度向量读报错当前速度按 0 或判失败不抛到 RunService.Stepped，恢复后照常；核心 1.3.143 → 1.3.144，aui / dcore 不动，dcore v1.0.24
@@ -65981,7 +65996,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.189"
+local MERGED_VERSION = "2.0.190"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
