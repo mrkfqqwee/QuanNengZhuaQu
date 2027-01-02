@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.175  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.176  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.132（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.133（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.132 和 1.0.24），
-      外层合并版号 v2.0.175，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.133 和 1.0.24），
+      外层合并版号 v2.0.176，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.175 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.176 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.176（acore v1.3.133 修自动搬石头读玻璃属性报错被当成「没破 / 不是斧头专用」：新增 Core.glassState 三态 broken / intact / unknown，findGlassTarget 跳过 unknown、HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔，flying 读不到继续飞，hitwait 读不到不涨砸破也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24）
   v2.0.175（acore v1.3.132 修自动丢车里状态段落「已标记 N 件」少算：carDropText 原来用 stats.carDropDone - stats.carDropCleared，重进后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件；现在直接数本地弱键表 _carDropDone 里非 pending 的件数，pending 属性没写进不算、补写成功才算，不读属性；核心 1.3.131 → 1.3.132，aui / dcore 不动，dcore v1.0.24）
   v2.0.174（acore v1.3.131 修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」：重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在读属性报错就保守当已标记，读回 true 才算已标记，读回 nil/false 才算没标记；核心 1.3.130 → 1.3.131，aui / dcore 不动，dcore v1.0.24）
   v2.0.173（acore v1.3.130 修清空已丢车里标记开头 GetAttribute 读属性报错被当成「没有属性」：以前 ok=false 也走 attrCleared=true，直接清本地记录 / 清 pending / 计 cleared 并写「清空 N 件」，可物品上 CSMCarDropped 可能还是 true；现在开头读属性报错保留本地标记和 pending、计 failed，恢复后再清；写回读报错原来已按失败处理；核心 1.3.129 → 1.3.130，aui / dcore 不动，dcore v1.0.24）
@@ -41189,6 +41190,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.176（合并版）：修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState(part) 三态（broken / intact / unknown：Broken / Cut 任一个读到 true 就 broken；没有 true 但有一次 pcall 失败就 unknown；全读到 false 才 intact），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 只要不是确认 false 就跳过；aim 读不到回 to_glass 换下一块，autoStoneThrow 读不到不扔（不动手焊），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 会凭空涨砸破计数并写玻璃破了；glassBroken 旧接口保留（unknown 返回 false）
 -- v2.0.175（合并版）：修自动丢车里状态段落「已标记 N 件」少算——carDropText 原来用 stats.carDropDone - stats.carDropCleared 算：重进 / 重新注入后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件（清过旧 N 件就少算 N 件）；现在直接数本地弱键表 _carDropDone 里非 _carDropAttrPending 的件数（pending 属性没写进不算，补写成功才算），不读属性
 -- v2.0.174（合并版）：修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在 pcall(GetAttribute) 失败就保守当已标记（lootWanted / findLootNear / findForceLiftNear / findAutoStone 都跳过这件），读回 true 才算已标记，读回 nil/false 才算没标记
 -- v2.0.173（合并版）：修清空已丢车里标记开头 GetAttribute 读属性报错被当成「没有属性」——clearCarDropMarks 用 pcall(GetAttribute) 后把 ok=false 和 v~=true 一律当没有属性，照样清本地弱键表 / 清 pending / 计 cleared 并写「清空 N 件」，可物品上 CSMCarDropped 可能还是 true，重进后仍被当已标记过滤；现在开头读属性报错就保留本地标记和 _carDropAttrPending、计 failed 写在原表里，下次再点重试；写回读（SetAttribute(nil) 后 GetAttribute 报错）本来就按失败处理不变
@@ -41630,7 +41632,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.132"
+Core.VERSION = "1.3.133"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -46103,39 +46105,43 @@ Core._autoStone = {
 }
 Core._autoStoneBad = setmetatable({}, { __mode = "k" })
 
--- 玻璃是不是已经破了 / 被割了 / 没了（本机属性 + 父模型属性都看）
-function Core.glassBroken(part)
+-- 玻璃状态（本机属性 + 父模型属性都看）："broken" / "intact" / "unknown"
+-- v2.0.176：以前玻璃属性读报错直接当没破（返回 false），自动搬石头会把读不到属性的破玻璃 / 斧头专用门当普通玻璃一直挑，
+-- 白扔石头；等待阶段读不到还会被当成「没破」拖到超时计失败。现在单独区分「读不到」：
+--   任一个 Broken / Cut 读到 true 就算 broken；没有任何 true 但有一次 pcall 失败就算 unknown；四个都读到 false 才是 intact。
+function Core.glassState(part)
 	if not part or part.Parent == nil then
-		return true
+		return "broken"
 	end
-	local ok, v = pcall(function()
-		return part:GetAttribute("Broken")
-	end)
-	if ok and v == true then
-		return true
+	local unknown = false
+	local function isTrue(obj, key)
+		local ok, v = pcall(function()
+			return obj:GetAttribute(key)
+		end)
+		if not ok then
+			unknown = true
+			return false
+		end
+		return v == true
 	end
-	ok, v = pcall(function()
-		return part:GetAttribute("Cut")
-	end)
-	if ok and v == true then
-		return true
+	if isTrue(part, "Broken") or isTrue(part, "Cut") then
+		return "broken"
 	end
 	local parent = part.Parent
 	if parent then
-		ok, v = pcall(function()
-			return parent:GetAttribute("Broken")
-		end)
-		if ok and v == true then
-			return true
-		end
-		ok, v = pcall(function()
-			return parent:GetAttribute("Cut")
-		end)
-		if ok and v == true then
-			return true
+		if isTrue(parent, "Broken") or isTrue(parent, "Cut") then
+			return "broken"
 		end
 	end
-	return false
+	if unknown then
+		return "unknown"
+	end
+	return "intact"
+end
+
+-- 旧接口保留：true 只表示确认已破 / 被割 / 没了；读不到属性（unknown）返回 false（内部判断请用 Core.glassState）
+function Core.glassBroken(part)
+	return Core.glassState(part) == "broken"
 end
 
 -- 找离 pos 最近的可搬石头（workspace.Loot 里 Kind=Stone、没人拿、没被标已丢车里、15 秒内没 LootGrab 超时过）
@@ -46176,22 +46182,32 @@ function Core.findGlassTarget(pos)
 	end
 	local seen = {}
 	local best, bestD, bestP = nil, math.huge, nil
-	local function attrIs(inst, part, key)
+	-- v2.0.176：玻璃 / 斧头专用属性读报错不能当 false——以前 HouseDoor 的 AxeOnly 读报错返回 false，会被当普通玻璃门
+	-- 挑去扔石头；现在返回 "yes" / "no" / "unknown"：Glass 必须确认 yes 才选，AxeOnly 只要不是确认 no（yes 或 unknown）都跳过
+	local function attrState(inst, part, key)
+		local unknown = false
 		local ok, v = pcall(function()
 			return inst:GetAttribute(key)
 		end)
-		if ok and v == true then
-			return true
+		if not ok then
+			unknown = true
+		elseif v == true then
+			return "yes"
 		end
 		if part ~= inst then
 			ok, v = pcall(function()
 				return part:GetAttribute(key)
 			end)
-			if ok and v == true then
-				return true
+			if not ok then
+				unknown = true
+			elseif v == true then
+				return "yes"
 			end
 		end
-		return false
+		if unknown then
+			return "unknown"
+		end
+		return "no"
 	end
 	local function consider(inst, isDoor)
 		if not inst or not inst.Parent then
@@ -46210,14 +46226,14 @@ function Core.findGlassTarget(pos)
 			return
 		end
 		seen[part] = true
-		if Core.glassBroken(part) then
+		if Core.glassState(part) ~= "intact" then
 			return
 		end
 		if isDoor then
-			if not attrIs(inst, part, "Glass") then
+			if attrState(inst, part, "Glass") ~= "yes" then
 				return
 			end
-			if attrIs(inst, part, "AxeOnly") then
+			if attrState(inst, part, "AxeOnly") ~= "no" then
 				return
 			end
 		end
@@ -46316,8 +46332,12 @@ function Core.autoStoneThrow()
 	if not (stone and stone.Parent and target and target.Parent) then
 		return false, "扔的时候石头或玻璃没了"
 	end
-	if Core.glassBroken(target) then
+	local gs = Core.glassState(target)
+	if gs == "broken" then
 		return false, "glass_broken"
+	end
+	if gs == "unknown" then
+		return false, "玻璃状态读不到（属性报错），没扔"
 	end
 	local part = stone.PrimaryPart
 	if not (part and part:IsA("BasePart")) then
@@ -46691,12 +46711,22 @@ function Core.tickAutoStone(dt)
 			st.lastWhy = "等着扔的时候石头没了，重新找石头"
 			return
 		end
-		if not target or Core.glassBroken(target) then
+		local gs = target and Core.glassState(target) or "broken"
+		if not target or gs == "broken" then
 			st.phase = "to_glass"
 			st.wait = 0
 			st.target = nil
 			st.targetName = ""
 			st.lastWhy = "这块玻璃已经破了，换下一块"
+			return
+		end
+		if gs == "unknown" then
+			-- v2.0.176：属性读不到时不再照常等倒计时 / 扔石头，回 to_glass 重新挑（findGlassTarget 也会跳过读不到属性的）
+			st.phase = "to_glass"
+			st.wait = 0
+			st.target = nil
+			st.targetName = ""
+			st.lastWhy = "这块玻璃状态读不到（属性报错），换下一块"
 			return
 		end
 		st.wait = st.wait - dt
@@ -46724,7 +46754,7 @@ function Core.tickAutoStone(dt)
 	if phase == "flying" then
 		local stone = st.stone
 		local target = st.target
-		if not target or Core.glassBroken(target) then
+		if not target or Core.glassState(target) == "broken" then
 			st.phase = "idle"
 			st.stone = nil
 			st.stoneName = ""
@@ -46768,7 +46798,20 @@ function Core.tickAutoStone(dt)
 	end
 	if phase == "hitwait" then
 		local target = st.target
-		if not target or Core.glassBroken(target) then
+		if not target then
+			-- v2.0.176：目标引用没了不算砸破（以前和 Broken 共用一条分支，会凭空涨 stoneAutoBroken 并写「玻璃破了」）
+			st.phase = "idle"
+			st.stone = nil
+			st.stoneName = ""
+			st.target = nil
+			st.targetName = ""
+			st.wait = 0
+			st.cool = 0.5
+			st.lastWhy = "目标玻璃引用没了，这次不计数，换下一块"
+			return
+		end
+		local gs = Core.glassState(target)
+		if gs == "broken" then
 			Core.stats.stoneAutoBroken = (Core.stats.stoneAutoBroken or 0) + 1
 			st.fails = 0
 			st.phase = "idle"
@@ -46784,6 +46827,19 @@ function Core.tickAutoStone(dt)
 		end
 		st.wait = st.wait - dt
 		if st.wait > 0 then
+			return
+		end
+		if gs == "unknown" then
+			-- v2.0.176：等满了还是读不到属性：既不能当砸破（不能瞎涨 stoneAutoBroken），也不能当没破计一次失败，直接换一块
+			st.phase = "idle"
+			st.stone = nil
+			st.stoneName = ""
+			st.target = nil
+			st.targetName = ""
+			st.wait = 0
+			st.cool = 0.5
+			st.lastWhy = "玻璃状态读不到（属性报错），这次不计数，换下一块"
+			Core.log("自动搬石头：" .. st.lastWhy)
 			return
 		end
 		st.fails = (st.fails or 0) + 1
@@ -65038,8 +65094,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.175（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.132）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.176（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.133）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.176：acore v1.3.133 修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState 三态（broken / intact / unknown），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔（回 to_glass / 手焊不动），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24
 --   v2.0.175：acore v1.3.132 修自动丢车里状态段落「已标记 N 件」少算——carDropText 原来用 stats.carDropDone - stats.carDropCleared，重进后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件；现在直接数本地弱键表 _carDropDone 里非 pending 的件数（pending 属性没写进不算，补写成功才算），不读属性；核心 1.3.131 → 1.3.132，aui / dcore 不动，dcore v1.0.24
 --   v2.0.174：acore v1.3.131 修 isCarDropMarked 读 CSMCarDropped 报错返回 false 被当成「没丢过」——重进后本地弱键表是空的，自动拾取 / 自动丢进车里 / 自动搬石头会把读不到属性的已丢赃物再捡再丢；现在读属性报错就保守当已标记，读回 true 才算已标记，读回 nil/false 才算没标记；核心 1.3.130 → 1.3.131，aui / dcore 不动，dcore v1.0.24
 --   v2.0.173：acore v1.3.130 修清空已丢车里标记开头 GetAttribute 读属性报错被当成「没有属性」——以前 ok=false 也走 attrCleared=true，直接清本地记录 / 清 pending / 计 cleared 并写「清空 N 件」，可物品上 CSMCarDropped 可能还是 true；现在开头读属性报错就保留本地标记和 pending、计 failed，恢复后再清；写回读报错原本已按失败处理；核心 1.3.129 → 1.3.130，aui / dcore 不动，dcore v1.0.24
@@ -65193,7 +65250,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.175"
+local MERGED_VERSION = "2.0.176"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
