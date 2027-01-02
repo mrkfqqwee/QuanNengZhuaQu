@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.154  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.155  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.112（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.113（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.112 和 1.0.24），
-      外层合并版号 v2.0.154，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.113 和 1.0.24），
+      外层合并版号 v2.0.155，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.154 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.155 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.155（acore v1.3.113 修关自动丢进车里 / 全部停下 / 关窗 / 读配置取消流程时 carDropCancel 不检查 carDropBack 返回、传回原位失败也清掉 origin：角色留在车上、原位快照丢了没法重试；现在传回失败保留 origin + 新增 st.retryBack / phase=back，tickCarDrop 开头即使 cfg.autoCarDrop 已关也每轮补传（Core.tick 对 retryBack 不被装车排队挡住），成功才清状态写「已补传回原位」；setAutoCarDrop(true) 遇到 retryBack 不重置 origin，先补传再开新流程；装车卖货开始要取消自动丢进车里时传回失败不再继续装车，保持 pending 2 秒后重试；重复 stopCarDrop / interruptCarDrop 也不丢 origin；核心 1.3.112 → 1.3.113，dcore 保持 1.0.24）
   v2.0.154（acore v1.3.112 修关自动交互 / 读配置 / 恢复默认时 stopAutoPrompt 无条件 releasePromptHold，把自动装车卖货正在按住的卖货拉杆提前松开：装车 sell_go 也共用 Core.firePrompt / _promptHold 并记在 st.leverPrompt；现在 stopAutoPrompt 发现 _promptHold 正是装车记下的拉杆时只清 AP 状态不松，交给 tickPromptHold 到点或 stopTruckCargo / 全部停下松开；装车松开失败时 stopTruckCargo 已清 leverPrompt，随后 stopAutoPrompt 仍会重试松开；自动交互自己按住的普通提示仍照常松；核心 1.3.111 → 1.3.112，dcore 保持 1.0.24）
   v2.0.153（acore v1.3.111 修 v2.0.152 自动装车卖货拉杆提示记录的两个漏口：① sell_go 只在 firePrompt 返回 true 时才记 st.leverPrompt，0 秒拉杆 InputHoldBegin 成功但立刻 InputHoldEnd 报错时 firePrompt 把提示留在 _promptHold 里返回 false，leverPrompt 没记、关装车不松；现在只要 _promptHold == p 就记；② 拉杆 HoldDuration 到点正常松开 / 别的功能 releasePromptHold 松开成功后 st.leverPrompt 没清，之后自动交互又按住同一拉杆，关装车会误松别人的按住；现在 tickPromptHold / releasePromptHold 成功松开时顺手清 leverPrompt；核心 1.3.110 → 1.3.111，dcore 保持 1.0.24）
   v2.0.152（acore v1.3.110 修自动装车卖货关掉时没有松开自己按住的卖货拉杆提示：sell_go 里 Core.firePrompt 对 HoldDuration > 0 的拉杆走 InputHoldBegin 按住（没有 fireproximityprompt 的执行器），关开关 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁只清 st 阶段，_promptHold 不松开，拉杆还会被按到原计时结束甚至触发卖货；现在 sell_go 成功按住拉杆时记进 st.leverPrompt，stopTruckCargo 如果 _promptHold 还是它就立刻 releasePromptHold 松开（松开失败保留快照等 tickPromptPulse 重试），并清掉 leverPrompt；核心 1.3.109 → 1.3.110，dcore 保持 1.0.24）
@@ -41174,6 +41175,7 @@ do
 --       PlaceId 73251213967624
 -- 数据：2027-01-01 04:27 抓包整包（1332 条日志 / 124 个远程 / 42642 个脚本）
 --       实收到分卷 01、02、11；第 03–10 份缺失（服务端脚本没拿到）
+-- v2.0.155（合并版）：修关自动丢进车里 / 全部停下 / 关窗 / 读配置取消流程时 carDropCancel 不检查 carDropBack 返回、传回原位失败也把 origin 清掉——角色留在车上、原位快照丢了没法重试；现在 carDropBack 失败保留 origin + 新增 st.retryBack / phase=back，tickCarDrop 开头即使 cfg.autoCarDrop 已关也每轮补传（Core.tick 对 retryBack 不被装车排队挡住），成功才清状态写「已补传回原位」；setAutoCarDrop(true) 遇到 retryBack 不重置 origin，先补传再开新流程；装车卖货开始要取消自动丢进车里时传回失败不再继续装车，保持 pending 2 秒后重试；重复 stopCarDrop / interruptCarDrop 也不会丢掉 origin
 -- v2.0.154（合并版）：修关自动交互 / 读配置 / 恢复默认时 Core.stopAutoPrompt 无条件 releasePromptHold，会把自动装车卖货正在按住的卖货拉杆提前松开——自动装车卖货 sell_go 也共用 Core.firePrompt / Core._promptHold，拉杆 HoldDuration > 0 时还记在 st.leverPrompt；用户在装车拉杆按住中关自动交互（哪怕自动交互没开）或 syncRuntimeState 关 autoPrompt，stopAutoPrompt 把拉杆提前 InputHoldEnd，卖货拉杆被松开可能卖不出去/触发异常，还写「自动交互：已松开（关）」；现在 stopAutoPrompt 先看 Core._truckCargo.leverPrompt，如果 _promptHold 正是装车记下的那根拉杆就只清 AP 状态不松开（等 tickPromptHold 到点或 stopTruckCargo / 全部停下松开）；装车松开失败时 stopTruckCargo 已清 leverPrompt，随后的 stopAutoPrompt（全部停下 / 窗口销毁）仍会重试松开
 -- v2.0.153（合并版）：修 v2.0.152 自动装车卖货卖货拉杆提示记录的两个漏口——① sell_go 只在 Core.firePrompt(p) 返回 true 时才记 st.leverPrompt，0 秒拉杆（HoldDuration <= 0）InputHoldBegin 成功但立刻 InputHoldEnd 报错时 firePrompt 把提示留在 Core._promptHold 里返回 false，st.leverPrompt 没记，关自动装车卖货 stopTruckCargo 不会松开它；现在不管 firePrompt 返回真假，只要 _promptHold == p 就记进 st.leverPrompt；② 拉杆 HoldDuration 到点由 tickPromptPulse 正常松开（或别的功能 releasePromptHold 松开）后 st.leverPrompt 没清，留下旧提示引用，之后自动交互等又按住同一根拉杆（_promptHold == 旧 p）时关自动装车卖货会误把别人的按住松开并写自动装车卖货：关；现在 tickPromptHold / releasePromptHold 松开成功时只要 _truckCargo.leverPrompt 还是这个提示就清掉
 -- v2.0.152（合并版）：修自动装车卖货关掉（关开关 / 全部停下 / 恢复默认 / 读取方案 / 文本导入 / 窗口销毁）时没有松开自己按住的卖货拉杆提示——sell_go 里 Core.firePrompt 对 HoldDuration > 0 的拉杆走 InputHoldBegin 按住（没有 fireproximityprompt 的执行器），idle 换阶段后 _promptHold 还在，关掉自动装车卖货只清 st 阶段不松开，拉杆还会被按到原计时结束甚至触发卖货；现在 sell_go 成功按住拉杆时把提示记进 st.leverPrompt，stopTruckCargo 如果当前 _promptHold 还是它就立刻 releasePromptHold("自动装车卖货：关" / 传入原因) 松开（松开失败仍由 tickPromptPulse 重试），并清掉 leverPrompt
@@ -41589,7 +41591,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.112"
+Core.VERSION = "1.3.113"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43858,6 +43860,7 @@ Core._carDrop = {
 	carPart = nil,
 	wait = 0,
 	cool = 0,
+	retryBack = false,
 	lastWhy = "空闲",
 }
 
@@ -44012,10 +44015,19 @@ function Core.carDropBack()
 end
 
 -- 取消当前流程：还在车上就传回原位，清掉阶段状态（不动已标记的表）
+-- v2.0.155：传回原位失败（没角色 / 传送写不进）不再当成功清掉 origin——保留 retryBack + origin 等 Core.tick 里的 tickCarDrop 重试（即使自动丢车里已关也会补传回去），成功的恢复才清状态
 function Core.carDropCancel()
 	local st = Core._carDrop
-	if st.phase ~= "idle" and st.phase ~= "back" and st.origin then
-		Core.carDropBack()
+	local onCar = st.retryBack == true or (st.phase ~= "idle" and st.phase ~= "back")
+	if onCar and st.origin then
+		if not Core.carDropBack() then
+			st.phase = "back"
+			st.retryBack = true
+			st.wait = 0
+			st.lastWhy = "已停止，传回原位失败，稍后重试"
+			Core.log("自动丢车里：停止时传回原位失败（没有角色或传送失败），保留原位稍后重试")
+			return false
+		end
 	end
 	st.phase = "idle"
 	st.item = nil
@@ -44025,10 +44037,12 @@ function Core.carDropCancel()
 	st.carPart = nil
 	st.wait = 0
 	st.cool = 0
+	st.retryBack = false
 	st.defenseEscaped = nil
 	st.skipBack = nil
 	st.safePos = nil
 	st.lastWhy = "已停止"
+	return true
 end
 
 -- v1.3.42：防守瞬移让路结束后重新传回车里（自动丢进车里中途被防守瞬移打断时用）
@@ -44064,6 +44078,7 @@ function Core.carDropResetFlow(reason, cool)
 	st.carPart = nil
 	st.wait = 0
 	st.cool = tonumber(cool) or 0.5
+	st.retryBack = false
 	st.defenseEscaped = nil
 	st.skipBack = nil
 	st.safePos = nil
@@ -44075,6 +44090,11 @@ function Core.setAutoCarDrop(on)
 	Core.cfg.autoCarDrop = on
 	if on then
 		local st = Core._carDrop
+		-- v2.0.155：上次停止时传回原位失败还留着 retryBack，别把 origin 重置掉；等 tickCarDrop 补传成功后自己回 idle 再开始新流程
+		if st.retryBack and st.origin then
+			Core.log("自动丢车里：开（先补上次没传回去的原位）")
+			return on
+		end
 		st.phase = "idle"
 		st.item = nil
 		st.itemName = nil
@@ -44083,6 +44103,7 @@ function Core.setAutoCarDrop(on)
 		st.carPart = nil
 		st.wait = 0
 		st.cool = 0
+		st.retryBack = false
 		st.defenseEscaped = nil
 		st.skipBack = nil
 		st.safePos = nil
@@ -44107,7 +44128,9 @@ function Core.carDropText()
 	local cfg = Core.cfg
 	local st = Core._carDrop
 	local phase = "空闲"
-	if st.phase == "to_car" then
+	if st.retryBack then
+		phase = "停止后待传回原位"
+	elseif st.phase == "to_car" then
 		phase = "已传送到车里，准备放下"
 	elseif st.phase == "dropping" then
 		phase = "已发 LootRelease，等服务器放手"
@@ -44128,6 +44151,28 @@ function Core.tickCarDrop(dt)
 	dt = tonumber(dt) or 0.1
 	local cfg = Core.cfg
 	local st = Core._carDrop
+	if st.retryBack then
+		-- v2.0.155：停止时传回原位失败的补传：自动丢车里关了也照常重试，成功后清回 idle；失败保留 origin 等下一轮
+		if st.origin and Core.carDropBack() then
+			st.phase = "idle"
+			st.item = nil
+			st.itemName = nil
+			st.origin = nil
+			st.carName = nil
+			st.carPart = nil
+			st.wait = 0
+			st.cool = 0
+			st.retryBack = false
+			st.defenseEscaped = nil
+			st.skipBack = nil
+			st.safePos = nil
+			st.lastWhy = "已停止（已补传回原位）"
+			Core.log("自动丢车里：已补传回原位")
+		else
+			st.lastWhy = "已停止，传回原位失败，稍后重试"
+		end
+		return
+	end
 	if st.cool > 0 then
 		st.cool = st.cool - dt
 		if st.cool < 1e-6 then
@@ -44758,8 +44803,13 @@ function Core.tickTruckCargo(dt)
 			-- v1.3.65：装车卖货要开始新流程时，自动丢进车里若还在途（to_car / dropping / back）先取消让路——
 			-- 否则它会被冻在原阶段，等装车卖货结束后拿着旧状态恢复，把玩家拉回旧原位甚至把已装车的赃物再标记一遍
 			-- v1.3.68：确认货区 / 卖货箱都在、真的要开始了才取消；缺货区排队期间不动自动丢进车里
-			if Core._carDrop and Core._carDrop.phase ~= "idle" then
-				Core.carDropCancel()
+			if Core._carDrop and (Core._carDrop.phase ~= "idle" or Core._carDrop.retryBack) then
+				-- v2.0.155：传回原位失败就保留 retryBack + origin，装车先等 2 秒重试，别当取消成功把玩家留在车上开始装车
+				if not Core.carDropCancel() then
+					st.lastWhy = "自动装车卖货：自动丢进车里传回原位失败，2 秒后重试"
+					st.cool = 2
+					return
+				end
 				Core._carDrop.lastWhy = "自动装车卖货开始，自动丢进车里已让路取消"
 				Core.log("自动丢进车里：" .. Core._carDrop.lastWhy)
 			end
@@ -46986,7 +47036,11 @@ function Core.interruptCarDrop(reason)
 	if not st or st.phase == "idle" then
 		return false
 	end
-	Core.carDropCancel()
+	if not Core.carDropCancel() then
+		st.lastWhy = tostring(reason or "被更高优先级接管") .. "，自动丢进车里停止时传回原位失败，稍后重试"
+		Core.log("自动丢进车里：" .. st.lastWhy)
+		return true
+	end
 	st.lastWhy = tostring(reason or "被更高优先级接管") .. "，自动丢进车里已中断并回原位"
 	Core.log("自动丢进车里：" .. st.lastWhy)
 	return true
@@ -47323,7 +47377,8 @@ function Core.tick(dt)
 			Core.tickRageBot(dt)
 		elseif takeover == "autoCarDrop" or takeover == "" then
 			-- v1.3.43：自动装车卖货进行中，自动丢进车里先让路
-			if not Core.truckCargoActive() then
+			-- v2.0.155：但自动丢进车里停止时传回原位失败（retryBack）要先补传回去，不被装车排队挡住
+			if (not Core.truckCargoActive()) or (Core._carDrop and Core._carDrop.retryBack) then
 				Core.tickCarDrop(dt)
 			end
 		end
@@ -64252,8 +64307,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.154（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.112）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.155（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.113）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.155：acore v1.3.113 修关自动丢进车里 / 全部停下 / 关窗 / 读配置取消流程时 carDropCancel 不检查 carDropBack 返回、传回原位失败也清掉 origin——角色留在车上、原位快照丢了没法重试；现在传回失败保留 origin + 新增 st.retryBack / phase=back，tickCarDrop 开头即使 cfg.autoCarDrop 已关也每轮补传（Core.tick 对 retryBack 不被装车排队挡住），成功才清状态写「已补传回原位」；setAutoCarDrop(true) 遇到 retryBack 不重置 origin，先补传再开新流程；装车卖货开始要取消自动丢进车里时传回失败不再继续装车，保持 pending 2 秒后重试；重复 stopCarDrop / interruptCarDrop 也不丢 origin（dcore 保持 v1.0.24）
 --   v2.0.154：acore v1.3.112 修关自动交互 / 读配置 / 恢复默认时 stopAutoPrompt 无条件 releasePromptHold，把自动装车卖货正在按住的卖货拉杆提前松开——装车 sell_go 也共用 Core.firePrompt / _promptHold 并记在 st.leverPrompt；现在 stopAutoPrompt 发现 _promptHold 正是装车记下的拉杆时只清 AP 状态不松，交给 tickPromptHold 到点或 stopTruckCargo / 全部停下松开；装车松开失败时 stopTruckCargo 已清 leverPrompt，随后 stopAutoPrompt 仍会重试松开；自动交互自己按住的普通提示仍照常松（dcore 保持 v1.0.24）
 --   v2.0.153：acore v1.3.111 修 v2.0.152 自动装车卖货拉杆记录两个漏口——① sell_go 只在 firePrompt 返回 true 时才记 st.leverPrompt，0 秒拉杆 InputHoldBegin 成功但立刻 InputHoldEnd 报错时 firePrompt 把提示留在 _promptHold 里返回 false，leverPrompt 没记，关装车不松；现在只要 _promptHold == p 就记；② 拉杆 HoldDuration 到点正常松开 / 别的功能 releasePromptHold 松开成功后 st.leverPrompt 没清，之后自动交互又按住同一拉杆，关装车会误松别人的按住；现在 tickPromptHold / releasePromptHold 成功松开时顺手清 leverPrompt（dcore 保持 v1.0.24）
 --   v2.0.152：acore v1.3.110 修自动装车卖货关掉时没有松开自己按住的卖货拉杆提示——sell_go 里 Core.firePrompt 对 HoldDuration > 0 的拉杆走 InputHoldBegin 按住（没有 fireproximityprompt 的执行器），关开关 / 全部停下只清 st 阶段，_promptHold 不松开，拉杆还会被按到原计时结束甚至触发卖货；现在 sell_go 成功按住拉杆时记进 st.leverPrompt，stopTruckCargo 如果 _promptHold 还是它就立刻 releasePromptHold 松开（松开失败保留快照等 tickPromptPulse 重试），并清掉 leverPrompt（dcore 保持 v1.0.24）
@@ -64386,7 +64442,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.154"
+local MERGED_VERSION = "2.0.155"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
