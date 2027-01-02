@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.67
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.68
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.67" -- 2027-01-02 优化：收回/展开过渡与弹层等 blocked 状态禁止启动控件抬起/悬停，运行中的抬起立即落回，收起完成再兜底复位当前页与关闭按钮，修复过渡中按住控件、面板隐藏后松手丢失导致的卡抬起
+Config.VERSION = "1.0.68" -- 2027-01-02 Bug 修复：延迟添加到已构建页签的控件/标签构建后补跑 Panel.relayout，修复非 1 缩放视口下后加条目文字字号/描边未随视口缩放、比既有条目明显偏大的问题
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -7451,6 +7451,11 @@ function Runtime:_placeLateItem(tab, item)
 		ensureFeatureApplyBelow(tab, cy + h / 2)
 	end
 	self:_buildItem(tab, item, cy)
+	-- v1.0.68：已构建页签后加的条目也要像首次构建一样补跑一次视口重排，
+	-- 否则新建的文字（Util.textLabel / 滑块数值文本）只带设计字号，在非 1 缩放视口下比既有条目明显偏大
+	pcall(function()
+		Panel.relayout(self)
+	end)
 	self:_refreshAllDots()
 	self:_updateScrollBounds(tab)
 	-- v1.0.38：只有正在看的页签才刷新滚动位置/共享滚动条；给后台未显示页加控件不污染当前页
@@ -9093,7 +9098,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.67",
+	version = "1.0.68",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
