@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.167  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.168  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.124（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.125（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.124 和 1.0.24），
-      外层合并版号 v2.0.167，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.125 和 1.0.24），
+      外层合并版号 v2.0.168，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.167 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.168 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.168（acore v1.3.125 修自动装车卖货提前失败进 load_finish 后被覆盖成「出发装车完成」：DropStashed 超时 / LootGrab 超时 / 手里赃物不见了且不在货区 / LootRelease 后手里还拿着 / 放完不在货区这些失败分支都只设 phase=load_finish 和失败 lastWhy，下一 tick load_finish 无条件改写成「出发装车完成：共放进卡车货区 N 件」并写完成日志，真实失败原因丢了还报成功；现在 _truckCargo 新增 loadFail / loadFailLogged（开装车 / 停止清零），失败分支置 loadFail=true，已经写过失败日志的（load_pin / load_release_wait 不在货区）置 loadFailLogged=true 不重复写；load_finish 保留失败原因并写失败日志（没写过才写）、清 loadFail / loadFailLogged 后照旧按 pending 冷却，正常收尾才写完成；核心 1.3.124 → 1.3.125，aui / dcore 不动，dcore v1.0.24）
   v2.0.167（acore v1.3.124 修自动装车卖货「手里没了但没真进箱却计装车 / 卸货」：load_pin / unload_to_sell / load_release_wait / unload_release_wait 以前只看 heldLoot 为空就涨 loads / unloads 或算完成，手里赃物被丢掉 / 被抢 / 模型被移走但不在货区 / 卖货箱也照样计数；现在新增 Core.lootInBox(item, box)，用 pcall 读 Core.lootPos 并 Core.boxHas 确认模型还在且位置真在目标箱里才计数，load_pin / load_release_wait 不在货区不计装车并进 load_finish，unload_to_sell 不在卖货箱不计卸货并回 unload_go 重翻货区，unload_release_wait 不在卖货箱记 failed 跳过且不计卸货；新增 _truckCargo.verifyFails 同一次只写一条日志、换件 / 成功 / 停止清零；核心 1.3.123 → 1.3.124，aui / dcore 不动，dcore v1.0.24）
   v2.0.166（acore v1.3.123 修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点：pinLootAt 写完读回 part.Position，和落点误差 <= 0.25 格（平方 <= 0.0625）才算成功，PivotTo / CFrame / Position 写报错 / 静默没动 / 被夹走 / 读不回都返回 false；load_pin / load_release_wait / unload_to_sell / unload_release_wait 先看 pin 结果，false 不发 LootRelease、不涨次数、不推进阶段，写落点写不进原因并按 pinFails 只写一条日志，恢复成功才发货；核心 1.3.122 → 1.3.123，aui / dcore 不动，dcore v1.0.24）
   v2.0.165（acore v1.3.122 修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回：Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false，_moveFrame 暂停清理和 stopMove 也只 pcall 写；写不进时仍清 Body / 写飞行关 / 断连接（stopMove 返回 true），角色卡在 PlatformStand=true 不能走；现在写入后读回确认，失败不清理飞行状态 / 不写关 / 恢复 cfg.fly=true / 保持 Stepped，写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试只写一条日志；stopMove 失败返回 false 并保留 Body / flying / conn；aui 全部停下失败 toast 把飞行算进没关掉还开着；核心 1.3.121 → 1.3.122，dcore 保持 1.0.24）
@@ -41181,6 +41182,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.168（合并版）：修自动装车卖货提前失败进 load_finish 后下一 tick 被覆盖成「出发装车完成」——DropStashed 超时没等到赃物 / LootGrab 超时 / 手里赃物不见了且不在货区 / LootRelease 后手里还拿着（服务器没放）/ 放完不在货区这些失败分支都只设 phase=load_finish 和失败 lastWhy，下一 tick load_finish 无条件把 lastWhy 改写成「出发装车完成：共放进卡车货区 N 件」并写完成日志，真实失败原因丢了、日志和状态还报成功；现在 _truckCargo 新增 loadFail / loadFailLogged（开装车 / 停止清零），失败分支置 loadFail=true，已经写过失败日志的（load_pin / load_release_wait 不在货区）置 loadFailLogged=true 不重复写；load_finish 看到 loadFail 就保留失败原因（不补「出发装车」前缀），没写过才写「自动装车卖货：<失败原因>」日志，清 loadFail / loadFailLogged 后照旧按 pending 冷却，正常收尾才写完成
 -- v2.0.167（合并版）：修自动装车卖货「手里没了但没真进箱却计装车 / 卸货」——load_pin / unload_to_sell / load_release_wait / unload_release_wait 以前只看 Core.heldLoot() 为空就涨 loads / unloads 或算完成，手里赃物被丢掉 / 被抢 / 模型被移走但不在货区 / 卖货箱也照样计数；现在新增 Core.lootInBox(item, box)，用 pcall 读 Core.lootPos 并 Core.boxHas 确认赃物模型还在且位置真在目标箱里才计数，load_pin / load_release_wait 不在货区就不计装车并进 load_finish，unload_to_sell 不在卖货箱就不计卸货并回 unload_go 重翻货区，unload_release_wait 不在卖货箱就把这件记 failed 跳过（不计卸货），新增 _truckCargo.verifyFails 同一次只写一条日志、换件 / 成功 / 停止清零
 -- ============================================================================
 -- 犯罪模拟器助手 v1.3.0 · 核心逻辑（不依赖 WindUI，可单独跑离线测试）
@@ -41614,7 +41616,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.124"
+Core.VERSION = "1.3.125"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -44518,6 +44520,8 @@ Core._truckCargo = {
 	releaseFails = 0,
 	pinFails = 0,
 	verifyFails = 0,
+	loadFail = false,
+	loadFailLogged = false,
 	failed = {},
 	beforeLoot = nil,
 	lastWhy = "未开始",
@@ -44789,6 +44793,8 @@ function Core.stopTruckCargo(reason)
 	st.releaseFails = 0
 	st.pinFails = 0
 	st.verifyFails = 0
+	st.loadFail = false
+	st.loadFailLogged = false
 	st.tries = 0
 	st.failed = {}
 	st.beforeLoot = nil
@@ -44986,6 +44992,8 @@ function Core.tickTruckCargo(dt)
 				st.releaseFails = 0
 				st.pinFails = 0
 				st.verifyFails = 0
+				st.loadFail = false
+				st.loadFailLogged = false
 				st.item = nil
 				st.phase = "load_go"
 				st.lastWhy = "出发装车：开始把手里和已存赃物放进卡车货区"
@@ -45061,6 +45069,7 @@ function Core.tickTruckCargo(dt)
 		end
 		if st.wait <= 0 then
 			st.beforeLoot = nil
+			st.loadFail = true
 			st.phase = "load_finish"
 			st.lastWhy = "出发装车：DropStashed 后没等到赃物，先停"
 		end
@@ -45079,6 +45088,7 @@ function Core.tickTruckCargo(dt)
 			return
 		end
 		if st.wait <= 0 then
+			st.loadFail = true
 			st.phase = "load_finish"
 			st.lastWhy = "出发装车：LootGrab 没拿到（超时），先停"
 		end
@@ -45091,7 +45101,9 @@ function Core.tickTruckCargo(dt)
 				st.lastWhy = "出发装车：手里的「" .. tostring(st.itemName or "?") .. "」不见了且不在货区，没计装车，先停"
 				if st.verifyFails == 1 then
 					Core.log("自动装车卖货：" .. st.lastWhy)
+					st.loadFailLogged = true
 				end
+				st.loadFail = true
 				st.phase = "load_finish"
 				return
 			end
@@ -45147,6 +45159,7 @@ function Core.tickTruckCargo(dt)
 		end
 		if held then
 			st.lastWhy = "出发装车：LootRelease 后手里还拿着（服务器没放）"
+			st.loadFail = true
 			st.phase = "load_finish"
 			return
 		end
@@ -45155,7 +45168,9 @@ function Core.tickTruckCargo(dt)
 			st.lastWhy = "出发装车：LootRelease 后手里没了但「" .. tostring(st.itemName or "?") .. "」不在货区，没计装车，先停"
 			if st.verifyFails == 1 then
 				Core.log("自动装车卖货：" .. st.lastWhy)
+				st.loadFailLogged = true
 			end
+			st.loadFail = true
 			st.phase = "load_finish"
 			return
 		end
@@ -45172,8 +45187,22 @@ function Core.tickTruckCargo(dt)
 		st.cool = st.pending and 0 or 1.0
 		st.item = nil
 		st.beforeLoot = nil
-		st.lastWhy = "出发装车完成：共放进卡车货区 " .. tostring(st.loads or 0) .. " 件"
-		Core.log("自动装车卖货：" .. st.lastWhy)
+		-- v1.3.125：装车失败提前进 load_finish 时不再覆盖成「出发装车完成」并写完成日志，保留真实失败原因；正常收尾才写完成
+		if st.loadFail then
+			st.loadFail = false
+			local why = tostring(st.lastWhy or "出发装车提前停止")
+			if not why:find("出发装车", 1, true) then
+				why = "出发装车：" .. why
+			end
+			st.lastWhy = why
+			if not st.loadFailLogged then
+				Core.log("自动装车卖货：" .. why)
+			end
+			st.loadFailLogged = false
+		else
+			st.lastWhy = "出发装车完成：共放进卡车货区 " .. tostring(st.loads or 0) .. " 件"
+			Core.log("自动装车卖货：" .. st.lastWhy)
+		end
 		return
 	end
 	if st.phase == "unload_go" then
@@ -64796,8 +64825,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.167（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.124）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.168（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.125）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.168：acore v1.3.125 修自动装车卖货提前失败进 load_finish 后被覆盖成「出发装车完成」——DropStashed 超时 / LootGrab 超时 / 手里赃物不在货区 / LootRelease 后仍拿着 / 放完不在货区等失败分支设 loadFail=true，load_finish 保留真实失败原因并写失败日志（已写过的不重复）、清 loadFail / loadFailLogged，正常收尾才写完成；aui / dcore 保持不动，dcore v1.0.24
 --   v2.0.167：acore v1.3.124 修自动装车卖货「手里没了但没真进箱却计装车 / 卸货」——load_pin / unload_to_sell / load_release_wait / unload_release_wait 以前只看 Core.heldLoot() 为空就涨 loads / unloads 或算完成；现在新增 Core.lootInBox(item, box)，用 pcall 读 Core.lootPos 并 Core.boxHas 确认赃物模型还在且位置真在货区 / 卖货箱里才计数，load_pin / load_release_wait 不在货区不计装车并进 load_finish，unload_to_sell 不在卖货箱不计卸货并回 unload_go 重翻货区，unload_release_wait 不在卖货箱记 failed 跳过（不计卸货）；新增 _truckCargo.verifyFails，同一次失败只写一条日志，换件 / 成功 / 停止清零（aui / dcore 保持不动，dcore v1.0.24）
 --   v2.0.166：acore v1.3.123 修自动装车卖货 pinLootAt 不读回落点、发货前不确认赃物真被按到货区 / 卖货箱落点——Core.pinLootAt 对 PivotTo / part.CFrame / part.Position 只 pcall 不看结果，找到部件就返回 true；调用方全忽略返回值，在 load_pin / load_release_wait / unload_to_sell / unload_release_wait 照样发 LootRelease、涨 loads / unloads 或过阶段，赃物其实掉在玩家脚边 / 原地；现在 pinLootAt 写完读回 part.Position，和落点误差 <= 0.25 格（平方 <= 0.0625）才算成功，写报错 / 静默没动 / 被夹走 / 读不回都 false；四个发货阶段先看 pin 结果，false 不发 LootRelease、不涨次数、不推进阶段，写落点写不进原因并按 pinFails 只写一条日志，恢复成功才在 wait 到点后发货（aui / dcore 保持不动，dcore v1.0.24）
 --   v2.0.165：acore v1.3.122 修关飞行 / 暂停 / 全部停下 / 关窗还原 Humanoid.PlatformStand 只 pcall 不读回——Core.setFly(false) 先把 cfg.fly 置 false、断开移动 Stepped 再 pcall 写 PlatformStand=false；_moveFrame 暂停清理 / stopMove 也只 pcall 写；PlatformStand 写不进时仍清 Body、写飞行关并断连接（stopMove 还返回 true），角色一直卡在 PlatformStand=true 不能走；现在写后读回确认，失败不清理飞行状态 / 不写关 / 恢复 cfg.fly=true / 保持 Stepped，写「飞行：关失败（Humanoid.PlatformStand 还原写不进，飞行保持开着）」，暂停时每帧重试只写一条日志；stopMove 失败返回 false 并保留 Body / flying / conn；aui 全部停下失败 toast 把飞行算进没关掉还开着（dcore 保持 v1.0.24）
@@ -64943,7 +64973,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.167"
+local MERGED_VERSION = "2.0.168"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
