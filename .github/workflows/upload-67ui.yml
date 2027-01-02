@@ -1,0 +1,48 @@
+name: upload-67ui
+
+on:
+  push:
+    paths:
+      - .github/workflows/upload-67ui.yml
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if curl -L --fail --connect-timeout 20 --max-time 180 --retry 2 --retry-delay 5 -o /tmp/new_67ui.lua "https://aka.doubaocdn.com/s/0eSfGydosc"; then ok=1; break; fi
+            echo "download attempt $i failed; sleep"; sleep 8
+          done
+          [ "$ok" = "1" ]
+          stat -c '%s' /tmp/new_67ui.lua
+          [ "$(stat -c '%s' /tmp/new_67ui.lua)" = "7332313" ]
+          echo "607daa5adc14a4febd8ff418cc9b9876  /tmp/new_67ui.lua" | md5sum -c -
+          echo "b82ce2b58db2c391e4fd56374fe010c9e37e308b35ff430041cdf5668501e448  /tmp/new_67ui.lua" | sha256sum -c -
+          head -3 /tmp/new_67ui.lua | grep -q 'v1.0.61'
+      - name: Push update
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5 6 7 8; do
+            git fetch origin 3.2.81
+            git reset --hard FETCH_HEAD
+            cp /tmp/new_67ui.lua "67 星空 UI.lua"
+            git rm -f --ignore-unmatch .github/workflows/upload-67ui.yml
+            git add "67 星空 UI.lua"
+            if git diff --cached --quiet; then echo "no changes"; break; fi
+            git commit -m "Update 67 星空 UI.lua to v1.0.61"
+            if git push origin HEAD:3.2.81; then echo "pushed"; break; fi
+            echo "push attempt $i failed; sleep"; sleep 10
+          done
