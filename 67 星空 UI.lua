@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.68
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.69
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.68" -- 2027-01-02 Bug 修复：延迟添加到已构建页签的控件/标签构建后补跑 Panel.relayout，修复非 1 缩放视口下后加条目文字字号/描边未随视口缩放、比既有条目明显偏大的问题
+Config.VERSION = "1.0.69" -- 2027-01-02 优化：页签 builder 内批量 Add* 不再逐条全量重排/刷圆点/更新滚动，builder 收尾统一重排一次；Panel.relayout 改用固定写入器并跳过同值写入
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -4019,6 +4019,44 @@ function Panel.applyScale(app, k, cx, cy)
 	end)
 end
 
+-- v1.0.69：视口重排的固定写入器，避免每次 relayout 对每个文字/描边新建 pcall 闭包，
+-- 且属性已是目标值时不重复写入；Panel.relayout 批量调用后统一累计 perf.layout 诊断计数。
+local function relayoutTextInst(inst, design, s)
+	if inst.Parent == nil then
+		return
+	end
+	local scaled = math.max(8, math.floor(design * s + 0.5))
+	if inst.TextSize ~= scaled then
+		inst.TextSize = scaled
+	end
+	local con = Util.textConstraint[inst]
+	if con then
+		if con.MaxTextSize ~= scaled then
+			con.MaxTextSize = scaled
+		end
+		local minSize = math.max(6, math.floor(6 * s + 0.5))
+		if con.MinTextSize ~= minSize then
+			con.MinTextSize = minSize
+		end
+	end
+end
+
+local function relayoutStrokeInst(st, s)
+	local obj = st.obj
+	if obj == nil or obj.Parent == nil then
+		return
+	end
+	local target
+	if st.fixed then
+		target = math.max(1, st.design)
+	else
+		target = math.max(0.6, st.design * s)
+	end
+	if obj.Thickness ~= target then
+		obj.Thickness = target
+	end
+end
+
 -- 视口适配：计算 Stage 缩放 s 与原点 ox/oy，并更新所有注册字号 / 描边厚度
 function Panel.relayout(app)
 	local vw, vh = 1280, 720
@@ -4042,32 +4080,23 @@ function Panel.relayout(app)
 		app.stage.Position = UDim2.fromOffset(app.ox, app.oy)
 	end)
 	-- 字号
+	local textCount = 0
 	for inst, design in pairs(Util.textRegistry) do
-		pcall(function()
-			if inst.Parent ~= nil then
-				local scaled = math.max(8, math.floor(design * s + 0.5))
-				inst.TextSize = scaled
-				local con = Util.textConstraint[inst]
-				if con then
-					con.MaxTextSize = scaled
-					con.MinTextSize = math.max(6, math.floor(6 * s + 0.5))
-				end
-			end
-		end)
+		textCount = textCount + 1
+		pcall(relayoutTextInst, inst, design, s)
 	end
 	-- 描边厚度
 	local strokes = app.strokes
+	local strokeCount = 0
 	for i = 1, #strokes do
-		local st = strokes[i]
-		pcall(function()
-			if st.obj.Parent ~= nil then
-				if st.fixed then
-					st.obj.Thickness = math.max(1, st.design)
-				else
-					st.obj.Thickness = math.max(0.6, st.design * s)
-				end
-			end
-		end)
+		strokeCount = strokeCount + 1
+		pcall(relayoutStrokeInst, strokes[i], s)
+	end
+	local layoutPerf = app.perf and app.perf.layout
+	if layoutPerf then
+		layoutPerf.calls = layoutPerf.calls + 1
+		layoutPerf.texts = layoutPerf.texts + textCount
+		layoutPerf.strokes = layoutPerf.strokes + strokeCount
 	end
 	return s
 end
@@ -5255,6 +5284,8 @@ function Runtime.new(opts)
 		fade = { calls = 0, writes = 0, captures = 0, captured = 0, skips = 0, staticSkips = 0, constProps = 0, pcalls = 0, batchedProps = 0 },
 		-- v1.0.32：关键帧插值计数（calls=采样总次数，reuseCalls=原地写入次数，allocs=兼容包装新建表次数）
 		sample = { calls = 0, reuseCalls = 0, allocs = 0 },
+		-- v1.0.69：Panel.relayout 调用与遍历量计数（calls=重排次数，texts=遍历文字对象总数，strokes=遍历描边总数）
+		layout = { calls = 0, texts = 0, strokes = 0 },
 	}
 	app._saveDirty = false
 	app._saveDebounceT = 0
@@ -6651,8 +6682,11 @@ function Runtime:_ensureTab(tab)
 		Pages.buildFeature(self, tab)
 	elseif tab.builder then
 		-- v1.0.38：自定义 builder 抛错时不再让 SetTab 整个中断、页签半成品；
-		-- 捕获后记到 tab.buildError 并继续把已有条目排完，页签仍能正常打开
+		-- 捕获后记到 tab.buildError 并继续把已有条目排完，页签仍能正常打开。
+		-- v1.0.69：builder 期间标记 building，Add* 只构建控件不逐条全量重排，收尾统一重排一次
+		tab.building = true
 		local okB, errB = pcall(tab.builder, self, tab)
+		tab.building = false
 		if not okB then
 			tab.buildError = tostring(errB)
 			pcall(function()
@@ -7451,6 +7485,11 @@ function Runtime:_placeLateItem(tab, item)
 		ensureFeatureApplyBelow(tab, cy + h / 2)
 	end
 	self:_buildItem(tab, item, cy)
+	-- v1.0.69：页签 builder 正在批量添加条目时只建控件；builder 结束由 _ensureTab 统一 _refreshAllDots + Panel.relayout，
+	-- 随后 SetTab 调 _updateScrollBounds/applyScroll，避免 N 个条目触发 N 次全量字号/描边遍历与全表圆点扫描
+	if tab.building then
+		return
+	end
 	-- v1.0.68：已构建页签后加的条目也要像首次构建一样补跑一次视口重排，
 	-- 否则新建的文字（Util.textLabel / 滑块数值文本）只带设计字号，在非 1 缩放视口下比既有条目明显偏大
 	pcall(function()
@@ -9098,7 +9137,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.68",
+	version = "1.0.69",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
