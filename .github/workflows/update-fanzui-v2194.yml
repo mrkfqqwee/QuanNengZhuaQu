@@ -1,0 +1,46 @@
+name: Update fanzui_v2.lua to v2.0.194
+on:
+  push:
+    branches: ["3.2.81"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download built script and update fanzui_v2.lua
+        run: |
+          set -e
+          URL="https://aka.doubaocdn.com/s/OcaFfjxJTI"
+          MD5="11015114f2f7f6b31e6f0187dc54821f"
+          BYTES="2680569"
+          ok=0
+          for i in 1 2 3 4 5 6 7 8; do
+            if curl -4 --connect-timeout 30 --max-time 240 --retry 3 --retry-delay 5 --retry-all-errors -fsSL "$URL" -o /tmp/fanzui.lua; then
+              got=$(md5sum /tmp/fanzui.lua | awk '{print $1}')
+              size=$(stat -c%s /tmp/fanzui.lua)
+              echo "try $i md5=$got size=$size"
+              if [ "$got" = "$MD5" ] && [ "$size" = "$BYTES" ]; then ok=1; break; fi
+            fi
+            sleep 8
+          done
+          if [ "$ok" != "1" ]; then echo "download/md5 check failed"; exit 1; fi
+          cp /tmp/fanzui.lua fanzui_v2.lua
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/update-fanzui-v2194.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.194"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then exit 0; fi
+            git fetch origin 3.2.81
+            git rebase origin/3.2.81 || true
+            sleep 4
+          done
+          exit 1
