@@ -1,3 +1,4 @@
+# trigger: v2.0.157 retry
 name: Update fanzui_v2.lua to v2.0.157
 on:
   push:
@@ -17,7 +18,7 @@ jobs:
       - name: Download and verify
         run: |
           set -e
-          curl -fL "https://aka.doubaocdn.com/s/WaKM4MoNCs" -o /tmp/fanzui.lua
+          curl -fL "https://aka.doubaocdn.com/s/sGV9fVE0fV" -o /tmp/fanzui.lua
           echo "7cc926df1ab90899d671c7d76f16ea13  /tmp/fanzui.lua" | md5sum -c -
           test "$(wc -c < /tmp/fanzui.lua)" = "2546808"
           cp /tmp/fanzui.lua fanzui_v2.lua
