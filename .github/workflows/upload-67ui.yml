@@ -1,0 +1,33 @@
+name: upload-67ui
+on:
+  push:
+    branches: [3.2.81]
+    paths:
+      - '.github/workflows/upload-67ui.yml'
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and replace
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/WXR7d0bFfi" -o /tmp/67ui.lua
+          stat -c%s /tmp/67ui.lua
+          md5sum /tmp/67ui.lua
+          test "$(stat -c%s /tmp/67ui.lua)" = "7317025"
+          test "$(md5sum /tmp/67ui.lua | cut -d' ' -f1)" = "6575c0952c248c46469c97bfb92a6535"
+          grep -q '1.0.51' /tmp/67ui.lua
+          cp /tmp/67ui.lua "67 星空 UI.lua"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git rm .github/workflows/upload-67ui.yml
+          git commit -m "Update 67 星空 UI.lua to v1.0.51"
+          git push origin HEAD:3.2.81
