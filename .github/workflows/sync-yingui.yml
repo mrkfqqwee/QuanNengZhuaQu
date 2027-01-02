@@ -1,0 +1,31 @@
+name: sync-yingui
+on:
+  push:
+    paths:
+      - .github/workflows/sync-yingui.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+      - name: Download verify replace and self-remove
+        run: |
+          set -e
+          curl -L -A "Mozilla/5.0" -o yingui_new.lua "https://aka.doubaocdn.com/s/gKQnn6n2Nz"
+          wc -c yingui_new.lua
+          md5sum yingui_new.lua
+          test "$(wc -c < yingui_new.lua)" -eq 563857
+          test "$(md5sum yingui_new.lua | cut -d' ' -f1)" = "2aa2a39d15c40d9139c58f14e3908663"
+          grep -q "v4.1.20" yingui_new.lua
+          grep -q "SetTab 不再触发 MegaBurst" yingui_new.lua
+          cp yingui_new.lua "yingUI AI 乱改版.lua"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add "yingUI AI 乱改版.lua"
+          git rm .github/workflows/sync-yingui.yml
+          git commit -m "Update yingUI AI 乱改版.lua to v4.1.20 (remove tab-switch mega flash)"
+          git push origin HEAD:3.2.81
