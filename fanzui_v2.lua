@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.188  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.189  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.145（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.146（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.145 和 1.0.24），
-      外层合并版号 v2.0.188，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.146 和 1.0.24），
+      外层合并版号 v2.0.189，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.188 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.189 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
-  v2.0.188：acore v1.3.145 修飞行回退朝向从来没存：v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.145 → 1.3.145，aui / dcore 不动，dcore v1.0.24）
+  v2.0.189：acore v1.3.146 修穿墙·反检测 Stepped 路径最后两处直接读函数不兜底：`_stealthRayParams` 直接读 RaycastParams.new、`_stealthCast` 直接读 workspace.Raycast 并直接传给 pcall（字段读取在 pcall 外），读报错会抛异常打断 RunService.Stepped；现在都先用 pcall(Core._readField, ...) 读函数，读报错 / 不是函数 / 调用报错返回 nil 这次不穿墙、下一帧重试，恢复后照常；核心 1.3.145 → 1.3.146，aui / dcore 不动，dcore v1.0.24）
+  v2.0.188：acore v1.3.145 修飞行回退朝向从来没存：v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.144 → 1.3.145，aui / dcore 不动，dcore v1.0.24）
   v2.0.187：acore v1.3.144 修移动 Stepped 回调里剩下的直接读属性：飞行相机 CurrentCamera / CFrame / LookVector / X,Y,Z 与输入函数 IsKeyDown、飞行 Body.Parent、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 的速度向量 X,Y,Z 读报错全改 pcall / 共享辅助（Core._camLook / Core._parentIs）；相机读报错退上次朝向 / 默认朝前且这帧不跟 gyro，输入读报错当没按，Body.Parent 读报错清掉重建，状态名读报错退回 tostring，速度向量读报错当前速度按 0 或判失败不抛到 RunService.Stepped，恢复后照常；核心 1.3.143 → 1.3.144，aui / dcore 不动，dcore v1.0.24）
   v2.0.186：acore v1.3.143 修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底：Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide 改 pcall（穿墙坏部件这次跳过、下一轮重试），穿墙·反检测 hum.MoveDirection / hrp.Position / RaycastResult.Distance 改 pcall（读报错这次不穿墙、下一帧重试），踏空读 hum.ChangeState 改 pcall（读报错只跳过 ChangeState、照常算跳）；读报错不再抛到 RunService.Stepped，恢复后照常；核心 1.3.142 → 1.3.143，aui / dcore 不动，dcore v1.0.24）
   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）：findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24）
@@ -41202,6 +41203,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.189（合并版）：修穿墙·反检测 Stepped 路径里最后两处直接读函数不兜底——`Core._stealthRayParams` 直接读 `RaycastParams.new`、`Core._stealthCast` 直接读 `workspace.Raycast` 并把 `workspace.Raycast` 直接传给 pcall（字段读取发生在 pcall 外），读报错会抛异常打断 `RunService.Stepped` 整条移动回调；现在两处都先用 `pcall(Core._readField, ...)` 读函数、读报错 / 不是函数 / 调用报错都返回 nil 这次不穿墙、下一帧重试，恢复后照常
 -- v2.0.188（合并版）：修飞行相机读报错时的「上次朝向」根本没存——v2.0.187 加了 MV.fallbackLook 回退但相机正常时从没写进去，一读报错永远退回默认 -Z，不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后把最终朝向写进 MV.fallbackLook，之后读报错才真的退上次朝向，没成功过 / 回退向量读坏才用默认 -Z；恢复后照常跟相机
 -- v2.0.187（合并版）：修移动 Stepped 回调里剩下的直接读属性抛异常——飞行相机（CurrentCamera / CFrame / LookVector / X,Y,Z）与输入函数 IsKeyDown、飞行 Body 父级、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 速度向量 X,Y,Z 读报错全改 pcall / 共享辅助；读报错退默认朝向 / 当没按键 / 重建 Body / 当前速度按 0 或判定失败不抛到 Stepped，恢复后照常
 -- v2.0.186（合并版）：修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底——Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide、hum.MoveDirection / hrp.Position / RaycastResult.Distance、hum.ChangeState 全改 pcall；读报错不抛到 RunService.Stepped，坏部件 / 这次不穿墙 / 这次不调 ChangeState，下一帧照常重试；恢复后照常
@@ -41656,7 +41658,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.145"
+Core.VERSION = "1.3.146"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -50675,10 +50677,15 @@ function Core._stealthRayParams(ch)
 	if MV.stealthParams and MV.stealthChar == ch then
 		return MV.stealthParams
 	end
-	if type(RaycastParams) ~= "table" or type(RaycastParams.new) ~= "function" then
+	if type(RaycastParams) ~= "table" then
 		return nil
 	end
-	local ok, rp = pcall(RaycastParams.new)
+	-- v2.0.189：RaycastParams.new 读报错不能抛到 Stepped——读不到当这次不穿墙
+	local okFn, fn = pcall(Core._readField, RaycastParams, "new")
+	if not okFn or type(fn) ~= "function" then
+		return nil
+	end
+	local ok, rp = pcall(fn)
 	if not ok or not rp then
 		return nil
 	end
@@ -50696,11 +50703,13 @@ function Core._stealthCast(origin, dx, dy, dz, dist, params)
 	if type(workspace) ~= "table" and type(workspace) ~= "userdata" then
 		return nil
 	end
-	if type(workspace.Raycast) ~= "function" then
+	-- v2.0.189：workspace.Raycast 读报错 / 调用报错都不能抛到 Stepped——读不到这次不穿墙
+	local okFn, fn = pcall(Core._readField, workspace, "Raycast")
+	if not okFn or type(fn) ~= "function" then
 		return nil
 	end
 	local ov = makeVec(dx * dist, dy * dist, dz * dist)
-	local ok, hit = pcall(workspace.Raycast, workspace, origin, ov, params)
+	local ok, hit = pcall(fn, workspace, origin, ov, params)
 	if not ok then
 		return nil
 	end
@@ -65803,9 +65812,10 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.188（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.145）+ 绘制 5 个（核心 v1.0.24）
---   v2.0.188：acore v1.3.145 修飞行回退朝向从来没存——v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.145 → 1.3.145，aui / dcore 不动，dcore v1.0.24
+-- 犯罪模拟器助手+绘制 v2.0.189（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.146）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.189：acore v1.3.146 修穿墙·反检测 Stepped 路径最后两处直接读函数不兜底——`_stealthRayParams` 直接读 RaycastParams.new、`_stealthCast` 直接读 workspace.Raycast 并直接传给 pcall（字段读取在 pcall 外），读报错会抛异常打断 RunService.Stepped；现在都先用 pcall(Core._readField, ...) 读函数，读报错 / 不是函数 / 调用报错返回 nil 这次不穿墙、下一帧重试，恢复后照常；核心 1.3.145 → 1.3.146，aui / dcore 不动，dcore v1.0.24
+--   v2.0.188：acore v1.3.145 修飞行回退朝向从来没存——v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.144 → 1.3.145，aui / dcore 不动，dcore v1.0.24
 --   v2.0.187：acore v1.3.144 修移动 Stepped 回调里剩下的直接读属性——飞行相机 CurrentCamera / CFrame / LookVector / X,Y,Z 与输入函数 IsKeyDown、飞行 Body.Parent、踏空 GetState / Name / tostring、踏空与 _setRootLinearVelocity 的速度向量 X,Y,Z 读报错全改 pcall / 共享辅助（Core._camLook / Core._parentIs）；相机读报错退上次朝向 / 默认朝前且这帧不跟 gyro，输入读报错当没按，Body.Parent 读报错清掉重建，状态名读报错退回 tostring，速度向量读报错当前速度按 0 或判失败不抛到 RunService.Stepped，恢复后照常；核心 1.3.143 → 1.3.144，aui / dcore 不动，dcore v1.0.24
 --   v2.0.186：acore v1.3.143 修移动 Stepped 回调（飞行 / 穿墙 / 穿墙·反检测 / 踏空）里最后几处直接读属性没兜底——Core.hrp（Core.char）/ GetDescendants / IsA / part.CanCollide 改 pcall（穿墙坏部件这次跳过、下一轮重试），穿墙·反检测 hum.MoveDirection / hrp.Position / RaycastResult.Distance 改 pcall（读报错这次不穿墙、下一帧重试），踏空读 hum.ChangeState 改 pcall（读报错只跳过 ChangeState、照常算跳）；读报错不再抛到 RunService.Stepped，恢复后照常；核心 1.3.142 → 1.3.143，aui / dcore 不动，dcore v1.0.24
 --   v2.0.185：acore v1.3.142 把剩下路径里 Humanoid 属性直接读报错也兜住（不只自己）——findTarget / rageTargets / findKillMate / tickKillMate / startKillMate / killMateText 读 Health 报错分别跳过目标 / lastHp 留空 / 显示「-」/ 保持 active 先等下一轮；policeNear / sightThreat / witnessThreat 读 Health 报错当还活着（不跳过威胁）；reportLine / playersText 玩家行 Health / MaxHealth 读报错显示「-」，不打断整轮；飞行 _moveFrame / stopMove / setFly 读 PlatformStand 改 pcall、Core.hum 改 _safeHum，读不到时保守保持飞行开着、写不进不抛；踏空 _airJumpDown / _normalJumpSpeed / _isAirborne 读 Jump / JumpPower / UseJumpPower / JumpHeight / FloorMaterial 改 pcall；_charSaveHum 六项原值安全读取，任一读报错不存半张快照、_charApplyHum 报保存失败；恢复后照常；核心 1.3.141 → 1.3.142，aui / dcore 不动，dcore v1.0.24
@@ -65971,7 +65981,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.188"
+local MERGED_VERSION = "2.0.189"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
