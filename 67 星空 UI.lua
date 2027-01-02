@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.47
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.48
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.47"
+Config.VERSION = "1.0.48"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1370,6 +1370,7 @@ function Motion.cancelTween(tw)
 end
 
 -- 关键帧时间轴：key 覆盖注册在同一 key 的旧动画；applyFn(e, p)（e 已缓动，p 为 0..1 线性）
+-- v1.0.48：运行中的关键帧动画登记收尾函数到 app._animFinishers，关补间动效时由 Runtime:_settleAnimations 立即落到 p=1 终态
 function Motion.anim(app, key, dur, easeName, applyFn, doneFn)
 	local tk = app.ticker
 	if not app.settings or app.settings.anim == false or not dur or dur <= 0 then
@@ -1383,7 +1384,38 @@ function Motion.anim(app, key, dur, easeName, applyFn, doneFn)
 	-- v1.0.4：单帧步进钳制到 1/24 秒。真机偶发掉帧时动画最多慢一点也不瞬移，
 	-- 避免 RenderStepped 大 dt 造成整段切换「跳一下」。
 	local maxStep = 1 / 24
+	local finished = false
+	local settle
+	local function complete(applyFinal)
+		if finished then
+			return
+		end
+		finished = true
+		local m = app._animFinishers
+		if m and m[key] == settle then
+			m[key] = nil
+		end
+		tk:del(key)
+		if applyFinal then
+			applyFn(1, 1)
+		end
+		if doneFn then
+			doneFn()
+		end
+	end
+	settle = function()
+		complete(true)
+	end
+	if app._animFinishers == nil then
+		app._animFinishers = {}
+	end
+	app._animFinishers[key] = settle
 	tk:set(key, function(dt)
+		-- 兜底：即使外部直接改了 settings.anim，也不让关键帧动画继续停在半途
+		if app.settings and app.settings.anim == false then
+			complete(true)
+			return
+		end
 		t = t + math.min(dt or maxStep, maxStep)
 		local p = t / dur
 		if p > 1 then
@@ -1392,10 +1424,7 @@ function Motion.anim(app, key, dur, easeName, applyFn, doneFn)
 		local e = Util.ease(easeName or "quadOut", p)
 		applyFn(e, p)
 		if p >= 1 then
-			tk:del(key)
-			if doneFn then
-				doneFn()
-			end
+			complete(false)
 		end
 	end)
 end
@@ -1403,6 +1432,11 @@ end
 function Motion.cancel(app, key)
 	if app and app.ticker then
 		app.ticker:del(key)
+		-- v1.0.48：取消动画时同步摘掉登记的收尾函数，避免已取消动画之后被误结算
+		local m = app._animFinishers
+		if m then
+			m[key] = nil
+		end
 	end
 end
 
@@ -1474,11 +1508,34 @@ function Motion.attachLift(app, hit, visual, opts)
 		pcall(writeLift, visual, baseW * s, baseH * s, basePX, basePY - (rise * lvl) / H)
 	end
 
+	-- v1.0.48：立即落到当前目标抬起量并摘除 ticker/登记（关补间动效与正常到位共用）
+	local function finishLift()
+		ctrl.animRunning = false
+		ctrl.vis = ctrl.level
+		local m = app._animFinishers
+		if m and m[liftKey] == finishLift then
+			m[liftKey] = nil
+		end
+		app.ticker:del(liftKey)
+		if visual ~= nil and visual.Parent ~= nil then
+			applyVis(ctrl.level)
+		end
+	end
+
 	local function liftTick(dt)
 		-- 控件已销毁（弹层关闭/切页重建）：直接摘掉 ticker
 		if visual == nil or visual.Parent == nil then
 			ctrl.animRunning = false
+			local m = app._animFinishers
+			if m and m[liftKey] == finishLift then
+				m[liftKey] = nil
+			end
 			app.ticker:del(liftKey)
+			return
+		end
+		-- v1.0.48：运行中途关补间动效，当帧即落目标抬起量
+		if app.settings and app.settings.anim == false then
+			finishLift()
 			return
 		end
 		animT = animT + math.min(dt or (1 / 60), 1 / 24)
@@ -1492,10 +1549,7 @@ function Motion.attachLift(app, hit, visual, opts)
 		ctrl.liftWrites = (ctrl.liftWrites or 0) + 1
 		applyVis(lvl)
 		if p >= 1 then
-			ctrl.vis = ctrl.level
-			ctrl.animRunning = false
-			app.ticker:del(liftKey)
-			applyVis(ctrl.level)
+			finishLift()
 		end
 	end
 
@@ -1513,6 +1567,10 @@ function Motion.attachLift(app, hit, visual, opts)
 			easeName = "backOut"
 		end
 		app.ticker:del(liftKey)
+		local m = app._animFinishers
+		if m then
+			m[liftKey] = nil
+		end
 		if instant or not app.settings or app.settings.anim == false or not dur or dur <= 0 then
 			ctrl.animRunning = false
 			ctrl.vis = k
@@ -1527,6 +1585,10 @@ function Motion.attachLift(app, hit, visual, opts)
 			animEase = easeName
 			ctrl.animRunning = true
 			ctrl.liftRuns = (ctrl.liftRuns or 0) + 1
+			if app._animFinishers == nil then
+				app._animFinishers = {}
+			end
+			app._animFinishers[liftKey] = finishLift
 			app.ticker:set(liftKey, liftTick)
 		end
 	end
@@ -1845,7 +1907,32 @@ function Widgets.newToggle(app, parent, spec)
 			local dur = 0.28
 			local swapped = false
 			app.ticker:del(popKey)
+			if app._animFinishers then
+				app._animFinishers[slideKey] = nil
+			end
+			-- v1.0.48：滑钮动画立即落位并摘除 ticker/登记；正常到位与中途关补间动效共用
+			local function settleSlide()
+				local m = app._animFinishers
+				if m and m[slideKey] == settleSlide then
+					m[slideKey] = nil
+				end
+				app.ticker:del(slideKey)
+				pcall(writeToggleSettle, knob, glow, targetPos, baseKnobW, baseKnobH, targetImg)
+				local perfT = app.perf and app.perf.toggle
+				if perfT then
+					perfT.slideSettles = perfT.slideSettles + 1
+				end
+			end
+			if app._animFinishers == nil then
+				app._animFinishers = {}
+			end
+			app._animFinishers[slideKey] = settleSlide
 			app.ticker:set(slideKey, function(dt)
+				-- v1.0.48：运行中途关补间动效，当帧直接落到目标位置与目标贴图
+				if app.settings and app.settings.anim == false then
+					settleSlide()
+					return
+				end
 				t = t + math.min(dt, 1 / 24)
 				local p = t / dur
 				if p > 1 then
@@ -1864,11 +1951,7 @@ function Widgets.newToggle(app, parent, spec)
 					pcall(writeKnobImage, knob, targetImg)
 				end
 				if p >= 1 then
-					app.ticker:del(slideKey)
-					pcall(writeToggleSettle, knob, glow, targetPos, baseKnobW, baseKnobH, targetImg)
-					if perfT then
-						perfT.slideSettles = perfT.slideSettles + 1
-					end
+					settleSlide()
 				end
 			end)
 			self.twKnob = nil
@@ -1876,6 +1959,9 @@ function Widgets.newToggle(app, parent, spec)
 		else
 			self.twKnob = nil
 			app.ticker:del(slideKey)
+			if app._animFinishers then
+				app._animFinishers[slideKey] = nil
+			end
 			knob.Position = targetPos
 			glow.Position = targetPos
 			knob.Size = UDim2.fromScale(baseKnobW, baseKnobH)
@@ -1918,6 +2004,9 @@ function Widgets.newToggle(app, parent, spec)
 		app.ticker:del(popKey)
 		app.ticker:del(glowKey)
 		app.ticker:del(slideKey)
+		if app._animFinishers then
+			app._animFinishers[slideKey] = nil
+		end
 		Motion.cancelTween(self.twKnob)
 		Motion.cancelTween(self.twGlow)
 		Motion.cancel(app, popKey)
@@ -2127,13 +2216,35 @@ function Widgets.newSlider(app, parent, spec)
 		glow.Position = pos
 	end
 
+	local finishVis
+	local function clearVisFinisher()
+		local m = app._animFinishers
+		if m and m[visKey] == finishVis then
+			m[visKey] = nil
+		end
+	end
+	-- v1.0.48：滑块填充/滑钮/光晕立即落到目标值并摘除 ticker/登记
+	finishVis = function()
+		local target = widget.pct or 0
+		widget.visPct = target
+		clearVisFinisher()
+		app.ticker:del(visKey)
+		pcall(writeVis, target)
+	end
+
 	local function visTicker(dt)
 		local target = widget.pct or 0
 		if not Util.isShown(hit) then
 			-- 切页/收回后不再逐帧追（隐藏页零写入），直接落到目标，回来时位置正确
 			widget.visPct = target
+			clearVisFinisher()
 			pcall(writeVis, target)
 			app.ticker:del(visKey)
+			return
+		end
+		-- v1.0.48：运行中途关补间动效，当帧直接落到目标填充宽度
+		if app.settings and app.settings.anim == false then
+			finishVis()
 			return
 		end
 		local cur = widget.visPct or 0
@@ -2146,6 +2257,7 @@ function Widgets.newSlider(app, parent, spec)
 		widget.visWrites = widget.visWrites + 1
 		pcall(writeVis, cur)
 		if cur == target then
+			clearVisFinisher()
 			app.ticker:del(visKey)
 		end
 	end
@@ -2159,8 +2271,13 @@ function Widgets.newSlider(app, parent, spec)
 		local pct = widget.pct
 		local animateOk = animate and app.settings and app.settings.anim ~= false
 		if animateOk and widget.visPct ~= nil and Util.isShown(hit) then
+			if app._animFinishers == nil then
+				app._animFinishers = {}
+			end
+			app._animFinishers[visKey] = finishVis
 			app.ticker:set(visKey, visTicker)
 		else
+			clearVisFinisher()
 			app.ticker:del(visKey)
 			widget.visPct = pct
 			writeVis(pct)
@@ -2378,6 +2495,7 @@ function Widgets.newSlider(app, parent, spec)
 	end)
 
 	function widget:destroy()
+		clearVisFinisher()
 		app.ticker:del(visKey)
 		app.ticker:del(sheenKey)
 		if app.drag == self then
@@ -2930,10 +3048,14 @@ function Island.new(app, stage)
 		-- 待机浮动
 		local bob = math.sin(state.phase * 2.05) * 2.6
 		state.dx = state.bobDx or 0
-		-- 按压平滑
+		-- 按压平滑（v1.0.48：关补间动效时直接落到目标按压缩放，不再逐帧逼近）
 		local target = state.pressTarget
-		local diff = target - state.pressK
-		state.pressK = state.pressK + diff * math.min(1, dt * 16)
+		if app.settings and app.settings.anim == false then
+			state.pressK = target
+		else
+			local diff = target - state.pressK
+			state.pressK = state.pressK + diff * math.min(1, dt * 16)
+		end
 		-- 浮动叠加到弹跳位移上
 		state.bounceDy = state.bounceDy or 0
 		state.dy = state.bounceDy + bob - state.pressK * 2
@@ -3042,6 +3164,23 @@ function Island.new(app, stage)
 	end
 
 	island.bounceDone = 0
+
+	-- v1.0.48：关补间动效时立即清空飞散星芒并摘除步进 ticker
+	function island:settleSparks()
+		local list = state.sparkList
+		if type(list) == "table" then
+			for i = 1, #list do
+				local s = list[i]
+				if s and s.img then
+					pcall(destroySparkImg, s.img)
+				end
+			end
+			for i = #list, 1, -1 do
+				list[i] = nil
+			end
+		end
+		app.ticker:del("islandSparks")
+	end
 
 	function island:setPress(down)
 		state.pressTarget = down and 1 or 0
@@ -7840,6 +7979,28 @@ function Runtime:_settleAnimations()
 			pcall(hideToastFrame, self.toast.frame)
 		end
 	end
+	-- v1.0.48：关键帧动画（灵动岛弹跳/涟漪/点击星芒等）、控件开关滑动、滑块跟手、按压抬起
+	-- 运行中登记在 _animFinishers 的收尾函数统一立即结算（先摘 key 再调用，避免重入）
+	local finishers = self._animFinishers
+	if type(finishers) == "table" then
+		local keys = {}
+		for k in pairs(finishers) do
+			keys[#keys + 1] = k
+		end
+		for i = 1, #keys do
+			local f = finishers[keys[i]]
+			finishers[keys[i]] = nil
+			if type(f) == "function" then
+				pcall(f)
+			end
+		end
+	end
+	-- v1.0.48：灵动岛星芒粒子不是关键帧而是独立步进 ticker，一并清空
+	if self.island and type(self.island.settleSparks) == "function" then
+		pcall(function()
+			self.island:settleSparks()
+		end)
+	end
 end
 
 function Runtime:SetSetting(key, value, debounce)
@@ -8292,7 +8453,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.47",
+	version = "1.0.48",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
