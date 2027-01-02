@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.51
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.52
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.51"
+Config.VERSION = "1.0.52"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1848,9 +1848,11 @@ function Widgets.newToggle(app, parent, spec)
 		end
 		local animOn = not (app.settings and app.settings.anim == false)
 		local target = 0.42
+		local targetAnimated = false
 		if widget.on and (app.state == nil or app.state == "expanded") then
 			if animOn then
 				target = 0.20 + 0.09 * math.sin(t * 3.2 + widget.phase)
+				targetAnimated = true
 			else
 				-- v1.0.50：关闭补间动效时开关光晕停在静态亮度，不再逐帧呼吸
 				target = 0.20
@@ -1870,6 +1872,12 @@ function Widgets.newToggle(app, parent, spec)
 		else
 			local k = 1 - math.exp(-dt * 7)
 			a = a + (target - a) * k
+			-- v1.0.52：静态目标（关闭态 0.42）差值 ≤0.004 时直接吸附到目标；
+			-- 旧版指数逼近永远到不了精确 0.42，导致开过再关掉的开关每帧仍算一次 exp，上面的整帧早退永远不命中。
+			-- 0.004 小于 0.008 的量化写盘阈值，视觉上无跳变，终态精确回到标称亮度。
+			if (not targetAnimated) and math.abs(target - a) <= 0.004 then
+				a = target
+			end
 		end
 		widget.glowA = a
 		if widget._glowOut ~= nil and math.abs(a - widget._glowOut) <= 0.008 then
@@ -8504,7 +8512,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.51",
+	version = "1.0.52",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
