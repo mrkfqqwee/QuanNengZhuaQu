@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.177  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.178  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.134（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.135（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.134 和 1.0.24），
-      外层合并版号 v2.0.177，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.135 和 1.0.24），
+      外层合并版号 v2.0.178，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.177 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.178 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.178（acore v1.3.135 修 Core.tick 手部位与自动破解、手持状态段落剩下的直接 GetAttribute 读报错打断整轮：handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮不发远程不涨统计；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，hackStash 读报错不入库；snapshot / statBagText / infoHeldText 坏项显示缺省或读不到，isStashable 读报错不写缓存；核心 1.3.134 → 1.3.135，aui / dcore 不动，dcore v1.0.24）
   v2.0.177（acore v1.3.134 修自动搬石头整条链路直接 GetAttribute 读报错抛异常打断 Core.tick：heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24）
   v2.0.176（acore v1.3.133 修自动搬石头读玻璃属性报错被当成「没破 / 不是斧头专用」：新增 Core.glassState 三态 broken / intact / unknown，findGlassTarget 跳过 unknown、HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔，flying 读不到继续飞，hitwait 读不到不涨砸破也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24）
   v2.0.175（acore v1.3.132 修自动丢车里状态段落「已标记 N 件」少算：carDropText 原来用 stats.carDropDone - stats.carDropCleared，重进后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件；现在直接数本地弱键表 _carDropDone 里非 pending 的件数，pending 属性没写进不算、补写成功才算，不读属性；核心 1.3.131 → 1.3.132，aui / dcore 不动，dcore v1.0.24）
@@ -41191,6 +41192,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.178（合并版）：修 Core.tick 手部位（自动入库 / 自动开包 / 自动喝饮料 / 连招 / 自动丢弃 / 开包前腾手）与自动破解、手持状态段落里剩下直接 GetAttribute 读报错抛异常打断整轮——handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮不发远程不涨统计；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，收尾 hackStash 读报错不入库；snapshot / statBagText / infoHeldText 手持属性读报错不再抛异常（坏项显示缺省 / 读不到，isStashable 读报错不写缓存）；全部保持不抛异常
 -- v2.0.177（合并版）：修自动搬石头整条链路剩的直接 GetAttribute 读报错会把异常抛给 Core.tick 整轮打断——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程、返回 false、0.5 秒后再试；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下，也不扣倒计时不扔；全部保持不抛异常
 -- v2.0.176（合并版）：修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState(part) 三态（broken / intact / unknown：Broken / Cut 任一个读到 true 就 broken；没有 true 但有一次 pcall 失败就 unknown；全读到 false 才 intact），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 只要不是确认 false 就跳过；aim 读不到回 to_glass 换下一块，autoStoneThrow 读不到不扔（不动手焊），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 会凭空涨砸破计数并写玻璃破了；glassBroken 旧接口保留（unknown 返回 false）
 -- v2.0.175（合并版）：修自动丢车里状态段落「已标记 N 件」少算——carDropText 原来用 stats.carDropDone - stats.carDropCleared 算：重进 / 重新注入后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件（清过旧 N 件就少算 N 件）；现在直接数本地弱键表 _carDropDone 里非 _carDropAttrPending 的件数（pending 属性没写进不算，补写成功才算），不读属性
@@ -41634,7 +41636,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.134"
+Core.VERSION = "1.3.135"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43129,10 +43131,13 @@ function Core.canHack(held)
 	if not held then
 		return false
 	end
-	if held:GetAttribute("Template") ~= "Phone" then
+	-- v2.0.178：Template / Hacked 的 GetAttribute 读报错不能抛到 Core.tick / 手部位保留判断，读不到就当不可破解
+	local okT, tpl = pcall(readAttr, held, "Template")
+	if not okT or tpl ~= "Phone" then
 		return false
 	end
-	if held:GetAttribute("Hacked") == true then
+	local okH, hacked = pcall(readAttr, held, "Hacked")
+	if not okH or hacked == true then
 		return false
 	end
 	return (tonumber(Core.attr("Shop_Hacker")) or 0) >= 1
@@ -43157,7 +43162,11 @@ function Core.handPriorityFor(m)
 		return nil
 	end
 	local cfg = Core.cfg
-	local kind = m:GetAttribute("Kind")
+	-- v2.0.178：Kind 读报错不抛异常，按「不保留」处理；后面各手部位调用点自己都会再兜底（isStashable 走 pcall）
+	local okK, kind = pcall(readAttr, m, "Kind")
+	if not okK then
+		return nil
+	end
 	if kind == "Package" and (cfg.autoPackage or cfg.comboPack) then
 		return "package"
 	end
@@ -43197,8 +43206,17 @@ function Core.tickHack(dt, handBlocked, handClaimed)
 			Core.log("破解中断：手部位本 tick 已对这件发过动作")
 			return
 		end
+		-- v2.0.178：先直接读破解中那件手机的 HeldBy（pcall），读报错不抛异常也不误判「物品变了」；先保持 busy 不推进，等属性恢复再继续
+		local model = h.model
+		local okHB, heldBy = false, nil
+		if model then
+			okHB, heldBy = pcall(readAttr, model, "HeldBy")
+		end
+		if model and not okHB then
+			return
+		end
 		local held = Core.heldLoot()
-		if held ~= h.model or (held and held:GetAttribute("HeldBy") ~= LP.UserId) then
+		if model == nil or held ~= model or heldBy ~= LP.UserId then
 			Core.invoke("HackPhone", "Cancel")
 			h.busy = false
 			Core.log("破解中断：手上物品变了")
@@ -43222,7 +43240,9 @@ function Core.tickHack(dt, handBlocked, handClaimed)
 					Core.fire("LootRelease")
 					Core.log("破解完成：自动放下（LootRelease）")
 				elseif Core.cfg.hackStash then
-					if Core.isStashable(h.model) then
+					-- v2.0.178：收尾 isStashable 读报错不抛异常，这一轮就不自动入库（不发 Hotbar / 不涨统计）
+					local okS, stashable = pcall(Core.isStashable, h.model)
+					if okS and stashable then
 						Core.stats.hackStash = Core.stats.hackStash + 1
 						Core.fire("Hotbar", "Stash")
 						Core.log("破解完成：自动入库（Hotbar Stash）")
@@ -43244,10 +43264,13 @@ function Core.tickHack(dt, handBlocked, handClaimed)
 	if not held then
 		return
 	end
-	if held:GetAttribute("Template") ~= "Phone" then
+	-- v2.0.178：Template / Hacked 读报错不抛异常，读不到就不开始新的破解
+	local okT, tpl = pcall(readAttr, held, "Template")
+	if not okT or tpl ~= "Phone" then
 		return
 	end
-	if held:GetAttribute("Hacked") == true then
+	local okH, hacked = pcall(readAttr, held, "Hacked")
+	if not okH or hacked == true then
 		return
 	end
 	if h.done == held and (Core.now() - (h.doneAt or 0)) < 10 then
@@ -47681,7 +47704,12 @@ local function heldKind()
 	-- v1.3.51：只在 Core.tick 手部位里调用，走单 tick 缓存（同一 tick 不再重复扫 Loot）
 	local m = Core._tickHeldLoot()
 	if m then
-		return m:GetAttribute("Kind"), m
+		-- v2.0.178：Kind 读报错不抛到 Core.tick，当作不是包裹 / 饮料（返回 nil 但把 m 带回去）
+		local okK, kind = pcall(readAttr, m, "Kind")
+		if not okK then
+			return nil, m
+		end
+		return kind, m
 	end
 	return nil, nil
 end
@@ -48133,9 +48161,10 @@ function Core.tick(dt)
 	if cfg.autoStash and not handBlocked and not handClaimed and T.stash >= cfg.stashInterval then
 		local held = Core._tickHeldLoot()
 		if held then
-			local hkind = held:GetAttribute("Kind")
 			local reserved = Core.handPriorityFor(held) ~= nil
-			if not reserved and Core.isStashable(held) then
+			-- v2.0.178：isStashable 读属性报错不抛到 Core.tick，这一轮不入库（不发 Hotbar / 不涨统计）
+			local okS, stashable = pcall(Core.isStashable, held)
+			if not reserved and okS and stashable then
 				T.stash = 0
 				Core.stats.stashSent = Core.stats.stashSent + 1
 				Core.fire("Hotbar", "Stash")
@@ -48322,10 +48351,14 @@ function Core.tick(dt)
 					handClaimed = true
 				end
 			elseif owner == nil then
-				if cfg.comboStash and Core.isStashable(held) then
-					Core.stats.stashSent = Core.stats.stashSent + 1
-					Core.fire("Hotbar", "Stash")
-					handClaimed = true
+				if cfg.comboStash then
+					-- v2.0.178：isStashable 读属性报错不抛到 Core.tick，这一轮不入库
+					local okS, stashable = pcall(Core.isStashable, held)
+					if okS and stashable then
+						Core.stats.stashSent = Core.stats.stashSent + 1
+						Core.fire("Hotbar", "Stash")
+						handClaimed = true
+					end
 				end
 			end
 		end
@@ -48336,13 +48369,21 @@ function Core.tick(dt)
 	if cfg.dropLowValue and not handBlocked and not handClaimed and T.drop >= 1 then
 		T.drop = 0
 		local held = Core._tickHeldLoot()
-		if held and not Core.handPriorityFor(held) and held:GetAttribute("Kind") ~= "Tool" then
-			local v = tonumber(held:GetAttribute("Value")) or 0
-			if v > 0 and v < (tonumber(cfg.dropLowValueBelow) or 20) and not Core.isStashable(held) then
-				Core.fire("LootRelease")
-				Core.stats.dropSent = Core.stats.dropSent + 1
-				Core.log("自动丢弃不值钱的：" .. tostring(held.Name) .. "（$" .. tostring(v) .. "）")
-				handClaimed = true
+		if held and not Core.handPriorityFor(held) then
+			-- v2.0.178：Kind / Value / isStashable 读报错都不抛到 Core.tick，读不到就这一轮不丢（不发 LootRelease / 不涨统计）
+			local okK, kind = pcall(readAttr, held, "Kind")
+			if okK and kind ~= "Tool" then
+				local okV, rawV = pcall(readAttr, held, "Value")
+				local v = okV and tonumber(rawV) or 0
+				if okV and v > 0 and v < (tonumber(cfg.dropLowValueBelow) or 20) then
+					local okS, stashable = pcall(Core.isStashable, held)
+					if okS and not stashable then
+						Core.fire("LootRelease")
+						Core.stats.dropSent = Core.stats.dropSent + 1
+						Core.log("自动丢弃不值钱的：" .. tostring(held.Name) .. "（$" .. tostring(v) .. "）")
+						handClaimed = true
+					end
+				end
 			end
 		end
 	end
@@ -48352,15 +48393,22 @@ function Core.tick(dt)
 	if cfg.clearHands and cfg.autoPackage and not handBlocked and not handClaimed and T.clearhands >= 1.2 then
 		T.clearhands = 0
 		local held = Core._tickHeldLoot()
-		if held and not Core.handPriorityFor(held) and held:GetAttribute("Kind") ~= "Package" then
-			if Core.isStashable(held) then
-				Core.stats.stashSent = Core.stats.stashSent + 1
-				Core.fire("Hotbar", "Stash")
-			else
-				Core.stats.dropSent = Core.stats.dropSent + 1
-				Core.fire("LootRelease")
+		if held and not Core.handPriorityFor(held) then
+			-- v2.0.178：Kind / isStashable 读报错都不抛到 Core.tick，读不到就这一轮不腾手（不发远程 / 不涨统计 / 不认领手部位）
+			local okK, kind = pcall(readAttr, held, "Kind")
+			if okK and kind ~= "Package" then
+				local okS, stashable = pcall(Core.isStashable, held)
+				if okS then
+					if stashable then
+						Core.stats.stashSent = Core.stats.stashSent + 1
+						Core.fire("Hotbar", "Stash")
+					else
+						Core.stats.dropSent = Core.stats.dropSent + 1
+						Core.fire("LootRelease")
+					end
+					handClaimed = true
+				end
 			end
-			handClaimed = true
 		end
 	end
 
@@ -48464,6 +48512,16 @@ function Core.snapshot()
 	local mode = Core.wsAttr("Mode")
 	local night = Core.wsAttr("NightActive")
 	local area = Core.wsAttr("NightArea")
+	-- v2.0.178：手持三个属性各自 pcall，读报错那项按 nil（状态显示 ?），不能把状态栏 / 界面读数整轮打断
+	local hKindV, hWeightV, hValueV = nil, nil, nil
+	if held then
+		local okK, v = pcall(readAttr, held, "Kind")
+		if okK then hKindV = v end
+		local okW, v2 = pcall(readAttr, held, "Weight")
+		if okW then hWeightV = v2 end
+		local okV, v3 = pcall(readAttr, held, "Value")
+		if okV then hValueV = v3 end
+	end
 	return {
 		cash = tonumber(Core.attr("Cash")) or 0,
 		level = tonumber(Core.attr("Level")) or 0,
@@ -48478,9 +48536,9 @@ function Core.snapshot()
 		blocked = blocked,
 		blockedWhy = why,
 		held = held,
-		heldKind = held and held:GetAttribute("Kind") or nil,
-		heldWeight = held and held:GetAttribute("Weight") or nil,
-		heldValue = held and held:GetAttribute("Value") or nil,
+		heldKind = hKindV,
+		heldWeight = hWeightV,
+		heldValue = hValueV,
 		hacker = tonumber(Core.attr("Shop_Hacker")) or 0,
 		hackBusy = Core.hack.busy,
 	}
@@ -49095,12 +49153,18 @@ function Core.infoHeldText()
 			parts[#parts + 1] = k .. "=" .. tostring(vals[i])
 		end
 		local more = #keys > 12 and (" …另外 " .. tostring(#keys - 12) .. " 条") or ""
-		local text = "手持：" .. tostring(held.Name) .. "（可入库=" .. tostring(Core.isStashable(held)) .. " · 属性 " .. #keys .. " 条）\n"
+		-- v2.0.178：isStashable 里 GetAttribute 读报错不抛异常，可入库显示「读不到」
+		local okS, stashV = pcall(Core.isStashable, held)
+		local stashTxt = okS and tostring(stashV) or "读不到"
+		local text = "手持：" .. tostring(held.Name) .. "（可入库=" .. stashTxt .. " · 属性 " .. #keys .. " 条）\n"
 			.. table.concat(parts, " · ") .. more
-		heldTextCache[held] = { n = #keys, keys = keys, vals = vals, text = text }
+		if okS then
+			heldTextCache[held] = { n = #keys, keys = keys, vals = vals, text = text }
+		end
 		return text
 	end
-	return "手持：" .. tostring(held.Name) .. "（可入库=" .. tostring(Core.isStashable(held)) .. " · 读不到属性表）"
+	local okS, stashV = pcall(Core.isStashable, held)
+	return "手持：" .. tostring(held.Name) .. "（可入库=" .. (okS and tostring(stashV) or "读不到") .. " · 读不到属性表）"
 end
 
 function Core.allInfoText()
@@ -52442,8 +52506,11 @@ function Core.statBagText()
 	local held = Core.heldLoot()
 	local hv, hw = nil, nil
 	if held then
-		hv = held:GetAttribute("Value")
-		hw = held:GetAttribute("Weight")
+		-- v2.0.178：手持 Value / Weight 读报错不抛异常（那项按 nil 显示，缓存键跟着变）
+		local okV, v = pcall(readAttr, held, "Value")
+		if okV then hv = v end
+		local okW, w = pcall(readAttr, held, "Weight")
+		if okW then hw = w end
 	end
 	local small = Core.attr("BagSmall") or 0
 	local heavy = Core.attr("BagHeavy") or 0
@@ -65173,8 +65240,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.177（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.134）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.178（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.135）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.178：acore v1.3.135 修 Core.tick 手部位与自动破解、手持状态段落剩下的直接 GetAttribute 读报错打断整轮——handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，hackStash 读报错不入库；snapshot / statBagText / infoHeldText 坏项显示缺省或读不到，isStashable 读报错不写缓存；核心 1.3.134 → 1.3.135，aui / dcore 不动，dcore v1.0.24
 --   v2.0.177：acore v1.3.134 修自动搬石头整条链路剩的直接 GetAttribute 读报错抛异常打断 Core.tick——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24
 --   v2.0.176：acore v1.3.133 修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState 三态（broken / intact / unknown），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔（回 to_glass / 手焊不动），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24
 --   v2.0.175：acore v1.3.132 修自动丢车里状态段落「已标记 N 件」少算——carDropText 原来用 stats.carDropDone - stats.carDropCleared，重进后本地弱键表是空的，清空旧的只剩 CSMCarDropped 属性的标记只涨 carDropCleared 不涨 carDropDone，之后新标记一件还显示 0 件；现在直接数本地弱键表 _carDropDone 里非 pending 的件数（pending 属性没写进不算，补写成功才算），不读属性；核心 1.3.131 → 1.3.132，aui / dcore 不动，dcore v1.0.24
@@ -65330,7 +65398,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.177"
+local MERGED_VERSION = "2.0.178"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
