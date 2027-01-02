@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.79
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.80
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.79" -- 2027-01-02 修复：滑块拖到 0% 松手后滑钮光晕停在拖动亮度 0.28 不恢复静态 0.5；光晕同步独立于高光是否可见/扫动
+Config.VERSION = "1.0.80" -- 2027-01-02 修复：自定义条目非法坐标/字号/尺寸/颜色导致 API 报错并留下半构建条目；按钮 id 统一字符串
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -2759,8 +2759,9 @@ function Widgets.newButton(app, parent, spec)
 	local H = spec.H or 1004
 	local w = spec.w or 438
 	local h = spec.h or 102
-	local cx = spec.cx
-	local cy = spec.cy
+	-- v1.0.80：按钮坐标/字号非法值防护（旧版 fontSize 非数字在 fs > 34 比较时抛错、cx 非数字在坐标除法时抛错）
+	local cx = finiteNumber(spec.cx, W / 2)
+	local cy = finiteNumber(spec.cy, H / 2)
 	local COLORS = Config.COLORS
 	local style = spec.style or "ghost"
 	local txtRef = nil
@@ -2813,9 +2814,14 @@ function Widgets.newButton(app, parent, spec)
 			Util.gradient(visual, Color3.fromRGB(30, 52, 96), COLORS.navy, 0, COLORS.navy2)
 			Util.stroke(app, visual, 2.2, COLORS.stroke, 0.45)
 		end
-		local fs = spec.fontSize or math.floor(h * 0.36)
+		local fs = finiteNumber(spec.fontSize, nil)
+		if fs == nil or fs <= 0 then
+			fs = math.floor(h * 0.36)
+		end
 		if fs > 34 then
 			fs = 34
+		elseif fs < 8 then
+			fs = 8
 		end
 		local txt = Util.textLabel(visual, "Label", spec.label or "按钮", fs, style == "primary" and Color3.fromRGB(40, 28, 8) or (style == "danger" and Color3.fromRGB(255, 226, 216) or COLORS.gold), Enum.Font.GothamBold, 0, 0, w, h, w, h, Enum.TextXAlignment.Center)
 		txtRef = txt
@@ -4966,6 +4972,34 @@ local SETTING_LIVE_SPECS = {
 	autoSave = { id = "set_autosave", kind = "toggle" },
 	autoIntro = { id = "set_autointro", kind = "toggle" },
 }
+
+-- v1.0.80：自定义条目的坐标/标签参数非法值统一在入库前规范化，避免构建中算术/比较报错并留下半构建条目
+local function finiteCoordOverride(v)
+	local n = tonumber(v)
+	if n == nil or n ~= n or n == math.huge or n == -math.huge then
+		return nil
+	end
+	return n
+end
+
+local function positiveNumberOverride(v)
+	local n = tonumber(v)
+	if n == nil or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+		return nil
+	end
+	return n
+end
+
+local function colorOverride(v)
+	if v == nil then
+		return nil
+	end
+	local ok, t = pcall(typeof, v)
+	if ok and t == "Color3" then
+		return v
+	end
+	return nil
+end
 
 -- v1.0.55：多指同时各拖各的滑块 —— app._activeDrags 记录全部活跃滑块拖拽，app.drag 保留为最近启动的活跃滑块。
 -- 旧版全局只有一个 app.drag 槽：第二指按到另一条滑轨会覆盖它，首指继续移动时不再更新首指正在拖的滑块。
@@ -7551,9 +7585,9 @@ function Runtime:AddToggle(tabId, opts)
 			bind = bindId,
 			label = opts.label,
 			labelKey = opts.labelKey,
-			y = opts.y,
-			dot = opts.dot,
 			labelX = opts.labelX,
+			y = finiteCoordOverride(opts.y),
+			dot = opts.dot,
 		}
 	else
 		-- v1.0.41：功能 id 统一转字符串，修复数字 id 在 SetValue / 配置回读时查不到的问题
@@ -7585,7 +7619,7 @@ function Runtime:AddToggle(tabId, opts)
 		}
 		self.features[id] = feat
 		self.featureOrder[#self.featureOrder + 1] = id
-		item = { kind = "toggle", id = id, label = opts.label, labelKey = opts.labelKey, y = opts.y, dot = opts.dot, labelX = opts.labelX }
+		item = { kind = "toggle", id = id, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y), dot = opts.dot, labelX = opts.labelX }
 	end
 	tab.items[#tab.items + 1] = item
 	if tab.built then
@@ -7621,7 +7655,7 @@ function Runtime:AddSlider(tabId, opts)
 			self:Notify("AddSlider 失败：绑定目标 " .. tostring(bindId) .. " 不是滑块")
 			return nil
 		end
-		item = { kind = "slider", bind = bindId, label = opts.label, labelKey = opts.labelKey, y = opts.y }
+		item = { kind = "slider", bind = bindId, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y) }
 	else
 		-- v1.0.41：功能 id 统一转字符串，修复数字 id 在 SetValue / 配置回读时查不到的问题
 		local id = keyString(opts.id)
@@ -7672,7 +7706,7 @@ function Runtime:AddSlider(tabId, opts)
 		}
 		self.features[id] = feat
 		self.featureOrder[#self.featureOrder + 1] = id
-		item = { kind = "slider", id = id, label = opts.label, labelKey = opts.labelKey, y = opts.y }
+		item = { kind = "slider", id = id, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y) }
 	end
 	tab.items[#tab.items + 1] = item
 	if tab.built then
@@ -7687,22 +7721,25 @@ function Runtime:AddButton(tabId, opts)
 		tabId = self.tabId
 	end
 	opts = opts or {}
+	-- v1.0.80：不修改调用方传入的 opts 表；id 与 AddToggle/AddSlider 一样规范成字符串，
+	-- cx / y 只收有限数字（数字字符串可转），非法值回退默认居中/自动流式排布
+	opts = shallowCopy(opts)
 	local tab = self:_ensureTabRecord(tabId)
 	if not tab then
 		return nil
 	end
 	local item = {
 		kind = "button",
-		id = opts.id or self:_autoId("b", "btn"),
+		id = opts.id ~= nil and keyString(opts.id) or self:_autoId("b", "btn"),
 		label = opts.label or opts.text or "按钮",
 		style = opts.style or "ghost",
 		onClick = opts.onClick,
 		artKey = opts.artKey,
 		w = opts.w,
 		h = opts.h,
-		cx = opts.cx,
+		cx = finiteCoordOverride(opts.cx),
 		fontSize = opts.fontSize,
-		y = opts.y,
+		y = finiteCoordOverride(opts.y),
 		confirm = opts.confirm,
 		confirmText = opts.confirmText,
 		confirmSec = opts.confirmSec,
@@ -7744,11 +7781,11 @@ function Runtime:AddLabel(tabId, textOrOpts, extra)
 	end
 	local item = {
 		kind = "label",
-		id = opts.id or self:_autoId("l", "lbl"),
+		id = opts.id ~= nil and keyString(opts.id) or self:_autoId("l", "lbl"),
 		text = opts.text or opts.label or "",
-		size = opts.size,
-		color = opts.color,
-		y = opts.y,
+		size = positiveNumberOverride(opts.size),
+		color = colorOverride(opts.color),
+		y = finiteCoordOverride(opts.y),
 	}
 	tab.items[#tab.items + 1] = item
 	if tab.built then
@@ -9583,7 +9620,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.79",
+	version = "1.0.80",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
