@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.181  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.182  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.138（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.139（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.138 和 1.0.24），
-      外层合并版号 v2.0.181，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.139 和 1.0.24），
+      外层合并版号 v2.0.182，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.181 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.182 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.182（acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮：findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24）
   v2.0.181（acore v1.3.138 修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错打断 Core.tick（两段都在总暂停判断前，一报错整轮自动拾取 / 战斗 / 破解全停）：tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常；核心 1.3.137 → 1.3.138，aui / dcore 不动，dcore v1.0.24）
   v2.0.180（acore v1.3.137 修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错打断 Core.tick 与按钮：lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件），findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分 Value / Weight 读不到按缺省 0 / 1），liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物），恢复后照常；核心 1.3.136 → 1.3.137，aui / dcore 不动，dcore v1.0.24）
   v2.0.179（acore v1.3.136 修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里剩下的直接 GetAttribute 读报错打断 AUI.refresh / Core.snapshot：HeldBy / Value 读报错记 e.bad 排除出没人拿 / 总值 / 最贵 / 搜索 / 全图最贵，HeldBy 读不到也不当手持；Kind 读报错显示 ?、Weight 读报错按缺省 1 且都不写缓存，恢复后照常；核心 1.3.135 → 1.3.136，aui / dcore 不动，dcore v1.0.24）
@@ -41195,6 +41196,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.182（合并版）：修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错抛异常打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常
 -- v2.0.181（合并版）：修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错抛异常打断 Core.tick（这两段都在总暂停判断前面，一报错整轮自动拾取 / 战斗 / 破解全停）——tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常
 -- v2.0.180（合并版）：修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错会抛异常打断 Core.tick 与按钮——lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件）、findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分用的 Value / Weight 读不到按缺省 0 / 1）、liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物）；恢复后照常
 -- v2.0.179（合并版）：修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里直接 GetAttribute 读报错会抛异常打断 AUI.refresh / Core.snapshot / 搜索 / 地图总览 / 全图最贵——HeldBy / Value 读报错记 e.bad 排除出汇总 / 搜索 / 最贵，HeldBy 读不到也不当手持；Kind 读报错返回 nil 显示 ? 且不写缓存；Weight 读报错按缺省 1 且不写缓存；恢复后照常
@@ -41642,7 +41644,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.138"
+Core.VERSION = "1.3.139"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42989,12 +42991,17 @@ function Core.findTarget(radius, mode)
 				if pl ~= LP and pl.Character then
 					local c = pl.Character
 					local h = humanoidOf(c)
-					if h and (h.Health or 0) > 0 and pl:GetAttribute("Downed") ~= true and pl:GetAttribute("Arrested") ~= true then
-						local part = targetPartOf(c)
-						if part then
-							local d = vdist(pos, part.Position)
-							if d <= radius and (bestDist == nil or d < bestDist) then
-								best, bestModel, bestDist, bestKind = part, c, d, "玩家"
+					if h and (h.Health or 0) > 0 then
+						-- v2.0.182：Downed / Arrested 读报错不抛到 Core.tick——这玩家状态确认不了，这一轮跳过不当目标
+						local okD, dv = pcall(readAttr, pl, "Downed")
+						local okA, av = pcall(readAttr, pl, "Arrested")
+						if okD and okA and dv ~= true and av ~= true then
+							local part = targetPartOf(c)
+							if part then
+								local d = vdist(pos, part.Position)
+								if d <= radius and (bestDist == nil or d < bestDist) then
+									best, bestModel, bestDist, bestKind = part, c, d, "玩家"
+								end
 							end
 						end
 					end
@@ -43044,7 +43051,11 @@ function Core.gunTool()
 	if not tool then
 		return nil
 	end
-	local sid = tool:GetAttribute("ShopId")
+	-- v2.0.182：ShopId 读报错不抛到按钮 / Core.tick——当成没读到，按工具名继续认
+	local okS, sid = pcall(readAttr, tool, "ShopId")
+	if not okS then
+		sid = nil
+	end
 	local n = tool.Name
 	if n == "Pistol" or n == "AK47" or sid == "Pistol" or sid == "AK47" then
 		return tool
@@ -43099,7 +43110,12 @@ end
 
 function Core.heldStone()
 	local m = Core.heldLoot()
-	if m and m:GetAttribute("Kind") == "Stone" then
+	if not m then
+		return nil
+	end
+	-- v2.0.182：Kind 读报错不抛到按钮 / Core.tick——这一轮当不是石头
+	local okK, k = pcall(readAttr, m, "Kind")
+	if okK and k == "Stone" then
 		return m
 	end
 	return nil
@@ -43125,7 +43141,10 @@ function Core.findWindow(radius)
 	local best, bestDist = nil, nil
 	for _, inst in ipairs(tagged) do
 		if inst:IsA("BasePart") and inst.Parent then
-			if inst:GetAttribute("Broken") ~= true and inst:GetAttribute("Cut") ~= true then
+			-- v2.0.182：Broken / Cut 读报错不抛到 Core.tick——这扇窗这一轮跳过（不当能砸的窗）
+			local okB, bv = pcall(readAttr, inst, "Broken")
+			local okC, cv = pcall(readAttr, inst, "Cut")
+			if okB and okC and bv ~= true and cv ~= true then
 				local d = vdist(pos, inst.Position)
 				if d <= radius and (bestDist == nil or d < bestDist) then
 					best, bestDist = inst, d
@@ -54358,10 +54377,15 @@ local function nearestTagged(tags, radius)
 		end)
 		if ok and type(list) == "table" then
 			for _, inst in ipairs(list) do
-				if inst and inst.Parent and inst:IsA("BasePart") and inst:GetAttribute("Broken") ~= true and inst:GetAttribute("Cut") ~= true then
-					local d = vdist(pos, inst.Position)
-					if d <= radius and (bestDist == nil or d < bestDist) then
-						best, bestDist = inst, d
+				if inst and inst.Parent and inst:IsA("BasePart") then
+					-- v2.0.182：Broken / Cut 读报错不抛到 Core.tick——这个目标这一轮跳过
+					local okB, bv = pcall(readAttr, inst, "Broken")
+					local okC, cv = pcall(readAttr, inst, "Cut")
+					if okB and okC and bv ~= true and cv ~= true then
+						local d = vdist(pos, inst.Position)
+						if d <= radius and (bestDist == nil or d < bestDist) then
+							best, bestDist = inst, d
+						end
 					end
 				end
 			end
@@ -54476,7 +54500,11 @@ function Core.heldWeapon()
 	if c then
 		local tool = c:FindFirstChildOfClass("Tool")
 		if tool then
-			local sid = tool:GetAttribute("ShopId")
+			-- v2.0.182：ShopId 读报错不抛到 Core.tick / 按钮——当成没读到，按工具名继续认（认不出当 "Tool" 不发远程）
+			local okS, sid = pcall(readAttr, tool, "ShopId")
+			if not okS then
+				sid = nil
+			end
 			local id = toolDisplayId(tool, sid)
 			local kind = WEAPON_TOOL_KINDS[sid or ""] or WEAPON_TOOL_KINDS[id] or WEAPON_TOOL_KINDS[tool.Name]
 			if kind then
@@ -54487,7 +54515,11 @@ function Core.heldWeapon()
 	end
 	local m = Core.heldLoot()
 	if m then
-		local k = m:GetAttribute("Kind")
+		-- v2.0.182：Kind 读报错不抛到 Core.tick / 按钮——不当石头 / 雪杖，返回 "Loot"（不发远程）
+		local okK, k = pcall(readAttr, m, "Kind")
+		if not okK then
+			return "Loot", m, tostring(m.Name)
+		end
 		if k == "Stone" then
 			return "Stone", m, "Stone"
 		elseif k == "SnowWand" then
@@ -54584,7 +54616,15 @@ function Core.weaponStep()
 		local ok = Core.fire("AxeHit", target)
 		return ok, kind, target
 	elseif kind == "Blowtorch" then
-		local fuel = obj and tonumber(obj:GetAttribute("TorchFuel"))
+		-- v2.0.182：TorchFuel 读报错不抛到 Core.tick——燃料确认不了这一轮先不喷（不涨统计）
+		local okF, fv = true, nil
+		if obj then
+			okF, fv = pcall(readAttr, obj, "TorchFuel")
+		end
+		if not okF then
+			return false, kind, nil
+		end
+		local fuel = tonumber(fv)
 		if fuel ~= nil and fuel <= 0 then
 			return false, kind, nil
 		end
@@ -54645,7 +54685,12 @@ function Core.weaponStatusText()
 	elseif kind == "Axe" then
 		desc = "Axe → AxeHit（先打人，没目标就砍门窗 / 摄像头）"
 	elseif kind == "Blowtorch" then
-		local fuel = obj and tonumber(obj:GetAttribute("TorchFuel"))
+		-- v2.0.182：TorchFuel 读报错不能让手持状态文字抛异常，按「未知」显示
+		local okF, fv = true, nil
+		if obj then
+			okF, fv = pcall(readAttr, obj, "TorchFuel")
+		end
+		local fuel = okF and tonumber(fv) or nil
 		desc = "Blowtorch → Blowtorch（燃料 " .. (fuel ~= nil and tostring(fuel) or "未知") .. "；只烧门 / 窗）"
 	elseif kind == "Stone" then
 		desc = "Stone → StoneHit（先砸窗，没窗砸人）"
@@ -54766,24 +54811,30 @@ function Core.rageTargets(radius, mode)
 					local c = pl.Character
 					local h = humanoidOf(c)
 					local alive = h ~= nil and (tonumber(h.Health) or 0) > 0
-					if alive and pl:GetAttribute("Downed") ~= true and pl:GetAttribute("Arrested") ~= true
-						and pl:GetAttribute("HardcoreOut") ~= true then
-						local busted = tonumber(pl:GetAttribute("BustedUntil")) or 0
-						local okNow = true
-						if busted > 0 then
-							if nowT == nil then
-								nowT = Core.now()
+					if alive then
+						-- v2.0.182：Downed / Arrested / HardcoreOut / BustedUntil 任一读报错不抛到 Core.tick——这玩家状态确认不了，这一轮跳过
+						local okD, dv = pcall(readAttr, pl, "Downed")
+						local okA, av = pcall(readAttr, pl, "Arrested")
+						local okH, hv = pcall(readAttr, pl, "HardcoreOut")
+						local okB, bv = pcall(readAttr, pl, "BustedUntil")
+						if okD and okA and okH and okB and dv ~= true and av ~= true and hv ~= true then
+							local busted = tonumber(bv) or 0
+							local okNow = true
+							if busted > 0 then
+								if nowT == nil then
+									nowT = Core.now()
+								end
+								if busted > nowT then
+									okNow = false
+								end
 							end
-							if busted > nowT then
-								okNow = false
-							end
-						end
-						if okNow then
-							local part = targetPartOf(c)
-							if part then
-								local d = vdist(pos, part.Position)
-								if d <= radius then
-									out[#out + 1] = { part = part, model = c, dist = d, kind = "玩家", name = tostring(pl.Name or "?") }
+							if okNow then
+								local part = targetPartOf(c)
+								if part then
+									local d = vdist(pos, part.Position)
+									if d <= radius then
+										out[#out + 1] = { part = part, model = c, dist = d, kind = "玩家", name = tostring(pl.Name or "?") }
+									end
 								end
 							end
 						end
@@ -55505,7 +55556,15 @@ function Core.meleeFarHit(part)
 		ok = Core.fire("TaserFire", part)
 		msg = ok and "远处电一下" or "发 TaserFire 失败"
 	elseif kind == "Blowtorch" then
-		local fuel = obj and tonumber(obj:GetAttribute("TorchFuel"))
+		-- v2.0.182：TorchFuel 读报错不抛到 Core.tick——这一下先不烧（返回 false，不涨统计）
+		local okF, fv = true, nil
+		if obj then
+			okF, fv = pcall(readAttr, obj, "TorchFuel")
+		end
+		if not okF then
+			return false, "Blowtorch", "喷灯燃料读不到，这一下先不烧"
+		end
+		local fuel = tonumber(fv)
 		if fuel ~= nil and fuel <= 0 then
 			return false, "Blowtorch", "喷灯没燃料（TorchFuel=0）"
 		end
@@ -55767,14 +55826,20 @@ function Core.findKillMate()
 			local c = pl.Character
 			local h = humanoidOf(c)
 			local alive = h ~= nil and (tonumber(h.Health) or 0) > 0
-			if alive and pl:GetAttribute("Arrested") ~= true and pl:GetAttribute("HardcoreOut") ~= true then
-				local buster = tonumber(pl:GetAttribute("BustedUntil")) or 0
-				if buster <= Core.now() then
-					local part = targetPartOf(c)
-					if part then
-						local d = vdist(pos, part.Position)
-						if bestDist == nil or d < bestDist then
-							best, bestPart, bestHum, bestDist, bestChar = pl, part, h, d, c
+			if alive then
+				-- v2.0.182：Arrested / HardcoreOut / BustedUntil 任一读报错不抛到按钮 / Core.tick——这玩家状态确认不了，这一轮跳过
+				local okA, av = pcall(readAttr, pl, "Arrested")
+				local okH, hv = pcall(readAttr, pl, "HardcoreOut")
+				local okB, bv = pcall(readAttr, pl, "BustedUntil")
+				if okA and okH and okB and av ~= true and hv ~= true then
+					local buster = tonumber(bv) or 0
+					if buster <= Core.now() then
+						local part = targetPartOf(c)
+						if part then
+							local d = vdist(pos, part.Position)
+							if bestDist == nil or d < bestDist then
+								best, bestPart, bestHum, bestDist, bestChar = pl, part, h, d, c
+							end
 						end
 					end
 				end
@@ -55977,7 +56042,15 @@ function Core.killMateHit(part, hrp)
 		local ok = Core.fire("AxeHit", part)
 		return ok, "AxeHit", ok and "砍一斧" or "发 AxeHit 失败"
 	elseif kind == "Blowtorch" then
-		local fuel = obj and tonumber(obj:GetAttribute("TorchFuel"))
+		-- v2.0.182：TorchFuel 读报错不抛到 Core.tick——这一下先不烧（返回 false，不涨统计）
+		local okF, fv = true, nil
+		if obj then
+			okF, fv = pcall(readAttr, obj, "TorchFuel")
+		end
+		if not okF then
+			return false, "Blowtorch", "喷灯燃料读不到，这一下先不烧"
+		end
+		local fuel = tonumber(fv)
 		if fuel ~= nil and fuel <= 0 then
 			return false, "Blowtorch", "喷灯没燃料了（TorchFuel=0），换武器或空手"
 		end
@@ -56062,7 +56135,16 @@ function Core.tickKillMate(dt)
 		Core.log("一键打死队友：完成，目标 " .. tostring(st.targetName) .. " 血量 0（共 " .. tostring(st.steps) .. " 步 / 命中 " .. tostring(st.hits) .. " 次）")
 		return
 	end
-	if pl:GetAttribute("HardcoreOut") == true then
+	-- v2.0.182：目标玩家状态读报错不抛到 Core.tick——任一属性读不到就这一轮先等等（保持 active，不推进 / 不误判出局 / 被抓 / 倒地）
+	local okOut, hardOut = pcall(readAttr, pl, "HardcoreOut")
+	local okArr, arrested = pcall(readAttr, pl, "Arrested")
+	local okBT, bustedUntil = pcall(readAttr, pl, "BustedUntil")
+	local okDown, downedVal = pcall(readAttr, pl, "Downed")
+	if not (okOut and okArr and okBT and okDown) then
+		st.lastWhy = "目标状态读不到，先等一下"
+		return
+	end
+	if hardOut == true then
 		st.active = false
 		st.phase = "done"
 		st.lastWhy = "目标已出局（HardcoreOut），算打完（共 " .. tostring(st.steps) .. " 步 / 命中 " .. tostring(st.hits) .. " 次）"
@@ -56070,14 +56152,14 @@ function Core.tickKillMate(dt)
 		Core.log("一键打死队友：目标 " .. tostring(st.targetName) .. " 已出局（HardcoreOut）")
 		return
 	end
-	if pl:GetAttribute("Arrested") == true or (tonumber(pl:GetAttribute("BustedUntil")) or 0) > Core.now() then
+	if arrested == true or (tonumber(bustedUntil) or 0) > Core.now() then
 		st.active = false
 		st.phase = "stopped"
 		st.lastWhy = "目标被警察抓走了，已停手"
 		Core.log("一键打死队友：目标被警察抓走，停手")
 		return
 	end
-	local downed = pl:GetAttribute("Downed") == true
+	local downed = downedVal == true
 	if downed then
 		if st.phase ~= "downed" then
 			st.phase = "downed"
@@ -65323,8 +65405,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.181（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.138）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.182（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.139）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.182：acore v1.3.139 修战斗链路（找目标 / 手持武器识别 / 喷灯燃料 / 狂暴目标 / 一键打死队友）直接 GetAttribute 读报错打断 Core.tick 与按钮——findTarget 的玩家 Downed / Arrested 与 rageTargets 的 Downed / Arrested / HardcoreOut / BustedUntil、findKillMate 的 Arrested / HardcoreOut / BustedUntil 读报错这一轮跳过该玩家；gunTool / heldWeapon 的 ShopId 读报错当没读到按工具名认，heldWeapon 手持赃物 Kind 读报错当 Loot 不发远程，heldStone 的 Kind 读报错当不是石头；weaponStep / meleeFarHit / killMateHit 的 TorchFuel 读报错这一轮不喷火不涨统计，weaponStatusText 显示未知；findWindow / nearestTagged 的 Broken / Cut 读报错跳过那个门窗；tickKillMate 目标状态任一读报错保持 active 等下一轮；恢复后照常；核心 1.3.138 → 1.3.139，aui / dcore 不动，dcore v1.0.24
 --   v2.0.181：acore v1.3.138 修高价赃物提醒（tickNotices）和统计赃物榜（sessionScanLoot，记录赃物统计）扫赃物时直接 GetAttribute 读报错打断 Core.tick（这两段都在总暂停判断前面，一报错整轮自动拾取 / 战斗 / 破解全停）——tickNotices 的 HeldBy / Value 改 pcall 读不到跳过这一件；sessionScanLoot 的 HeldBy / Value / Kind / Weight 改 pcall 读不到跳过这一件且不记 lootSeen（下一轮重试）；恢复后照常；核心 1.3.137 → 1.3.138，aui / dcore 不动，dcore v1.0.24
 --   v2.0.180：acore v1.3.137 修自动拾取 / 强制搬起 / 背包抓取 / 全图硬拿 / 自动丢进车里 / 装车卖货挑物品时直接 GetAttribute 读报错打断 Core.tick 与按钮——lootWanted 的 Value / Weight / Kind 改 pcall（读不到跳过这一件），findLootNear / findForceLiftNear / sweepLoot / findLootInBox 的 HeldBy 改 pcall（读不到跳过这件，计分 Value / Weight 读不到按缺省 0 / 1），liftSizeOf 的 Kind / AnyoneLifts / Value / Weight / Stashable 与 liftLocked 的 AnyoneLifts / Weight 改 pcall（读不到返回 nil 不当可搬重物），恢复后照常；核心 1.3.136 → 1.3.137，aui / dcore 不动，dcore v1.0.24
 --   v2.0.179：acore v1.3.136 修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里剩下的直接 GetAttribute 读报错打断 AUI.refresh / Core.snapshot——HeldBy / Value 读报错记 e.bad 排除出没人拿 / 总值 / 最贵 / 搜索 / 全图最贵，HeldBy 读不到也不当手持；Kind 读报错显示 ?、Weight 读报错按缺省 1，且都不写缓存，恢复后照常；核心 1.3.135 → 1.3.136，aui / dcore 不动，dcore v1.0.24
@@ -65484,7 +65567,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.181"
+local MERGED_VERSION = "2.0.182"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
