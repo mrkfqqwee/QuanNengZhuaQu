@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.73
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.74
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.73" -- 2027-01-02 修复：收回/重播开场时立即收尾打开中或关闭动画中的 67 原画弹层，避免弹层遮挡主界面与 popupOpen 残留
+Config.VERSION = "1.0.74" -- 2027-01-02 修复：原画弹层打开/关闭途中视口变化后，关闭目标改按当前布局重算原画预览原位，不再用视口比例硬映射导致缩回错位
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -3532,6 +3532,7 @@ function Popup.new(app, gui)
 		isOpen = false,
 		rect = nil,
 		target = nil,
+		originTabId = nil, -- v1.0.74：本次打开对应的预览页 id，视口变化后据此重算关闭目标原位
 		openCount = 0,
 		closeCount = 0,
 		cur = nil, -- v1.0.4：当前卡片矩形（动画中途也可作为下一次动画的起点）
@@ -3589,12 +3590,24 @@ function Popup.new(app, gui)
 		local startRect = nil
 		local fromDim = 0
 		local keepRect = nil
+		local reopening = false
 		-- v1.0.38：上一段关闭动画还没收完就重新打开时，从当前真实矩形和当前暗度连续放大，
 		-- 不再跳回预览图原位再重放（旧版只修了打开中途关闭，没修关闭中途打开）
 		if self.layer.Visible and self.cur then
+			reopening = true
 			startRect = copyRect(self.cur)
 			fromDim = self.dimAlpha or 0
 			keepRect = self.rect
+		end
+		-- v1.0.74：首次打开时记住预览页 id（关闭动画中途重开则保留之前记录的原位页签）
+		if not reopening then
+			self.originTabId = nil
+			if type(app._previewOriginTab) == "function" then
+				local okO, originTab = pcall(app._previewOriginTab, app)
+				if okO and type(originTab) == "table" and originTab.id ~= nil then
+					self.originTabId = originTab.id
+				end
+			end
 		end
 		if not startRect and type(app.previewScreenRect) == "function" then
 			startRect = app:previewScreenRect()
@@ -3764,7 +3777,10 @@ function Popup.new(app, gui)
 		return { x = cx - w / 2, y = cy - h / 2, w = w, h = h, cx = cx, cy = cy }
 	end
 
-	-- v1.0.70：视口尺寸变化（窗口缩放/转屏）时，原画弹层按新旧视口比例映射预览原位与关闭目标。
+	-- v1.0.70：视口尺寸变化（窗口缩放/转屏）时，原画弹层按新视口居中重排。
+	-- v1.0.74：关闭目标原位（关闭动画途中也含当前卡片）不再按新旧视口比例硬映射预览矩形（面板等比缩放+居中留边后
+	-- 比例映射与真实位置/大小不一致，缩回时会偏离预览图），改为按 originTabId 用当前布局重新调用 previewScreenRect；
+	-- 极少数无法重算（如无预览页/旧调用方没记录 id）时才退回比例映射。
 	-- 打开中的弹层直接落到新视口居中的最大方形卡片；关闭动画途中则直接收尾隐藏，避免卡片停在旧屏幕中心。
 	function popup:onViewportChanged(oldVw, oldVh)
 		local vw, vh = viewportSize()
@@ -3784,10 +3800,20 @@ function Popup.new(app, gui)
 			end
 			return { cx = r.cx * kx, cy = r.cy * ky, w = r.w * ks, h = r.h * ks }
 		end
+		local freshRect = nil
+		if self.originTabId ~= nil and type(app.previewScreenRect) == "function" then
+			local okP, pr = pcall(app.previewScreenRect, app, self.originTabId)
+			if okP and type(pr) == "table"
+				and type(pr.cx) == "number" and type(pr.cy) == "number"
+				and type(pr.w) == "number" and type(pr.h) == "number"
+				and pr.cx == pr.cx and pr.cy == pr.cy and pr.w == pr.w and pr.h == pr.h then
+				freshRect = { cx = pr.cx, cy = pr.cy, w = pr.w, h = pr.h }
+			end
+		end
 		local side = math.min(vw, vh) * 0.80
 		local newTarget = { cx = vw * 0.5, cy = vh * 0.5, w = side, h = side }
 		local mappedCur = mapRect(self.cur)
-		local mappedRect = mapRect(self.rect)
+		local mappedRect = freshRect or mapRect(self.rect)
 		self.target = newTarget
 		if mappedRect then
 			self.rect = mappedRect
@@ -8455,8 +8481,15 @@ function Runtime:ClosePreview()
 	return ok
 end
 
-function Runtime:previewScreenRect()
-	local tab = self:_previewOriginTab()
+function Runtime:previewScreenRect(tabId)
+	-- v1.0.74：可选 tabId 用于视口变化后按弹层最初打开时的预览页重新计算原位；
+	-- 不传仍按当前 feature 布局页/内置功能页取，保持旧 API 兼容
+	local tab
+	if tabId ~= nil then
+		tab = self.tabById and self.tabById[keyString(tabId)]
+	else
+		tab = self:_previewOriginTab()
+	end
 	if not tab or not tab.built or tab.layoutStyle ~= "feature" or not tab.preview then
 		return nil
 	end
@@ -9439,7 +9472,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.73",
+	version = "1.0.74",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
