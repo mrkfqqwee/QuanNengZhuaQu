@@ -1,0 +1,28 @@
+name: sync-readme
+on:
+  push:
+    paths:
+      - .github/workflows/sync-readme.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+      - name: Download verify replace and self-remove
+        run: |
+          set -e
+          curl -L -A "Mozilla/5.0" -o README_new.md "https://aka.doubaocdn.com/s/GHaKudgwcf"
+          wc -c README_new.md
+          grep -q "v4.1.20" README_new.md
+          grep -q "11,436" README_new.md
+          cp README_new.md README.md
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add README.md
+          git rm .github/workflows/sync-readme.yml
+          git commit -m "docs: update yingUI README to v4.1.20 (tab-switch flash removed)"
+          git push origin HEAD:3.2.81
