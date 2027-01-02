@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.83
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.84
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.83" -- 2027-01-02 修复：滑块范围/步进极端值（step 大于量程卡最小值、等值巨数范围 max 被浮点吞掉）导致量化/控件出现 inf 或无法到达 max；Runtime 与 Widgets 共用 Util.sliderBounds / quantizeSlider
+Config.VERSION = "1.0.84" -- 2027-01-02 修复：滑块一负一正巨数范围跨度溢出成 inf（pct 恒 0/到不了 max）、min=max=DBL_MAX 等值范围仍 0 宽；pageToScreen/applyScroll 非法参数与数字 tabId 规范化
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -216,16 +216,37 @@ end
 function Util.sliderBounds(minV, maxV, step)
 	minV = finiteOr(minV, 0)
 	maxV = finiteOr(maxV, 100)
+	-- v1.0.84：一负一正且都接近双精度上限时 max-min 会溢出成 inf，导致控件 pct=(v-min)/(max-min)
+	-- 恒为 0 或 nan、拖到最右也到不了 max；把越界一侧收到 ±1e307 内，保证跨度有限可计算。
+	local rawSpan = maxV - minV
+	if rawSpan ~= rawSpan or rawSpan == math.huge or rawSpan == -math.huge then
+		local LIMIT = 1e307
+		if minV < -LIMIT then
+			minV = -LIMIT
+		end
+		if maxV > LIMIT then
+			maxV = LIMIT
+		end
+	end
 	if maxV <= minV then
 		local bump = math.abs(minV) * 1e-12
 		if bump < 1 then
 			bump = 1
 		end
-		local candidate = minV + bump
-		if candidate ~= candidate or candidate == math.huge or candidate == -math.huge or candidate <= minV then
-			candidate = minV + 1
+		local up = minV + bump
+		-- v1.0.84：min=max 接近正双精度上限时 min+bump 溢出成 inf，旧兜底 min+1 又被浮点精度吞掉、范围仍 0 宽；
+		-- 改为把下限向零点方向拉开一个 bump（如 [DBL_MAX-bump, DBL_MAX]），上下两个方向都拿到有限正跨度。
+		if up == up and up ~= math.huge and up ~= -math.huge and up > minV then
+			maxV = up
+		else
+			local down = maxV - bump
+			if down == down and down ~= math.huge and down ~= -math.huge and down < maxV then
+				minV = down
+			else
+				minV = -1
+				maxV = 1
+			end
 		end
-		maxV = candidate
 	end
 	step = finiteOr(step, 1)
 	if step <= 0 then
@@ -5934,8 +5955,15 @@ function Runtime:_updateScrollBounds(tab)
 end
 
 function Runtime:applyScroll(tab)
-	tab = tab or (self.tabId and self.tabById[self.tabId])
-	if not tab or not tab.page then
+	-- v1.0.84：除页签表外也接受 tabId（字符串/数字，与 AddTab/SetTab 的 keyString 规则一致）；
+	-- 传 boolean 等无效值时安全返回，不再对非 table 索引 page 抛错
+	if tab == nil then
+		tab = self.tabId and self.tabById[self.tabId]
+	elseif type(tab) ~= "table" then
+		local tid = keyString(tab)
+		tab = tid ~= nil and self.tabById[tid] or nil
+	end
+	if type(tab) ~= "table" or not tab.page then
 		return
 	end
 	local perf = self.perf and self.perf.scroll
@@ -8705,7 +8733,12 @@ function Runtime:previewScreenRect(tabId)
 end
 
 function Runtime:pageToScreen(tabId, lx, ly)
-	local tab = self.tabById[tabId]
+	-- v1.0.84：tabId 与 AddTab/SetTab 一致按 keyString 查表（数字 id 页签也能取到滑动偏移）；
+	-- lx/ly 非有限数字（字符串/表/NaN/±Inf）回退 0，不再在算术处抛错
+	tabId = keyString(tabId)
+	local tab = tabId ~= nil and self.tabById[tabId] or nil
+	lx = finiteNumber(lx, 0)
+	ly = finiteNumber(ly, 0)
 	local slide = 0
 	if tab and tab.page then
 		local px = tab.page.Position.X
@@ -9695,7 +9728,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.83",
+	version = "1.0.84",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
