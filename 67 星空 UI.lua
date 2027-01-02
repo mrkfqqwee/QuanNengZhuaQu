@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.53
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.55
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.53"
+Config.VERSION = "1.0.55" -- 2027-01-02 Bug 修复：多指同时各拖各的滑块不再互相覆盖 app.drag（含 v1.0.54 静止帧早退与关动效视差统一）
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1707,6 +1707,37 @@ local function nextWidgetUid()
 end
 
 local Widgets = {}
+-- v1.0.55：多指并拖时把所有活跃滑块登记到 app._activeDrags；app.drag 保持指向最近启动的活跃滑块
+local function addActiveDrag(app, widget)
+	local list = app._activeDrags
+	if not list then
+		list = {}
+		app._activeDrags = list
+	end
+	for i = 1, #list do
+		if list[i] == widget then
+			app.drag = widget
+			return
+		end
+	end
+	list[#list + 1] = widget
+	app.drag = widget
+end
+
+local function removeActiveDrag(app, widget)
+	local list = app._activeDrags
+	if list then
+		for i = #list, 1, -1 do
+			if list[i] == widget then
+				table.remove(list, i)
+			end
+		end
+	end
+	if app.drag == widget then
+		app.drag = (list and #list > 0) and list[#list] or nil
+	end
+end
+
 -- v1.0.37：危险按钮确认计时器 key 加实例序号，修复两个同 id 按钮共用 key 时先点按钮的自动还原定时器被后者顶掉
 local confirmSeq = 0
 
@@ -2487,7 +2518,7 @@ function Widgets.newSlider(app, parent, spec)
 		widget.drag.input = input
 		widget.drag.startX = sx
 		widget.drag.startPct = widget.pct
-		app.drag = widget
+		addActiveDrag(app, widget)
 		-- v1.0.38：抬起已由 Motion.attachLift 在 hit.InputBegan 上触发，这里不再重复 press（旧版每次按下抬起动效启动两次）
 	end)
 
@@ -2497,9 +2528,7 @@ function Widgets.newSlider(app, parent, spec)
 		end
 		self.drag.active = false
 		self.drag.input = nil
-		if app.drag == self then
-			app.drag = nil
-		end
+		removeActiveDrag(app, self)
 		if self.lift then
 			self.lift:release()
 		end
@@ -2523,9 +2552,11 @@ function Widgets.newSlider(app, parent, spec)
 		clearVisFinisher()
 		app.ticker:del(visKey)
 		app.ticker:del(sheenKey)
-		if app.drag == self then
-			app.drag = nil
+		if self.drag then
+			self.drag.active = false
+			self.drag.input = nil
 		end
+		removeActiveDrag(app, self)
 		if hit then
 			pcall(function()
 				hit:Destroy()
@@ -3073,6 +3104,27 @@ function Island.new(app, stage)
 			local key = fi >= 0 and ("island_f" .. tostring(fi)) or "island"
 			pcall(writeIslandImage, img, key)
 		end
+		-- v1.0.54：关闭补间动效后的静止帧整帧早退（不再每帧算 sin/按压/量化差值/光晕）。
+		-- 只有动效关、流光帧已同步、按压/弹跳/光晕脉冲全停稳、弹跳复位、视差与上次一致时才早退；
+		-- 指针移动/视差设置改变（含读档）/按岛/弹岛/重新开流动或动效都会让签名不匹配，自动走完整路径。
+		local px = app.parallax or { cx = 0, cy = 0 }
+		local par = 0
+		if animOn and app.settings and app.settings.parallax then
+			par = app.settings.parallaxStrength or 1
+		end
+		local perf = app.perf and app.perf.island
+		if not animOn and state.ha ~= nil and state.wsx ~= nil and state.wx ~= nil
+			and state._animOn == false and state._px ~= nil
+			and state.bounceDy == 0 and state.pressK == state.pressTarget and state.bouncing ~= true
+			and (state.haloPulse or 0) <= 0
+			and state.dy == (state.bounceDy or 0) - state.pressK * 2
+			and state._px == px.cx and state._py == px.cy and state._par == par
+			and state._bobDx == (state.bobDx or 0) then
+			if perf then
+				perf.idleSkips = perf.idleSkips + 1
+			end
+			return
+		end
 		-- 待机浮动（v1.0.50：关闭补间动效时不再浮动，待机位置静止）
 		local bob = 0
 		if animOn then
@@ -3091,8 +3143,6 @@ function Island.new(app, stage)
 		state.bounceDy = state.bounceDy or 0
 		state.dy = state.bounceDy + bob - state.pressK * 2
 
-		local px = app.parallax or { cx = 0, cy = 0 }
-		local par = app.settings and app.settings.parallax and (app.settings.parallaxStrength or 1) or 0
 		local offX = px.cx * par * 12 + state.dx
 		local offY = px.cy * par * 7 + state.dy
 		local sxs = state.sx * (1 + 0.05 * state.pressK)
@@ -3108,7 +3158,6 @@ function Island.new(app, stage)
 			breath = math.sin(state.phase * 2.6)
 		end
 		local activeNow = state.bouncing or extra > 0.001 or state.pressK > 0.004 or math.abs(target - state.pressK) > 0.004
-		local perf = app.perf and app.perf.island
 
 		-- 位置：待机浮动按 0.15 设计像素量化（约隔帧写一次）；按压/弹跳/明显视差位移立即逐帧写
 		local posX = (IS.CX + offX) / W
@@ -3173,6 +3222,8 @@ function Island.new(app, stage)
 		if extra > 0 then
 			state.haloPulse = math.max(0, extra - dt * 2.4)
 		end
+		-- v1.0.54：记录本帧计算所用的输入签名，下一帧完全一致且动效关闭时可整帧早退
+		state._px, state._py, state._par, state._bobDx, state._animOn = px.cx, px.cy, par, state.dx, animOn
 	end)
 
 	-- 弹一下
@@ -4672,6 +4723,77 @@ local SETTING_LIVE_SPECS = {
 	autoIntro = { id = "set_autointro", kind = "toggle" },
 }
 
+-- v1.0.55：多指同时各拖各的滑块 —— app._activeDrags 记录全部活跃滑块拖拽，app.drag 保留为最近启动的活跃滑块。
+-- 旧版全局只有一个 app.drag 槽：第二指按到另一条滑轨会覆盖它，首指继续移动时不再更新首指正在拖的滑块。
+local function dragMatchesInput(widget, input)
+	local di = widget and widget.drag and widget.drag.input
+	return di == nil or input == nil or di == input
+end
+
+local function updateDragForInput(app, input, x)
+	local list = app._activeDrags
+	if not list or #list == 0 then
+		local d = app.drag
+		if d and d.drag and d.drag.active and dragMatchesInput(d, input) then
+			d:updateDrag(x)
+		end
+		return
+	end
+	local fallback = nil
+	for i = 1, #list do
+		local w = list[i]
+		if w and w.drag and w.drag.active and dragMatchesInput(w, input) then
+			if w.drag.input == input then
+				w:updateDrag(x)
+				return
+			end
+			if fallback == nil then
+				fallback = w
+			end
+		end
+	end
+	if fallback ~= nil then
+		fallback:updateDrag(x)
+	end
+end
+
+local function endDragsForInput(app, input)
+	local list = app._activeDrags
+	if not list or #list == 0 then
+		local d = app.drag
+		if d and d.drag and d.drag.active and dragMatchesInput(d, input) then
+			d:endDrag()
+		end
+		return
+	end
+	for i = #list, 1, -1 do
+		local w = list[i]
+		if w and w.drag and w.drag.active and dragMatchesInput(w, input) then
+			w:endDrag()
+		end
+	end
+end
+
+local function endAllDrags(app)
+	local list = app._activeDrags
+	if not list then
+		if app.drag then
+			app.drag:endDrag()
+		end
+		return
+	end
+	for i = #list, 1, -1 do
+		local w = list[i]
+		if w and w.drag and w.drag.active then
+			w:endDrag()
+		end
+	end
+	for i = #list, 1, -1 do
+		list[i] = nil
+	end
+	app.drag = nil
+end
+
 -- v1.0.41：非有限数值统一回退，避免 NaN/±Inf 从公开 API 渗入功能值、控件与配置
 local function finiteNumber(v, fallback)
 	local n = tonumber(v)
@@ -4955,6 +5077,7 @@ function Runtime.new(opts)
 	app.pointer = { screenX = 0, screenY = 0, down = false, inside = false, nx = 0, ny = 0 }
 	app.parallax = { cx = 0, cy = 0, tx = 0, ty = 0, pd = 0, ptd = 0, applied = { nx = 0, ny = 0, pd = 0, dirty = true } }
 	app.drag = nil
+	app._activeDrags = {}
 	app.popupOpen = false
 	app.flowPhase = 0
 	app.flowFrame = -2
@@ -4977,17 +5100,19 @@ function Runtime.new(opts)
 		-- v1.0.13：expSkips=视差已对齐时跳过每帧指数平滑（3 次 math.exp）的帧数
 		-- v1.0.23：earlySkips=收回态且滚动光晕归零时视差 ticker 整帧早退次数（不做平滑、不进 applyParallax）
 		-- v1.0.33：posWrites/posSkips=位置层写入/跳帧数，sizeWrites/sizeSkips=尺寸层写入/跳帧数
-		parallax = { writes = 0, skips = 0, expSkips = 0, earlySkips = 0, posWrites = 0, posSkips = 0, sizeWrites = 0, sizeSkips = 0 },
+		-- v1.0.54：calls=applyParallax 实际进入次数（静止早退后不再每帧进入），idleSkips=展开静息态整帧早退次数
+		parallax = { calls = 0, writes = 0, skips = 0, expSkips = 0, earlySkips = 0, idleSkips = 0, posWrites = 0, posSkips = 0, sizeWrites = 0, sizeSkips = 0 },
 		-- v1.0.16：earlySkips=主页不可见（别的页签/收回/收放过渡）时整帧早退次数（不再做 1/dt、FPS 平滑与 0.25s 刷新）
 		stats = { writes = 0, skips = 0, earlySkips = 0 },
-		-- v1.0.28：ringFrames=灵动岛涟漪环动画帧数
-		island = { posWrites = 0, posSkips = 0, sizeWrites = 0, sizeSkips = 0, haloWrites = 0, haloSkips = 0, ringFrames = 0 },
+		-- v1.0.28：ringFrames=灵动岛涟漪环动画帧数；v1.0.54：idleSkips=关动效后静止状态整帧早退次数
+		island = { posWrites = 0, posSkips = 0, sizeWrites = 0, sizeSkips = 0, haloWrites = 0, haloSkips = 0, ringFrames = 0, idleSkips = 0 },
 		-- v1.0.13：earlySkips=开关光晕隐藏/收起或关闭态已收敛时，未做 sin/exp 直接跳过的帧数
 		glow = { writes = 0, skips = 0, earlySkips = 0 },
 		sheen = { writes = 0, skips = 0 },
 		sparks = { writes = 0 },
 		-- v1.0.8：流光分层计数（panelWrites=金箔+边框实际换帧次数，islandWrites=灵动岛换帧次数，skips=面板隐藏/已同步跳过）
-		flow = { panelWrites = 0, islandWrites = 0, skips = 0 },
+		-- v1.0.54：idleSkips=流光关闭且面板/灵动岛均已回静态帧后的整帧早退次数
+		flow = { panelWrites = 0, islandWrites = 0, skips = 0, idleSkips = 0 },
 		-- v1.0.9：改值热路径去重计数（writes=真实属性写，skips=状态未变 / 索引为空跳过）
 		dot = { writes = 0, skips = 0 },
 		-- v1.0.17：scans=_refreshPending 全表扫描次数，scanSkips=改值热路径按增量待生效数跳过全表扫描的次数
@@ -5264,6 +5389,12 @@ function Runtime:applyParallax()
 	local pd = on and self.parallax.pd or 0
 	local ap = self.parallax.applied
 	local perf = self.perf and self.perf.parallax
+	-- v1.0.54：记录本次实际生效的视差开关/强度，供静止帧早退判定（设置被直接/读档改动后第一帧即可发现）
+	self.parallax.appliedOn = on
+	self.parallax.appliedStrength = strength
+	if perf then
+		perf.calls = perf.calls + 1
+	end
 	-- v1.0.5：收回态面板不可见 → 不写属性，标脏；展开后第一帧补写
 	if self.state == "collapsed" then
 		ap.dirty = true
@@ -5560,11 +5691,7 @@ function Runtime:_bindInput()
 	end
 
 	local function releaseStalePrimary()
-		if app.drag then
-			pcall(function()
-				app.drag:endDrag()
-			end)
-		end
+		pcall(endAllDrags, app)
 		local sd = app.scrollDrag
 		sd.tracking = false
 		sd.active = false
@@ -5581,6 +5708,15 @@ function Runtime:_bindInput()
 	end
 
 	local function sliderBusy()
+		local list = app._activeDrags
+		if list then
+			for i = 1, #list do
+				local w = list[i]
+				if w and w.drag and w.drag.active then
+					return true
+				end
+			end
+		end
 		return app.drag ~= nil and app.drag.drag ~= nil and app.drag.drag.active == true
 	end
 
@@ -5703,13 +5839,8 @@ function Runtime:_bindInput()
 				app:_cancelLongPress()
 			end
 		end
-		if app.drag then
-			-- v1.0.38：只让启动拖拽的那根手指驱动滑块，别的手指移动不改值
-			local dragInput = app.drag.drag and app.drag.drag.input
-			if dragInput == nil or dragInput == input then
-				app.drag:updateDrag(x)
-			end
-		end
+		-- v1.0.55：按输入归属更新对应的活跃滑块；多指各拖各的滑块互不覆盖（旧版只更新 app.drag 指向的那一个）
+		updateDragForInput(app, input, x)
 		-- v1.0.49：非滚动归属手指的移动到此为止（滑块拖拽已在上面处理），不驱动滚动、不改视差目标
 		if otherScrollInput then
 			return
@@ -5790,13 +5921,8 @@ function Runtime:_bindInput()
 		if perfInp then
 			perfInp.endedAccepted = perfInp.endedAccepted + 1
 		end
-		if app.drag then
-			-- v1.0.38：只结束启动拖拽的那根手指，别的手指抬起不打断滑块拖拽
-			local dragInput = app.drag.drag and app.drag.drag.input
-			if dragInput == nil or dragInput == input then
-				app.drag:endDrag()
-			end
-		end
+		-- v1.0.55：只结束与本次抬起输入匹配的活跃滑块，多指并拖时不会一次清掉另一根手指的拖拽
+		endDragsForInput(app, input)
 		local sd = app.scrollDrag
 		-- v1.0.53：非主按压手指抬起（例如无滚动页第二指点一下再松手）：不结束滚动、不清主指针按下态/视差
 		local key = input or NIL_INPUT
@@ -5990,6 +6116,12 @@ function Runtime:_startTickers()
 				app:paintFlow(-1)
 			elseif app.flowPanelFrame ~= -1 then
 				app:syncPanelFlow(-1)
+			else
+				-- v1.0.54：流光关闭且面板/灵动岛都已回静态帧 → 整帧早退，不再每帧读设置/比较帧号
+				local pf = app.perf and app.perf.flow
+				if pf then
+					pf.idleSkips = pf.idleSkips + 1
+				end
 			end
 			return
 		end
@@ -6026,6 +6158,23 @@ function Runtime:_startTickers()
 			end
 			return
 		end
+		local pp = app.perf and app.perf.parallax
+		-- v1.0.54：展开态静止帧整帧早退——位置/下压已对齐目标、上次写入已干净、视差开关/强度未变、
+		-- 滚动光晕已归零时，不再做平滑/进 applyParallax；指针一动、设置变化或收回/展开过渡都会立即走原路径
+		local stNow = app.settings
+		local onNow = stNow.parallax ~= false and stNow.anim ~= false
+		local strengthNow = onNow and (stNow.parallaxStrength or 1) or 0
+		if app.state == "expanded" and (app.scrollGlow or 0) <= 0
+			and p.cx == p.tx and p.cy == p.ty and p.pd == p.ptd
+			and p.applied.dirty ~= true
+			and p.appliedOn == onNow and p.appliedStrength == strengthNow then
+			if pp then
+				pp.skips = pp.skips + 1
+				pp.expSkips = pp.expSkips + 1
+				pp.idleSkips = pp.idleSkips + 1
+			end
+			return
+		end
 		-- v1.0.13：已对齐目标时跳过每帧 3 次 math.exp 与平滑运算（大部分时间视差是静止的）；
 		-- 仍照常调用 applyParallax 做写入去重 / 收回态标记
 		if p.cx ~= p.tx or p.cy ~= p.ty or p.pd ~= p.ptd then
@@ -6046,7 +6195,6 @@ function Runtime:_startTickers()
 				p.pd = p.ptd
 			end
 		else
-			local pp = app.perf and app.perf.parallax
 			if pp then
 				pp.expSkips = pp.expSkips + 1
 			end
@@ -6445,9 +6593,8 @@ function Runtime:SetTab(id, opts)
 		self:_cancelLongPress()
 	end
 	-- v1.0.38：切页时结束仍在进行的滑块拖拽，避免 app.drag 指向隐藏页滑块继续吃后续 InputChanged
-	if self.drag then
-		self.drag:endDrag()
-	end
+	-- v1.0.55：结束所有活跃滑块拖拽（多指并拖时也不留残留）
+	endAllDrags(self)
 	local instant = opts.instant or (self.settings.anim == false)
 	self.ticker:del("scrollinertia")
 	self.ticker:del("tabfx")
@@ -7920,9 +8067,8 @@ function Runtime:Collapse()
 	-- 若正在长按预览图，先取消长按：避免收回过程中/收回后突然弹出 67 原画
 	self:_cancelLongPress()
 	-- v1.0.38：收回时同样结束滑块拖拽，别让隐藏后的滑块继续吃拖拽
-	if self.drag then
-		self.drag:endDrag()
-	end
+	-- v1.0.55：结束所有活跃滑块拖拽
+	endAllDrags(self)
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
 	self.scrollDrag.input = nil
@@ -8591,7 +8737,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.53",
+	version = "1.0.55",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
