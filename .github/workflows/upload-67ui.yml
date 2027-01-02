@@ -1,0 +1,36 @@
+name: upload-67ui
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '3.2.81'
+    paths:
+      - '.github/workflows/upload-67ui.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify
+        run: |
+          curl -fL --retry 3 -o /tmp/67ui.lua 'https://aka.doubaocdn.com/s/FV43l6p8jD'
+          echo 'a0a57b0cf1fb668206d2b8fad369103b  /tmp/67ui.lua' | md5sum -c -
+          test "$(wc -c < /tmp/67ui.lua)" -eq 7328086
+          grep -q 'v1.0.58' /tmp/67ui.lua
+      - name: Commit fixed file and remove workflow
+        run: |
+          cp /tmp/67ui.lua '67 星空 UI.lua'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -f .github/workflows/upload-67ui.yml
+          git add -A
+          git commit -m 'feat: 更新 67 星空 UI 到 v1.0.58（切页背景层点击穿透修复）'
+          git push origin HEAD:3.2.81
