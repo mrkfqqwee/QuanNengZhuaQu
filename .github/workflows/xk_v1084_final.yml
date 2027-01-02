@@ -1,5 +1,4 @@
-# retrigger 1
-name: xk_v1084_final
+name: xk-v1084-final
 on:
   push:
     paths:
@@ -7,41 +6,50 @@ on:
 permissions:
   contents: write
 jobs:
-  update:
+  final:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 3.2.81
           fetch-depth: 0
-      - name: Update XingKong UI to v1.0.84
+      - name: Download and verify
         env:
           LUA_URL: https://aka.doubaocdn.com/s/IpKvolf3Qc
           README_URL: https://aka.doubaocdn.com/s/CjGEIws55a
         run: |
           set -euo pipefail
-          curl -fsSL "$LUA_URL" -o /tmp/xk.lua
-          curl -fsSL "$README_URL" -o /tmp/README.md
+          curl -fsSL "$LUA_URL" -o /tmp/xk_v1084.lua
+          curl -fsSL "$README_URL" -o /tmp/README_v1.0.84.md
           python3 - <<'PY'
-          import hashlib
-          b = open('/tmp/xk.lua', 'rb').read()
-          print('lua', len(b), hashlib.md5(b).hexdigest(), hashlib.sha256(b).hexdigest())
-          assert len(b) == 7367636
-          assert hashlib.md5(b).hexdigest() == '212908a1a1da35001b3d7fb77d1a2b7e'
-          assert hashlib.sha256(b).hexdigest() == 'b46d8fbb0ecfabed77ac6a4e74679d3904726b4ecc2153d2d60c47ae05534c49'
-          assert b'Config.VERSION = "1.0.84"' in b[:200000]
-          assert b'星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.84' in b[:4000]
-          r = open('/tmp/README.md', 'rb').read()
-          print('readme', len(r), hashlib.md5(r).hexdigest())
-          assert len(r) == 8804
-          assert hashlib.md5(r).hexdigest() == '5a8620f5b62fd0b01184c7beb06a69c8'
-          assert b'v1.0.84' in r
+          import hashlib, pathlib
+          def digest(path, algo):
+              h = hashlib.new(algo)
+              data = pathlib.Path(path).read_bytes()
+              h.update(data)
+              return h.hexdigest(), len(data)
+          lua = '/tmp/xk_v1084.lua'
+          rd = '/tmp/README_v1.0.84.md'
+          l_md5, l_sz = digest(lua, 'md5')
+          l_sha, _ = digest(lua, 'sha256')
+          r_md5, r_sz = digest(rd, 'md5')
+          assert l_sz == 7367636, l_sz
+          assert l_md5 == '212908a1a1da35001b3d7fb77d1a2b7e', l_md5
+          assert l_sha == 'b46d8fbb0ecfabed77ac6a4e74679d3904726b4ecc2153d2d60c47ae05534c49', l_sha
+          assert r_sz == 8804, r_sz
+          assert r_md5 == '5a8620f5b62fd0b01184c7beb06a69c8', r_md5
+          assert 'Config.VERSION = "1.0.84"' in pathlib.Path(lua).read_text(encoding='utf-8', errors='ignore')
+          assert 'v1.0.84' in pathlib.Path(rd).read_text(encoding='utf-8', errors='ignore')
+          print('verified', l_sz, l_md5, l_sha, r_sz, r_md5)
           PY
-          cp /tmp/xk.lua '67 星空 UI.lua'
-          cp /tmp/README.md README.md
+      - name: Replace files and self-delete workflow
+        run: |
+          set -euo pipefail
+          cp /tmp/xk_v1084.lua "67 星空 UI.lua"
+          cp /tmp/README_v1.0.84.md README.md
           git rm -f .github/workflows/xk_v1084_final.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add "67 星空 UI.lua" README.md
           git commit -m "Update 67 星空 UI.lua to v1.0.84"
           git push origin HEAD:3.2.81
