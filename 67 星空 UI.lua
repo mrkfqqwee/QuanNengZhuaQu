@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.50
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.51
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.50"
+Config.VERSION = "1.0.51"
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -1249,15 +1249,19 @@ function Ticker:step(dt)
 	for i = 1, n do
 		local rec = list[i]
 		if not rec.dead then
-			local ok, err = pcall(rec.fn, dt, self.time, self.frame)
+			local fn = rec.fn
+			local ok, err = pcall(fn, dt, self.time, self.frame)
 			if not ok then
-				rec.dead = true
-				-- v1.0.37：异常摘除也计入死槽位，修复 deadCount 漏计导致 deadCount 与实际死槽不一致
-				self.deadCount = (self.deadCount or 0) + 1
-				if self.deadCount > (self.peakDead or 0) then
-					self.peakDead = self.deadCount
-				end
-				if self.map[rec.key] == rec then
+				-- v1.0.51：出错的是本次执行的 fn。任务若在抛错前已自删（rec.dead=true）则 del 已计过死槽，
+				-- 不再重复累加 deadCount；若任务把同 key 替换成了新函数（rec.fn ~= fn），新任务不算失败者，
+				-- 保留它继续运行。只有 rec 仍存活且 map 仍指向本次执行的 fn 时才摘除并计 1 个死槽。
+				if not rec.dead and self.map[rec.key] == rec and rec.fn == fn then
+					rec.dead = true
+					-- v1.0.37：异常摘除也计入死槽位，修复 deadCount 漏计导致 deadCount 与实际死槽不一致
+					self.deadCount = (self.deadCount or 0) + 1
+					if self.deadCount > (self.peakDead or 0) then
+						self.peakDead = self.deadCount
+					end
 					self.map[rec.key] = nil
 				end
 				self.errors = self.errors + 1
@@ -8500,7 +8504,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.50",
+	version = "1.0.51",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
