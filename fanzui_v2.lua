@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.190  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.191  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.147（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.148（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.147 和 1.0.24），
-      外层合并版号 v2.0.190，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.148 和 1.0.24），
+      外层合并版号 v2.0.191，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.190 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.191 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.191：acore v1.3.148 修飞行 / 踏空 Stepped 路径里最后三处直接读 Enum 不兜底：`_moveKeyDown` 把 `Enum.KeyCode[name]` 直接当 pcall 参数（读取在 pcall 外）、`_moveInputs` 直接读 `Enum.KeyCode`、`_airWalkFrame` 把 `Enum.HumanoidStateType.Jumping` 直接当 pcall 参数（读取在 pcall 外）；现在都先用 `pcall(Core._readField, ...)` 读枚举表 / 枚举项，读报错 / 不是表 / 没这一项时当没按或只跳过 ChangeState，不抛到 RunService.Stepped，恢复后照常；核心 1.3.147 → 1.3.148，aui / dcore 不动，dcore v1.0.24）
   v2.0.190：acore v1.3.147 修移动共享辅助 `makeVec` / `teleportRoot` 里剩下的直接读函数 / 分量不兜底：`makeVec` 读 `Vector3.new`（`if` 和 `pcall` 两处都在 pcall 外）、`teleportRoot` 读 `CFrame.new` 以及 `pos.X,Y,Z` / 读回 `hrp.Position` 的 `X,Y,Z` 都在 pcall 外，飞行 / 穿墙·反检测 / 踏空每帧调它们，一读报错就抛出去打断 `RunService.Stepped`；现在 `makeVec` 用 `pcall(Core._readField, Vector3, "new")`、`teleportRoot` 用 `pcall(Core._readField, CFrame, "new")` 读函数，`pcall(Core._vecXYZ, ...)` 读 pos 和读回坐标，读报错 / 不是函数 / 调用报错各自降级不抛，恢复后照常；核心 1.3.146 → 1.3.147，aui / dcore 不动，dcore v1.0.24）
   v2.0.189：acore v1.3.146 修穿墙·反检测 Stepped 路径最后两处直接读函数不兜底：`_stealthRayParams` 直接读 RaycastParams.new、`_stealthCast` 直接读 workspace.Raycast 并直接传给 pcall（字段读取在 pcall 外），读报错会抛异常打断 RunService.Stepped；现在都先用 pcall(Core._readField, ...) 读函数，读报错 / 不是函数 / 调用报错返回 nil 这次不穿墙、下一帧重试，恢复后照常；核心 1.3.145 → 1.3.146，aui / dcore 不动，dcore v1.0.24）
   v2.0.188：acore v1.3.145 修飞行回退朝向从来没存：v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.144 → 1.3.145，aui / dcore 不动，dcore v1.0.24）
@@ -41204,6 +41205,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.191（合并版）：修飞行 / 踏空 Stepped 路径里最后三处直接读 Enum 不兜底——`Core._moveKeyDown` 把 `Enum.KeyCode[name]` 直接当 pcall 参数（读取在 pcall 外）、`Core._moveInputs` 直接读 `Enum.KeyCode`、`Core._airWalkFrame` 把 `Enum.HumanoidStateType.Jumping` 直接当 pcall 参数（读取在 pcall 外）；一读报错就抛出去打断 `RunService.Stepped`；现在都先用 `pcall(Core._readField, ...)` 读枚举表 / 枚举项，读报错 / 不是表 / 没这一项时 `_moveKeyDown` 当没按、`_moveInputs` 返回全没按、`_airWalkFrame` 只跳过 ChangeState 照常算跳，恢复后照常
 -- v2.0.190（合并版）：修移动共享辅助里剩下的直接读函数 / 分量不兜底——`makeVec` 读 `Vector3.new`、`teleportRoot` 读 `CFrame.new` / `pos.X,Y,Z` / 读回 `hrp.Position` 的 `X,Y,Z` 都在 pcall 外，飞行 / 穿墙·反检测 / 踏空每帧调它们，一读报错就抛出去打断 `RunService.Stepped`；现在 `makeVec` 用 `pcall(Core._readField, Vector3, "new")` 读函数，`teleportRoot` 用 `pcall(Core._readField, CFrame, "new")` 读函数、`pcall(Core._vecXYZ, ...)` 读 pos 和读回坐标，读报错 / 不是函数 / 调用报错各自降级（makeVec 退回普通表向量、teleportRoot 返回 false 这次不位移），不抛到 Stepped，恢复后照常
 -- v2.0.189（合并版）：修穿墙·反检测 Stepped 路径里最后两处直接读函数不兜底——`Core._stealthRayParams` 直接读 `RaycastParams.new`、`Core._stealthCast` 直接读 `workspace.Raycast` 并把 `workspace.Raycast` 直接传给 pcall（字段读取发生在 pcall 外），读报错会抛异常打断 `RunService.Stepped` 整条移动回调；现在两处都先用 `pcall(Core._readField, ...)` 读函数、读报错 / 不是函数 / 调用报错都返回 nil 这次不穿墙、下一帧重试，恢复后照常
 -- v2.0.188（合并版）：修飞行相机读报错时的「上次朝向」根本没存——v2.0.187 加了 MV.fallbackLook 回退但相机正常时从没写进去，一读报错永远退回默认 -Z，不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后把最终朝向写进 MV.fallbackLook，之后读报错才真的退上次朝向，没成功过 / 回退向量读坏才用默认 -Z；恢复后照常跟相机
@@ -41660,7 +41662,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.147"
+Core.VERSION = "1.3.148"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -50518,7 +50520,16 @@ function Core._moveKeyDown(name)
 	if not okFn or type(fn) ~= "function" then
 		return false
 	end
-	local ok2, down = pcall(fn, ui, Enum.KeyCode[name])
+	-- v2.0.191：Enum.KeyCode / Enum.KeyCode[name] 读报错不能抛到 Stepped——当没按
+	local okKC, KC = pcall(Core._readField, Enum, "KeyCode")
+	if not okKC or KC == nil then
+		return false
+	end
+	local okKey, key = pcall(Core._readField, KC, name)
+	if not okKey or key == nil then
+		return false
+	end
+	local ok2, down = pcall(fn, ui, key)
 	return ok2 and down == true
 end
 
@@ -50535,7 +50546,11 @@ function Core._moveInputs()
 	if not okFn or type(fn) ~= "function" then
 		return false, false, false, false, false, false, false
 	end
-	local KC = Enum.KeyCode
+	-- v2.0.191：Enum.KeyCode 读报错不能抛到 Stepped——当作没按
+	local okKC, KC = pcall(Core._readField, Enum, "KeyCode")
+	if not okKC or KC == nil then
+		return false, false, false, false, false, false, false
+	end
 	local ok2, w, s, a, d, sp, lc, ls = pcall(function()
 		return fn(ui, KC.W), fn(ui, KC.S), fn(ui, KC.A), fn(ui, KC.D), fn(ui, KC.Space), fn(ui, KC.LeftControl), fn(ui, KC.LeftShift)
 	end)
@@ -51023,7 +51038,14 @@ function Core._airWalkFrame(dt, hrp, hum)
 	-- v2.0.186：读 ChangeState 报错不能抛到 Stepped——这次只跳过 ChangeState，照常算跳
 	local okCS, cs = pcall(Core._readField, hum, "ChangeState")
 	if okCS and type(cs) == "function" then
-		pcall(cs, hum, Enum.HumanoidStateType.Jumping)
+		-- v2.0.191：Enum.HumanoidStateType / .Jumping 读报错不能抛到 Stepped——只跳过 ChangeState
+		local okST, st = pcall(Core._readField, Enum, "HumanoidStateType")
+		if okST and st ~= nil then
+			local okJT, jt = pcall(Core._readField, st, "Jumping")
+			if okJT and jt ~= nil then
+				pcall(cs, hum, jt)
+			end
+		end
 	end
 	MV.airCooldown = tonumber(MV.airJumpGap) or 0.25
 	MV.airJumps = (tonumber(MV.airJumps) or 0) + 1
@@ -65826,8 +65848,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.190（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.147）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.191（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.148）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.191：acore v1.3.148 修飞行 / 踏空 Stepped 路径里最后三处直接读 Enum 不兜底——`_moveKeyDown` 把 `Enum.KeyCode[name]` 直接当 pcall 参数（读取在 pcall 外）、`_moveInputs` 直接读 `Enum.KeyCode`、`_airWalkFrame` 把 `Enum.HumanoidStateType.Jumping` 直接当 pcall 参数（读取在 pcall 外）；现在都先用 `pcall(Core._readField, ...)` 读枚举表 / 枚举项，读报错 / 不是表 / 没这一项时当没按或只跳过 ChangeState，不抛到 RunService.Stepped，恢复后照常；核心 1.3.147 → 1.3.148，aui / dcore 不动，dcore v1.0.24
 --   v2.0.190：acore v1.3.147 修移动共享辅助 `makeVec` / `teleportRoot` 里剩下的直接读函数 / 分量不兜底——`makeVec` 读 `Vector3.new`（`if` 和 `pcall` 两处都在 pcall 外）、`teleportRoot` 读 `CFrame.new` 以及 `pos.X,Y,Z` / 读回 `hrp.Position` 的 `X,Y,Z` 都在 pcall 外，飞行 / 穿墙·反检测 / 踏空每帧调它们，一读报错就抛出去打断 `RunService.Stepped`；现在 `makeVec` 用 `pcall(Core._readField, Vector3, "new")`、`teleportRoot` 用 `pcall(Core._readField, CFrame, "new")` 读函数，`pcall(Core._vecXYZ, ...)` 读 pos 和读回坐标，读报错 / 不是函数 / 调用报错各自降级不抛，恢复后照常；核心 1.3.146 → 1.3.147，aui / dcore 不动，dcore v1.0.24
 --   v2.0.189：acore v1.3.146 修穿墙·反检测 Stepped 路径最后两处直接读函数不兜底——`_stealthRayParams` 直接读 RaycastParams.new、`_stealthCast` 直接读 workspace.Raycast 并直接传给 pcall（字段读取在 pcall 外），读报错会抛异常打断 RunService.Stepped；现在都先用 pcall(Core._readField, ...) 读函数，读报错 / 不是函数 / 调用报错返回 nil 这次不穿墙、下一帧重试，恢复后照常；核心 1.3.145 → 1.3.146，aui / dcore 不动，dcore v1.0.24
 --   v2.0.188：acore v1.3.145 修飞行回退朝向从来没存——v2.0.187 加了 MV.fallbackLook 但相机正常时从没写入，相机一读报错永远退默认 -Z 而不是上次朝向；现在每帧相机朝向读成功且过了水平朝向保护后写进 MV.fallbackLook，之后读报错才真退上次朝向，没成功过 / 回退向量读坏才默认 -Z，恢复后照常；核心 1.3.144 → 1.3.145，aui / dcore 不动，dcore v1.0.24
@@ -65996,7 +66019,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.190"
+local MERGED_VERSION = "2.0.191"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
