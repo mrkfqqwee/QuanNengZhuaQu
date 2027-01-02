@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.85
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.86
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.85" -- 2027-01-02 优化：滑块数值文本抽到 Util.fmtSliderValue，|v|>=1e12 改用紧凑科学计数（1e307 不再生成 307 位长串），正常范围沿用最多 3 位小数去尾零
+Config.VERSION = "1.0.86" -- 2027-01-02 修复：SetValue 滑块收到 ±Inf 或溢出成 Inf 的字符串（如 "1e309"）时保持原值，不再被夹到 max/min 当成有效改值
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -8224,7 +8224,9 @@ function Runtime:setFeatureValue(id, v, opts)
 		end
 	else
 		v = tonumber(v)
-		if v == nil or v ~= v then
+		-- v1.0.86：±Inf 与溢出成 Inf 的字符串（如 "1e309"）同样视为非法输入，保持原值；
+		-- 旧版只拦截 NaN，±Inf 会被 clamp 成 max/min 并被当成一次有效改值
+		if v == nil or v ~= v or v == math.huge or v == -math.huge then
 			v = feat.value
 		end
 		v = Util.clamp(v, feat.min, feat.max)
@@ -9757,7 +9759,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.85",
+	version = "1.0.86",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
