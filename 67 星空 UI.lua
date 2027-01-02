@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.70
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.71
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.70" -- 2027-01-02 修复：设置页 live 镜像控件同步后补刷圆点；视口尺寸变化（窗口缩放/转屏）重排主界面/提示条/原画弹层；灵动岛弹跳中途重触发平滑衔接并回收涟漪环
+Config.VERSION = "1.0.71" -- 2027-01-02 优化：自定义动态页签超过 7 个时导航自动压缩间距与标签/点击区高度，避免越出面板底边并同步选中胶囊
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -66,6 +66,9 @@ Config.NAV = {
 		settings = { cy = 300, w = 163, h = 52, key = "nav_set" },
 		about = { cy = 400, w = 163, h = 51, key = "nav_about" },
 	},
+	-- v1.0.71：自定义动态页签从内置项下方 startY 开始排，1~7 个保持 step=86 原坐标；
+	-- 超过 7 个时在 startY..bottomY 间均分并收窄标签/点击区高度，保证全部留在面板内且相邻点击区不重叠。
+	dyn = { startY = 492, step = 86, bottomY = 1072, labelW = 240, labelH = 54, hitW = 250, hitH = 58 },
 }
 
 -- 页签标题（右上角标题位：原图 x≈420..620, y≈47..97）
@@ -6737,6 +6740,69 @@ end
 -- ============================================================
 -- 页签
 -- ============================================================
+-- v1.0.71：动态页签导航自动压缩排布。
+-- 旧版每加一个动态页签固定 y = 492 + extra*86，第 8 个落在 1094（胶囊底 1148 超出面板 1144），第 9 个起排到面板外。
+-- 现在 1~7 个保持原坐标；超过 7 个时在 startY..bottomY 间均分，并按间距收窄标签/点击区高度避免重叠；
+-- 若当前选中动态页签，同步胶囊目标与位置（含正在进行的切页过渡 navPlan.pill.toY）。
+function Runtime:_relayoutDynamicNav()
+	local dyn = {}
+	for i = 1, #self.tabs do
+		local t = self.tabs[i]
+		if not t.builtinNav and t.navLabel then
+			dyn[#dyn + 1] = t
+		end
+	end
+	local n = #dyn
+	if n == 0 then
+		return
+	end
+	local P = Config.PANEL
+	local NAV = Config.NAV
+	local D = NAV.dyn or {}
+	local startY = D.startY or 492
+	local baseStep = D.step or 86
+	local bottomY = D.bottomY or 1072
+	local labelW = D.labelW or 240
+	local labelH = D.labelH or 54
+	local hitW = D.hitW or 250
+	local hitH = D.hitH or 58
+	local step = baseStep
+	if n > 1 then
+		local fit = (bottomY - startY) / (n - 1)
+		if fit < step then
+			step = fit
+		end
+	end
+	local lh = math.max(16, math.min(labelH, step - 4))
+	local hh = math.max(16, math.min(hitH, step - 1))
+	for i = 1, n do
+		local t = dyn[i]
+		local y = startY + (i - 1) * step
+		t._navY = y
+		t._navStep = step
+		t._navIndex = i
+		t.navLabel.Position = UDim2.fromScale((NAV.leftX + 120) / P.W, y / P.H)
+		t.navLabel.Size = UDim2.fromScale(labelW / P.W, lh / P.H)
+		if t.navHit then
+			t.navHit.Position = UDim2.fromScale((NAV.leftX + 120) / P.W, y / P.H)
+			t.navHit.Size = UDim2.fromScale(hitW / P.W, hh / P.H)
+		end
+	end
+	local cur = self.tabId and self.tabById[self.tabId]
+	if cur and not cur.builtinNav and cur._navY then
+		local targetY = cur._navY
+		self.navPillTargetY = targetY
+		local activePlan = self._tabfxNavPlan
+		if activePlan and activePlan.pill then
+			activePlan.pill.toY = targetY
+		elseif self.panel and self.panel.pill then
+			pcall(function()
+				self.panel.pill.Position = UDim2.fromScale(NAV.selX / P.W, targetY / P.H)
+			end)
+		end
+	end
+end
+
 function Runtime:AddTab(spec)
 	if type(spec) == "string" then
 		spec = { name = spec }
@@ -6765,19 +6831,19 @@ function Runtime:AddTab(spec)
 		builtinNav = builtin,
 	}
 	if not builtin then
-		local extra = 0
-		for i = 1, #self.tabs do
-			if not self.tabs[i].builtinNav then
-				extra = extra + 1
-			end
-		end
-		tab._navY = 492 + extra * 86
 		local P = Config.PANEL
-		local lbl = Util.textLabel(self.panel.layers.chrome, "Nav_" .. id, name, 30, Config.COLORS.gold, Enum.Font.GothamBold, 0, 0, 240, 54, P.W, P.H, Enum.TextXAlignment.Center)
+		local D = Config.NAV.dyn or {}
+		local startY = D.startY or 492
+		local labelW = D.labelW or 240
+		local labelH = D.labelH or 54
+		local hitW = D.hitW or 250
+		local hitH = D.hitH or 58
+		tab._navY = startY
+		local lbl = Util.textLabel(self.panel.layers.chrome, "Nav_" .. id, name, 30, Config.COLORS.gold, Enum.Font.GothamBold, 0, 0, labelW, labelH, P.W, P.H, Enum.TextXAlignment.Center)
 		lbl.TextTransparency = 0.36
 		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
-		lbl.Position = UDim2.fromScale((Config.NAV.leftX + 120) / P.W, tab._navY / P.H)
-		lbl.Size = UDim2.fromScale(240 / P.W, 54 / P.H)
+		lbl.Position = UDim2.fromScale((Config.NAV.leftX + 120) / P.W, startY / P.H)
+		lbl.Size = UDim2.fromScale(labelW / P.W, labelH / P.H)
 		lbl.ZIndex = 3
 		tab.navLabel = lbl
 		local hitB = Instance.new("TextButton")
@@ -6787,7 +6853,7 @@ function Runtime:AddTab(spec)
 		hitB.BackgroundTransparency = 1
 		hitB.Active = true
 		hitB.ZIndex = 4
-		Util.placeFrac(hitB, Config.NAV.leftX + 120, tab._navY, 250, 58, P.W, P.H)
+		Util.placeFrac(hitB, Config.NAV.leftX + 120, startY, hitW, hitH, P.W, P.H)
 		hitB.Parent = self.panel.layers.chrome
 		tab.navHit = hitB
 		local app = self
@@ -6800,6 +6866,9 @@ function Runtime:AddTab(spec)
 	end
 	self.tabs[#self.tabs + 1] = tab
 	self.tabById[id] = tab
+	if not builtin then
+		self:_relayoutDynamicNav()
+	end
 	pcall(function()
 		Panel.relayout(self)
 	end)
@@ -7058,6 +7127,7 @@ function Runtime:SetTab(id, opts)
 	self.ticker:del("scrollinertia")
 	self.ticker:del("tabfx")
 	self._tabfxFinish = nil
+	self._tabfxNavPlan = nil
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
 	self.scrollDrag.input = nil
@@ -7195,6 +7265,9 @@ function Runtime:SetTab(id, opts)
 			if self._tabfxFinish == snapFinal then
 				self._tabfxFinish = nil
 			end
+			if self._tabfxNavPlan == navPlan then
+				self._tabfxNavPlan = nil
+			end
 			-- v1.0.46：过渡期间用户仍可拖动新页滚动，落位 Y 必须取此刻的 tab.scrollY，不能用切页时捕获的旧值
 			page.Position = UDim2.fromScale(0, -(tab.scrollY or 0) / H)
 			if navPlan then
@@ -7241,6 +7314,7 @@ function Runtime:SetTab(id, opts)
 
 		-- v1.0.46：记录落位函数，供 SetSetting("anim", false) 立即收尾正在跑的切页过渡
 		self._tabfxFinish = snapFinal
+		self._tabfxNavPlan = navPlan
 		self._tabfx = { id = id, fromId = oldId, dir = dir, dur = dur, out = out and out.page or nil }
 		local fxctx = {
 			page = page,
@@ -7300,6 +7374,7 @@ function Runtime:SetTab(id, opts)
 						end
 						self._tabfxOutPage = nil
 						self._tabfxFinish = nil
+						self._tabfxNavPlan = nil
 						pcall(hideBackdrops)
 					end)
 				end
@@ -9306,7 +9381,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.70",
+	version = "1.0.71",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
