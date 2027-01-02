@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.196  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.197  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.153（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.154（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.153 和 1.0.24），
-      外层合并版号 v2.0.196，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.154 和 1.0.24），
+      外层合并版号 v2.0.197，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.196 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.197 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.197 修自动搬石头路径直接读 `hrp.Position` / `PrimaryPart` / `Position` 不兜底——`Core.tickAutoStone` 的 idle / to_glass 阶段直接读 `hrp.Position`，`Core.autoStoneThrow` 直接读 `stone.PrimaryPart` / `part:IsA("BasePart")` / `part.Position` / `target.Position` / `hrp.Position`，`Core.findWindow` 直接读 `hrp.Position` / `inst:IsA` / `inst.Parent` / `inst.Position`；现在 tickAutoStone 两个阶段改 `Core._charPos(hrp)`（idle 读不到冷却 0.5 秒，to_glass 读不到保留石头下轮重试），autoStoneThrow 的 Parent / PrimaryPart / IsA 改 pcall，位置改 `Core._partPos`（石头主部件读不了用 `Core.lootPos(stone)` 兜底），D<0.5 时自己位置改 `Core._charPos`，findWindow 改 `Core._charPos` / `Core._isBasePart` / pcall 读 Parent / `Core._partPos`，坏窗跳过、读不到返回 nil；恢复后照常；核心 1.3.153 → 1.3.154，aui / dcore 不动，dcore v1.0.24）
   v2.0.196 修自动战斗找目标时目标部件位置直接读不兜底——`Core.findTarget` 的 NPC / 玩家两段和 `Core.rageTargets` 的 NPC / 玩家两段都直接 `vdist(pos, part.Position)`，`targetPartOf` 返回的目标部件 Position 字段或 X/Y/Z 分量一时读报错就抛出去打断 `findTarget` / `rageTargets`（`Core.tick` 的自动攻击 / 狂暴攻击整轮停）；`Core.rageTargets` 开头还直接读 `local pos = hrp.Position`（上一轮只改了 findTarget / findLootNear / findForceLiftNear / 防守让路，漏了这里）；现在 `rageTargets` 开头改用 `Core._charPos(hrp)` 读不到返回空表，四段目标位置都改用 `Core._partPos(part)` 读并校验三轴都是 number，坏位置跳过这个目标继续找下一个，不抛到 `Core.tick`；恢复后照常；核心 1.3.152 → 1.3.153，aui / dcore 不动，dcore v1.0.24）
   v2.0.195 修自己角色根部件位置 `Core.hrp().Position` 直接读不兜底——自动拾取（`Core.findLootNear`）/ 强制搬起（`Core.findForceLiftNear`）/ 找攻击目标（`Core.findTarget`）开头都直接 `local pos = hrp.Position`，自动丢进车里让路记安全点（`Core.tick` 里 defenseHold 分支）直接读 `hrp.Position.X/Y/Z`，这些每轮在 `Core.tick` 里跑，`hrp.Position` 字段或 X/Y/Z 分量一时读报错就抛出去打断整轮 `Core.tick`（自动拾取 / 战斗 / 装车卖货 / 自动交互全停）；现在新增 `Core._charPos(hrp)`（`pcall(Core._readField, hrp, "Position")` + `pcall(Core._vecXYZ, pos)` + 校验三轴都是 number，读不到 / 坏分量返回 nil），三处找目标开头改用 `_charPos` 读不到就返回 nil 这轮不找，防守让路记安全点读不到就保留原安全点不抛；恢复后照常；核心 1.3.151 → 1.3.152，aui / dcore 不动，dcore v1.0.24）
   v2.0.194 修赃物位置读取 `Core.lootPos` / `Core.firstBasePart` 直接读不兜底——`m.PrimaryPart` / `part.Position` / 后代部件 `d:IsA("BasePart")` 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常；核心 1.3.150 → 1.3.151，aui / dcore 不动，dcore v1.0.24）
@@ -41210,6 +41211,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.197（合并版）：修自动搬石头路径直接读 hrp.Position / PrimaryPart / Position 不兜底——`Core.tickAutoStone` 的 idle 阶段直接 `Core.findAutoStone(hrp.Position)` 和 `local hp = hrp.Position`、to_glass 阶段直接 `Core.findGlassTarget(hrp.Position)` 和 `local hp = hrp.Position`，每轮在 `Core.tick` 里跑，hrp.Position 读报错就抛出去打断整轮 tick；`Core.autoStoneThrow` 直接读 `stone.PrimaryPart` / `part:IsA("BasePart")` / `part.Position` / `target.Position` / `hrp.Position`，石头或玻璃坐标一读报错就不能扔还抛给 tick；`Core.findWindow` 直接读 `hrp.Position` / `inst:IsA` / `inst.Parent` / `inst.Position`，手动石头砸窗和近战扔石头路径会抛；现在 tickAutoStone 两个阶段改用 `Core._charPos(hrp)`，读不到 idle 记「角色位置读不到，稍后再找石头」冷却 0.5 秒、to_glass 记「角色位置读不到，稍后再找玻璃」保留石头下轮重试；autoStoneThrow 的 Parent / PrimaryPart / IsA 改 pcall 读并校验，`part` / `target` 位置改 `Core._partPos`，石头主部件读不了用 `Core.lootPos(stone)` 兜底，读不到坐标返回 false 不扔，D<0.5 时自己位置改 `Core._charPos`；findWindow 改 `Core._charPos` / `Core._isBasePart` / pcall 读 Parent / `Core._partPos`，坏窗跳过、自己位置读不到返回 nil；恢复后照常
 -- v2.0.196（合并版）：修自动战斗找目标时目标部件位置直接读不兜底——Core.findTarget 的 NPC / 玩家两段和 Core.rageTargets 的 NPC / 玩家两段都直接 `vdist(pos, part.Position)`，targetPartOf 返回的目标部件 Position 字段或 X/Y/Z 分量一时读报错就抛出去打断 findTarget / rageTargets（Core.tick 的自动攻击 / 狂暴攻击整轮停）；Core.rageTargets 开头还直接读 `local pos = hrp.Position`（上一轮只改了 findTarget / findLootNear / findForceLiftNear / 防守让路，漏了这里）；现在 rageTargets 开头改用 Core._charPos(hrp) 读不到返回空表，四段目标位置都改用 Core._partPos(part) 读并校验三轴都是 number，坏位置跳过这个目标继续找下一个，不抛到 Core.tick；恢复后照常
 -- v2.0.195（合并版）：修自己角色根部件位置 Core.hrp().Position 直接读不兜底——自动拾取（Core.findLootNear）/ 强制搬起（Core.findForceLiftNear）/ 找攻击目标（Core.findTarget）开头都直接 `local pos = hrp.Position`，自动丢进车里让路记安全点（Core.tick 里 defenseHold 分支）直接读 `hrp.Position.X/Y/Z`，这些每轮在 Core.tick 里跑，hrp.Position 字段或 X/Y/Z 分量一时读报错就抛出去打断整轮 Core.tick（自动拾取 / 战斗 / 装车卖货 / 自动交互全停）；现在新增 Core._charPos(hrp)（pcall(Core._readField, hrp, "Position") + pcall(Core._vecXYZ, pos) + 校验三轴都是 number，读不到 / 坏分量返回 nil），三处找目标开头改用 _charPos 读不到就返回 nil 这轮不找，防守让路记安全点读不到就保留原安全点不抛；恢复后照常
 -- v2.0.194（合并版）：修赃物位置读取 Core.lootPos / Core.firstBasePart 直接读不兜底——m.PrimaryPart / part.Position / 后代部件 d:IsA("BasePart") 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常
@@ -41672,7 +41674,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.153"
+Core.VERSION = "1.3.154"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43334,7 +43336,11 @@ function Core.findWindow(radius)
 	if not hrp then
 		return nil
 	end
-	local pos = hrp.Position
+	-- v2.0.197：hrp.Position 读报错 / 坏分量返回 nil 这轮不找，不抛到 Core.tick
+	local pos = Core._charPos(hrp)
+	if not pos then
+		return nil
+	end
 	local cs = game:GetService("CollectionService")
 	if not cs then
 		return nil
@@ -43347,12 +43353,16 @@ function Core.findWindow(radius)
 	end
 	local best, bestDist = nil, nil
 	for _, inst in ipairs(tagged) do
-		if inst:IsA("BasePart") and inst.Parent then
+		-- v2.0.197：IsA / Parent / Position 读报错跳过这扇窗，不抛到 Core.tick
+		local okI, isPart = pcall(Core._isBasePart, inst)
+		local okPa, parent = pcall(Core._readField, inst, "Parent")
+		if okI and isPart and okPa and parent then
 			-- v2.0.182：Broken / Cut 读报错不抛到 Core.tick——这扇窗这一轮跳过（不当能砸的窗）
 			local okB, bv = pcall(readAttr, inst, "Broken")
 			local okC, cv = pcall(readAttr, inst, "Cut")
-			if okB and okC and bv ~= true and cv ~= true then
-				local d = vdist(pos, inst.Position)
+			local ip = Core._partPos(inst)
+			if okB and okC and bv ~= true and cv ~= true and ip then
+				local d = vdist(pos, ip)
 				if d <= radius and (bestDist == nil or d < bestDist) then
 					best, bestDist = inst, d
 				end
@@ -46697,7 +46707,16 @@ function Core.autoStoneThrow()
 	local st = Core._autoStone
 	local stone = st.stone
 	local target = st.target
-	if not (stone and stone.Parent and target and target.Parent) then
+	-- v2.0.197：Parent 读报错不能抛给 Core.tick，当石头或玻璃没了处理
+	local okSP, stoneParent = false, nil
+	if stone then
+		okSP, stoneParent = pcall(Core._readField, stone, "Parent")
+	end
+	local okTP, targetParent = false, nil
+	if target then
+		okTP, targetParent = pcall(Core._readField, target, "Parent")
+	end
+	if not (stone and okSP and stoneParent and target and okTP and targetParent) then
 		return false, "扔的时候石头或玻璃没了"
 	end
 	local gs = Core.glassState(target)
@@ -46707,15 +46726,31 @@ function Core.autoStoneThrow()
 	if gs == "unknown" then
 		return false, "玻璃状态读不到（属性报错），没扔"
 	end
-	local part = stone.PrimaryPart
-	if not (part and part:IsA("BasePart")) then
-		part = firstBasePart(stone)
+	-- v2.0.197：PrimaryPart / IsA / Position 读报错不抛给 Core.tick；主部件位置读不了就跳过去找别的能读位置的部件
+	local okPP, rawPart = pcall(Core._readField, stone, "PrimaryPart")
+	local okIsP, isP = false, false
+	if okPP and rawPart then
+		okIsP, isP = pcall(Core._isBasePart, rawPart)
+	end
+	local part = nil
+	if okIsP and isP and Core._partPos(rawPart) then
+		part = rawPart
+	end
+	if not part then
+		local skipPart = (okPP and rawPart ~= nil) and rawPart or nil
+		local p2 = firstBasePart(stone, skipPart)
+		if p2 and Core._partPos(p2) then
+			part = p2
+		end
 	end
 	if not part then
 		return false, "石头没有可设速度的部件"
 	end
-	local sp = part.Position or Core.lootPos(stone)
-	local tp = target.Position
+	local sp = Core._partPos(part)
+	if not sp then
+		sp = Core.lootPos(stone)
+	end
+	local tp = Core._partPos(target)
 	if not (sp and tp) then
 		return false, "拿不到石头或玻璃的坐标"
 	end
@@ -46725,7 +46760,8 @@ function Core.autoStoneThrow()
 	local D = math.sqrt(dx * dx + dz * dz)
 	if D < 0.5 then
 		local hrp = Core.hrp()
-		local hp = hrp and hrp.Position
+		-- v2.0.197：自己位置读报错不抛，读不到就按石头离玻璃太近返回
+		local hp = hrp and Core._charPos(hrp)
 		if hp then
 			dx = (tp.X or 0) - (hp.X or 0)
 			dy = (tp.Y or 0) - (hp.Y or 0)
@@ -46954,13 +46990,20 @@ function Core.tickAutoStone(dt)
 			Core.autoStoneClearHand(held)
 			return
 		end
-		local stone, _, sp = Core.findAutoStone(hrp.Position)
+		-- v2.0.197：hrp.Position 读报错 / 坏分量这轮不找石头、冷却 0.5 秒，不抛到 Core.tick
+		local pos = Core._charPos(hrp)
+		if not pos then
+			st.lastWhy = "角色位置读不到，稍后再找石头"
+			st.cool = 0.5
+			return
+		end
+		local stone, _, sp = Core.findAutoStone(pos)
 		if not stone then
 			st.lastWhy = "没找到可搬的石头（Kind=Stone）"
 			st.cool = 0.5
 			return
 		end
-		local hp = hrp.Position
+		local hp = pos
 		local dest = makeVec((sp.X or 0) + 2.5, (sp.Y or 0) + 2.5, sp.Z or 0)
 		local tpNote = ""
 		if vdist(hp, sp) > 4 then
@@ -47075,7 +47118,14 @@ function Core.tickAutoStone(dt)
 			st.lastWhy = "没有 HumanoidRootPart"
 			return
 		end
-		local target, _, gp = Core.findGlassTarget(hrp.Position)
+		-- v2.0.197：hrp.Position 读报错 / 坏分量保留石头和 to_glass 阶段，下轮再找玻璃，不抛到 Core.tick
+		local cpos = Core._charPos(hrp)
+		if not cpos then
+			st.wait = 0
+			st.lastWhy = "角色位置读不到，稍后再找玻璃"
+			return
+		end
+		local target, _, gp = Core.findGlassTarget(cpos)
 		if not target then
 			st.phase = "idle"
 			st.target = nil
@@ -47086,7 +47136,7 @@ function Core.tickAutoStone(dt)
 		end
 		st.target = target
 		st.targetName = tostring(target.Name)
-		local hp = hrp.Position
+		local hp = cpos
 		local dx = (hp.X or 0) - (gp.X or 0)
 		local dz = (hp.Z or 0) - (gp.Z or 0)
 		local len = math.sqrt(dx * dx + dz * dz)
@@ -65956,8 +66006,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.196（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.153）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.197（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.154）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.197 修自动搬石头路径直接读 `hrp.Position` / `PrimaryPart` / `Position` 不兜底——`Core.tickAutoStone` 的 idle / to_glass 阶段直接读 `hrp.Position`，`Core.autoStoneThrow` 直接读 `stone.PrimaryPart` / `part:IsA("BasePart")` / `part.Position` / `target.Position` / `hrp.Position`，`Core.findWindow` 直接读 `hrp.Position` / `inst:IsA` / `inst.Parent` / `inst.Position`；现在 tickAutoStone 两个阶段改 `Core._charPos(hrp)`（idle 读不到冷却 0.5 秒，to_glass 读不到保留石头下轮重试），autoStoneThrow 的 Parent / PrimaryPart / IsA 改 pcall，位置改 `Core._partPos`（石头主部件读不了用 `Core.lootPos(stone)` 兜底），D<0.5 时自己位置改 `Core._charPos`，findWindow 改 `Core._charPos` / `Core._isBasePart` / pcall 读 Parent / `Core._partPos`，坏窗跳过、读不到返回 nil；恢复后照常；核心 1.3.153 → 1.3.154，aui / dcore 不动，dcore v1.0.24
 --   v2.0.196 修自动战斗找目标时目标部件位置直接读不兜底——`Core.findTarget` 的 NPC / 玩家两段和 `Core.rageTargets` 的 NPC / 玩家两段都直接 `vdist(pos, part.Position)`，`targetPartOf` 返回的目标部件 Position 字段或 X/Y/Z 分量一时读报错就抛出去打断 `findTarget` / `rageTargets`（`Core.tick` 的自动攻击 / 狂暴攻击整轮停）；`Core.rageTargets` 开头还直接读 `local pos = hrp.Position`（上一轮只改了 findTarget / findLootNear / findForceLiftNear / 防守让路，漏了这里）；现在 `rageTargets` 开头改用 `Core._charPos(hrp)` 读不到返回空表，四段目标位置都改用 `Core._partPos(part)` 读并校验三轴都是 number，坏位置跳过这个目标继续找下一个，不抛到 `Core.tick`；恢复后照常；核心 1.3.152 → 1.3.153，aui / dcore 不动，dcore v1.0.24
 --   v2.0.195 修自己角色根部件位置 `Core.hrp().Position` 直接读不兜底——自动拾取（`Core.findLootNear`）/ 强制搬起（`Core.findForceLiftNear`）/ 找攻击目标（`Core.findTarget`）开头都直接 `local pos = hrp.Position`，自动丢进车里让路记安全点（`Core.tick` 里 defenseHold 分支）直接读 `hrp.Position.X/Y/Z`，这些每轮在 `Core.tick` 里跑，`hrp.Position` 字段或 X/Y/Z 分量一时读报错就抛出去打断整轮 `Core.tick`（自动拾取 / 战斗 / 装车卖货 / 自动交互全停）；现在新增 `Core._charPos(hrp)`（`pcall(Core._readField, hrp, "Position")` + `pcall(Core._vecXYZ, pos)` + 校验三轴都是 number，读不到 / 坏分量返回 nil），三处找目标开头改用 `_charPos` 读不到就返回 nil 这轮不找，防守让路记安全点读不到就保留原安全点不抛；恢复后照常；核心 1.3.151 → 1.3.152，aui / dcore 不动，dcore v1.0.24
 --   v2.0.194 修赃物位置读取 `Core.lootPos` / `Core.firstBasePart` 直接读不兜底——`m.PrimaryPart` / `part.Position` / 后代部件 `d:IsA("BasePart")` 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常；核心 1.3.150 → 1.3.151，aui / dcore 不动，dcore v1.0.24
@@ -66132,7 +66183,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.196"
+local MERGED_VERSION = "2.0.197"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
