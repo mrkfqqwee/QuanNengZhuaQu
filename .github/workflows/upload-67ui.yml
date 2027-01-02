@@ -1,3 +1,4 @@
+# retry upload 67 星空 UI v1.0.55
 name: upload-67ui
 on:
   push:
@@ -26,6 +27,7 @@ jobs:
           cp /tmp/67ui.lua "67 星空 UI.lua"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin 3.2.81
           git add "67 星空 UI.lua"
           git rm .github/workflows/upload-67ui.yml
           git commit -m "更新 67 星空 UI.lua 到 v1.0.55"
