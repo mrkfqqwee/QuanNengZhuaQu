@@ -1,0 +1,46 @@
+name: update-fanzui-v2
+
+on:
+  push:
+    branches: ["3.2.81"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download v2.0.171 and update fanzui_v2.lua
+        run: |
+          set -euo pipefail
+          ok=0
+          for i in 1 2 3 4 5 6 7 8; do
+            if curl -4 --connect-timeout 30 --retry 3 --retry-delay 5 --retry-all-errors -fsSL "https://aka.doubaocdn.com/s/mc7nhevmL2" -o /tmp/fanzui.lua; then ok=1; break; fi
+            echo "download attempt $i failed"
+            sleep 5
+          done
+          if [ "$ok" != "1" ]; then echo "download failed after retries"; exit 1; fi
+          echo "3a9d61bce47dc542112fd5423e35e7bf  /tmp/fanzui.lua" | md5sum -c -
+          test "$(wc -c < /tmp/fanzui.lua)" -eq 2596595
+          cp /tmp/fanzui.lua fanzui_v2.lua
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/update-fanzui-v2171.yml
+          git add fanzui_v2.lua
+          git commit -m "Update fanzui_v2.lua to v2.0.171"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then echo "pushed"; exit 0; fi
+            echo "push attempt $i failed, rebasing..."
+            git fetch origin 3.2.81
+            git rebase origin/3.2.81 || { git rebase --abort || true; exit 1; }
+            sleep 3
+          done
+          echo "push failed after retries"
+          exit 1
