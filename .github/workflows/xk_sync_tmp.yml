@@ -1,0 +1,34 @@
+name: xk-sync-tmp
+
+on:
+  push:
+    paths:
+      - '.github/workflows/xk_sync_tmp.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download new artifacts and verify MD5
+        run: |
+          set -euo pipefail
+          curl -fsSL 'https://aka.doubaocdn.com/s/yuXZN70Mr5' -o '67 星空 UI.lua'
+          curl -fsSL 'https://aka.doubaocdn.com/s/6SUTkss8ID' -o README.md
+          echo 'e68518d8fd54e632f2a1c7a0f9c4a274  67 星空 UI.lua' | md5sum -c -
+          echo 'f327a40191384d467e75a0dde9897d78  README.md' | md5sum -c -
+      - name: Commit and push while removing this temp workflow
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add '67 星空 UI.lua' README.md
+          git rm '.github/workflows/xk_sync_tmp.yml'
+          git commit -m 'sync: XingKong UI v1.0.90 (收回被灵动岛覆盖)'
+          git push origin HEAD:3.2.81
