@@ -1,4 +1,4 @@
-# trigger v2.0.170
+# retry 3 v2.0.170
 name: Update fanzui_v2.lua to v2.0.170
 
 on:
@@ -21,7 +21,12 @@ jobs:
       - name: Download and verify
         run: |
           set -e
-          curl -fsSL "https://aka.doubaocdn.com/s/fficb9QuUi" -o /tmp/fanzui.lua
+          ok=0
+          for i in 1 2 3 4 5 6 7 8; do
+            if curl -4 --connect-timeout 30 --retry 3 --retry-delay 5 --retry-all-errors -fsSL "https://aka.doubaocdn.com/s/fficb9QuUi" -o /tmp/fanzui.lua; then ok=1; break; fi
+            echo "download attempt $i failed, retrying"; sleep 5
+          done
+          test "$ok" = "1"
           echo "ac614f64706a44e3bebffb60e47a0268  /tmp/fanzui.lua" | md5sum -c -
           test "$(wc -c < /tmp/fanzui.lua)" = "2594999"
           if cmp -s /tmp/fanzui.lua fanzui_v2.lua; then echo "already up to date"; exit 0; fi
@@ -35,4 +40,9 @@ jobs:
           git add fanzui_v2.lua
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "Update fanzui_v2.lua to v2.0.170"
-          git push origin HEAD:3.2.81
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then echo pushed; exit 0; fi
+            echo "push attempt $i failed, rebasing"; git fetch origin 3.2.81; git rebase origin/3.2.81 || { git rebase --abort || true; sleep 5; continue; }
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
