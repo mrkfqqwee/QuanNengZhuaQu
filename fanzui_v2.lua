@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.194  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.195  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.151（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.152（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.151 和 1.0.24），
-      外层合并版号 v2.0.194，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.152 和 1.0.24），
+      外层合并版号 v2.0.195，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.194 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.195 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.195 修自己角色根部件位置 `Core.hrp().Position` 直接读不兜底——自动拾取（`Core.findLootNear`）/ 强制搬起（`Core.findForceLiftNear`）/ 找攻击目标（`Core.findTarget`）开头都直接 `local pos = hrp.Position`，自动丢进车里让路记安全点（`Core.tick` 里 defenseHold 分支）直接读 `hrp.Position.X/Y/Z`，这些每轮在 `Core.tick` 里跑，`hrp.Position` 字段或 X/Y/Z 分量一时读报错就抛出去打断整轮 `Core.tick`（自动拾取 / 战斗 / 装车卖货 / 自动交互全停）；现在新增 `Core._charPos(hrp)`（`pcall(Core._readField, hrp, "Position")` + `pcall(Core._vecXYZ, pos)` + 校验三轴都是 number，读不到 / 坏分量返回 nil），三处找目标开头改用 `_charPos` 读不到就返回 nil 这轮不找，防守让路记安全点读不到就保留原安全点不抛；恢复后照常；核心 1.3.151 → 1.3.152，aui / dcore 不动，dcore v1.0.24）
   v2.0.194 修赃物位置读取 `Core.lootPos` / `Core.firstBasePart` 直接读不兜底——`m.PrimaryPart` / `part.Position` / 后代部件 `d:IsA("BasePart")` 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常；核心 1.3.150 → 1.3.151，aui / dcore 不动，dcore v1.0.24）
   v2.0.193：acore v1.3.150 修自动装车卖货 pinLootAt 里直接读不兜底：`pcall(CFrame.new, ...)` 的 `CFrame.new` 字段读取在 pcall 外、`item.PivotTo` / `item.PrimaryPart` / `spot.X,Y,Z` / 读回 `part.Position` 的 X,Y,Z 直接读、子部件 `d:IsA` 直接调；自动装车卖货每轮在 Core.tick 里调 pinLootAt，这些一读报错就抛出去打断整轮 tick；现在 CFrame.new / PivotTo / PrimaryPart / part.Position 都用 pcall(Core._readField, ...)，spot / pos 三轴用 pcall(Core._vecXYZ, ...) 读（spot 读不到直接返回 false），子部件用 pcall(Core._isBasePart, ...) 跳过坏项，PivotTo 只对读到的函数 pcall 调用；CFrame / PivotTo 读坏照走 Position 兜底，读回不了返回 false 这次不发货，恢复后照常；核心 1.3.149 → 1.3.150，aui / dcore 不动，dcore v1.0.24）
   v2.0.192：acore v1.3.149 修飞行 Stepped 路径里 `_ensureFlyBodies` 直接读 `Instance.new` 不兜底：`pcall(Instance.new, "BodyVelocity")` / `pcall(Instance.new, "BodyGyro")` 的 `Instance.new` 字段读取在 pcall 外，读报错就抛出去打断 `RunService.Stepped` 整条飞行回调；现在先用 `pcall(Core._readField, Instance, "new")` 只读一次函数，读报错 / 不是函数返回 false 这帧不建 Body（飞行状态保留、下一帧重试），恢复后照常建 Body 飞行；核心 1.3.148 → 1.3.149，aui / dcore 不动，dcore v1.0.24）
@@ -41208,6 +41209,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.195（合并版）：修自己角色根部件位置 Core.hrp().Position 直接读不兜底——自动拾取（Core.findLootNear）/ 强制搬起（Core.findForceLiftNear）/ 找攻击目标（Core.findTarget）开头都直接 `local pos = hrp.Position`，自动丢进车里让路记安全点（Core.tick 里 defenseHold 分支）直接读 `hrp.Position.X/Y/Z`，这些每轮在 Core.tick 里跑，hrp.Position 字段或 X/Y/Z 分量一时读报错就抛出去打断整轮 Core.tick（自动拾取 / 战斗 / 装车卖货 / 自动交互全停）；现在新增 Core._charPos(hrp)（pcall(Core._readField, hrp, "Position") + pcall(Core._vecXYZ, pos) + 校验三轴都是 number，读不到 / 坏分量返回 nil），三处找目标开头改用 _charPos 读不到就返回 nil 这轮不找，防守让路记安全点读不到就保留原安全点不抛；恢复后照常
 -- v2.0.194（合并版）：修赃物位置读取 Core.lootPos / Core.firstBasePart 直接读不兜底——m.PrimaryPart / part.Position / 后代部件 d:IsA("BasePart") 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常
 -- v2.0.193（合并版）：修自动装车卖货 pinLootAt 里直接读不兜底——`pcall(CFrame.new, ...)` 的 `CFrame.new` 字段读取在 pcall 外、`item.PivotTo` / `item.PrimaryPart` / `spot.X,Y,Z` / 读回 `part.Position` 的 X,Y,Z 直接读、子部件 `d:IsA` 直接调；自动装车卖货每轮在 Core.tick 里调 pinLootAt，这些一读报错就抛出去打断整轮 tick（发 LootRelease / 装卸货 / 自动拾取 / 战斗全停）；现在 CFrame.new / PivotTo / PrimaryPart / part.Position 都用 pcall(Core._readField, ...)，spot / pos 三轴用 pcall(Core._vecXYZ, ...) 读（spot 读不到直接返回 false），子部件用 pcall(Core._isBasePart, ...) 跳过坏项，PivotTo 只对读到的函数 pcall 调用；CFrame / PivotTo 读坏照走 Position 兜底，读回不了返回 false 这次不发货，恢复后照常
 -- v2.0.192（合并版）：修飞行 Stepped 路径里 `_ensureFlyBodies` 直接读 `Instance.new` 不兜底——`pcall(Instance.new, "BodyVelocity")` / `pcall(Instance.new, "BodyGyro")` 的 `Instance.new` 字段读取在 pcall 外，读报错就抛出去打断 `RunService.Stepped` 整条飞行回调；现在先用 `pcall(Core._readField, Instance, "new")` 只读一次函数，读报错 / 不是函数返回 false 这帧不建 Body（飞行状态保留、下一帧重试），恢复后照常建 Body 飞行
@@ -41668,7 +41670,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.151"
+Core.VERSION = "1.3.152"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42048,6 +42050,24 @@ function Core._partPos(part)
 		return nil
 	end
 	local ok, pos = pcall(Core._readField, part, "Position")
+	if not ok or not pos then
+		return nil
+	end
+	local okV, x, y, z = pcall(Core._vecXYZ, pos)
+	if not okV then
+		return nil
+	end
+	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+		return nil
+	end
+	return pos
+end
+-- v2.0.195：读自己角色根部件 Position 并校验 X/Y/Z 都是数字；hrp 为空 / 字段读报错 / 返回 nil / 分量坏返回 nil
+function Core._charPos(hrp)
+	if not hrp then
+		return nil
+	end
+	local ok, pos = pcall(Core._readField, hrp, "Position")
 	if not ok or not pos then
 		return nil
 	end
@@ -42814,7 +42834,11 @@ function Core.findLootNear(radius, sortMode, skipFn)
 	if not hrp then
 		return nil
 	end
-	local pos = hrp.Position
+	-- v2.0.195：hrp.Position 读报错 / 坏分量返回 nil 这轮不找，不抛到 Core.tick
+	local pos = Core._charPos(hrp)
+	if not pos then
+		return nil
+	end
 	local best, bestScore = nil, nil
 	for _, m in ipairs(Core.lootList()) do
 		-- v2.0.180：HeldBy 读报错跳过这一件（不知道有没有人拿）；排序用的 Value / Weight 读报错按缺省 0 / 1 算（只影响排序，不影响选不选）
@@ -42939,7 +42963,11 @@ function Core.findForceLiftNear(radius, skipFn)
 	if not hrp then
 		return nil
 	end
-	local pos = hrp.Position
+	-- v2.0.195：hrp.Position 读报错 / 坏分量返回 nil 这轮不找，不抛到 Core.tick
+	local pos = Core._charPos(hrp)
+	if not pos then
+		return nil
+	end
 	local have = tonumber(Core.attr("Shop_Lifter")) or 0
 	local best, bestD, bestNeed, bestW = nil, nil, nil, nil
 	for _, m in ipairs(Core.lootList()) do
@@ -43114,7 +43142,11 @@ function Core.findTarget(radius, mode)
 	if not hrp then
 		return nil
 	end
-	local pos = hrp.Position
+	-- v2.0.195：hrp.Position 读报错 / 坏分量返回 nil 这轮不找，不抛到 Core.tick
+	local pos = Core._charPos(hrp)
+	if not pos then
+		return nil
+	end
 	local best, bestModel, bestDist, bestKind = nil, nil, nil, nil
 
 	local wantNpc = mode ~= "仅玩家"
@@ -48423,8 +48455,10 @@ function Core.tick(dt)
 				st.defenseEscaped = true
 				st.skipBack = true
 				local hrp = Core.hrp()
-				if hrp then
-					st.safePos = makeVec(hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+				-- v2.0.195：安全点读 hrp.Position 报错不能打断 Core.tick；读不到保留原安全点
+				local hp = Core._charPos(hrp)
+				if hp then
+					st.safePos = makeVec(hp.X, hp.Y, hp.Z)
 				end
 			end
 			st.lastWhy = holdTxt
@@ -65908,8 +65942,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.194（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.151）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.195（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.152）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.195 修自己角色根部件位置 `Core.hrp().Position` 直接读不兜底——自动拾取（`Core.findLootNear`）/ 强制搬起（`Core.findForceLiftNear`）/ 找攻击目标（`Core.findTarget`）开头都直接 `local pos = hrp.Position`，自动丢进车里让路记安全点（`Core.tick` 里 defenseHold 分支）直接读 `hrp.Position.X/Y/Z`，这些每轮在 `Core.tick` 里跑，`hrp.Position` 字段或 X/Y/Z 分量一时读报错就抛出去打断整轮 `Core.tick`（自动拾取 / 战斗 / 装车卖货 / 自动交互全停）；现在新增 `Core._charPos(hrp)`（`pcall(Core._readField, hrp, "Position")` + `pcall(Core._vecXYZ, pos)` + 校验三轴都是 number，读不到 / 坏分量返回 nil），三处找目标开头改用 `_charPos` 读不到就返回 nil 这轮不找，防守让路记安全点读不到就保留原安全点不抛；恢复后照常；核心 1.3.151 → 1.3.152，aui / dcore 不动，dcore v1.0.24
 --   v2.0.194 修赃物位置读取 `Core.lootPos` / `Core.firstBasePart` 直接读不兜底——`m.PrimaryPart` / `part.Position` / 后代部件 `d:IsA("BasePart")` 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常；核心 1.3.150 → 1.3.151，aui / dcore 不动，dcore v1.0.24
 --   v2.0.193：acore v1.3.150 修自动装车卖货 pinLootAt 里直接读不兜底——`pcall(CFrame.new, ...)` 的 `CFrame.new` 字段读取在 pcall 外、`item.PivotTo` / `item.PrimaryPart` / `spot.X,Y,Z` / 读回 `part.Position` 的 X,Y,Z 直接读、子部件 `d:IsA` 直接调；自动装车卖货每轮在 Core.tick 里调 pinLootAt，这些一读报错就抛出去打断整轮 tick；现在 CFrame.new / PivotTo / PrimaryPart / part.Position 都用 pcall(Core._readField, ...)，spot / pos 三轴用 pcall(Core._vecXYZ, ...) 读（spot 读不到直接返回 false），子部件用 pcall(Core._isBasePart, ...) 跳过坏项，PivotTo 只对读到的函数 pcall 调用；CFrame / PivotTo 读坏照走 Position 兜底，读回不了返回 false 这次不发货，恢复后照常；核心 1.3.149 → 1.3.150，aui / dcore 不动，dcore v1.0.24
 --   v2.0.192：acore v1.3.149 修飞行 Stepped 路径里 `_ensureFlyBodies` 直接读 `Instance.new` 不兜底——`pcall(Instance.new, "BodyVelocity")` / `pcall(Instance.new, "BodyGyro")` 的 `Instance.new` 字段读取在 pcall 外，读报错就抛出去打断 `RunService.Stepped` 整条飞行回调；现在先用 `pcall(Core._readField, Instance, "new")` 只读一次函数，读报错 / 不是函数返回 false 这帧不建 Body（飞行状态保留、下一帧重试），恢复后照常建 Body 飞行；核心 1.3.148 → 1.3.149，aui / dcore 不动，dcore v1.0.24
@@ -66082,7 +66117,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.194"
+local MERGED_VERSION = "2.0.195"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
