@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.193  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.194  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.150（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.151（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.150 和 1.0.24），
-      外层合并版号 v2.0.193，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.151 和 1.0.24），
+      外层合并版号 v2.0.194，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,8 +30,9 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.193 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.194 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
+  v2.0.194 修赃物位置读取 `Core.lootPos` / `Core.firstBasePart` 直接读不兜底——`m.PrimaryPart` / `part.Position` / 后代部件 `d:IsA("BasePart")` 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常；核心 1.3.150 → 1.3.151，aui / dcore 不动，dcore v1.0.24）
   v2.0.193：acore v1.3.150 修自动装车卖货 pinLootAt 里直接读不兜底：`pcall(CFrame.new, ...)` 的 `CFrame.new` 字段读取在 pcall 外、`item.PivotTo` / `item.PrimaryPart` / `spot.X,Y,Z` / 读回 `part.Position` 的 X,Y,Z 直接读、子部件 `d:IsA` 直接调；自动装车卖货每轮在 Core.tick 里调 pinLootAt，这些一读报错就抛出去打断整轮 tick；现在 CFrame.new / PivotTo / PrimaryPart / part.Position 都用 pcall(Core._readField, ...)，spot / pos 三轴用 pcall(Core._vecXYZ, ...) 读（spot 读不到直接返回 false），子部件用 pcall(Core._isBasePart, ...) 跳过坏项，PivotTo 只对读到的函数 pcall 调用；CFrame / PivotTo 读坏照走 Position 兜底，读回不了返回 false 这次不发货，恢复后照常；核心 1.3.149 → 1.3.150，aui / dcore 不动，dcore v1.0.24）
   v2.0.192：acore v1.3.149 修飞行 Stepped 路径里 `_ensureFlyBodies` 直接读 `Instance.new` 不兜底：`pcall(Instance.new, "BodyVelocity")` / `pcall(Instance.new, "BodyGyro")` 的 `Instance.new` 字段读取在 pcall 外，读报错就抛出去打断 `RunService.Stepped` 整条飞行回调；现在先用 `pcall(Core._readField, Instance, "new")` 只读一次函数，读报错 / 不是函数返回 false 这帧不建 Body（飞行状态保留、下一帧重试），恢复后照常建 Body 飞行；核心 1.3.148 → 1.3.149，aui / dcore 不动，dcore v1.0.24）
   v2.0.191：acore v1.3.148 修飞行 / 踏空 Stepped 路径里最后三处直接读 Enum 不兜底：`_moveKeyDown` 把 `Enum.KeyCode[name]` 直接当 pcall 参数（读取在 pcall 外）、`_moveInputs` 直接读 `Enum.KeyCode`、`_airWalkFrame` 把 `Enum.HumanoidStateType.Jumping` 直接当 pcall 参数（读取在 pcall 外）；现在都先用 `pcall(Core._readField, ...)` 读枚举表 / 枚举项，读报错 / 不是表 / 没这一项时当没按或只跳过 ChangeState，不抛到 RunService.Stepped，恢复后照常；核心 1.3.147 → 1.3.148，aui / dcore 不动，dcore v1.0.24）
@@ -41207,6 +41208,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.194（合并版）：修赃物位置读取 Core.lootPos / Core.firstBasePart 直接读不兜底——m.PrimaryPart / part.Position / 后代部件 d:IsA("BasePart") 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常
 -- v2.0.193（合并版）：修自动装车卖货 pinLootAt 里直接读不兜底——`pcall(CFrame.new, ...)` 的 `CFrame.new` 字段读取在 pcall 外、`item.PivotTo` / `item.PrimaryPart` / `spot.X,Y,Z` / 读回 `part.Position` 的 X,Y,Z 直接读、子部件 `d:IsA` 直接调；自动装车卖货每轮在 Core.tick 里调 pinLootAt，这些一读报错就抛出去打断整轮 tick（发 LootRelease / 装卸货 / 自动拾取 / 战斗全停）；现在 CFrame.new / PivotTo / PrimaryPart / part.Position 都用 pcall(Core._readField, ...)，spot / pos 三轴用 pcall(Core._vecXYZ, ...) 读（spot 读不到直接返回 false），子部件用 pcall(Core._isBasePart, ...) 跳过坏项，PivotTo 只对读到的函数 pcall 调用；CFrame / PivotTo 读坏照走 Position 兜底，读回不了返回 false 这次不发货，恢复后照常
 -- v2.0.192（合并版）：修飞行 Stepped 路径里 `_ensureFlyBodies` 直接读 `Instance.new` 不兜底——`pcall(Instance.new, "BodyVelocity")` / `pcall(Instance.new, "BodyGyro")` 的 `Instance.new` 字段读取在 pcall 外，读报错就抛出去打断 `RunService.Stepped` 整条飞行回调；现在先用 `pcall(Core._readField, Instance, "new")` 只读一次函数，读报错 / 不是函数返回 false 这帧不建 Body（飞行状态保留、下一帧重试），恢复后照常建 Body 飞行
 -- v2.0.191（合并版）：修飞行 / 踏空 Stepped 路径里最后三处直接读 Enum 不兜底——`Core._moveKeyDown` 把 `Enum.KeyCode[name]` 直接当 pcall 参数（读取在 pcall 外）、`Core._moveInputs` 直接读 `Enum.KeyCode`、`Core._airWalkFrame` 把 `Enum.HumanoidStateType.Jumping` 直接当 pcall 参数（读取在 pcall 外）；一读报错就抛出去打断 `RunService.Stepped`；现在都先用 `pcall(Core._readField, ...)` 读枚举表 / 枚举项，读报错 / 不是表 / 没这一项时 `_moveKeyDown` 当没按、`_moveInputs` 返回全没按、`_airWalkFrame` 只跳过 ChangeState 照常算跳，恢复后照常
@@ -41666,7 +41668,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.150"
+Core.VERSION = "1.3.151"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42040,6 +42042,24 @@ end
 function Core._isBasePart(part)
 	return part:IsA("BasePart")
 end
+-- v2.0.194：读部件 Position 并校验 X/Y/Z 都是数字；字段读报错 / 返回 nil / 分量读报错 / 缺分量返回 nil
+function Core._partPos(part)
+	if not part then
+		return nil
+	end
+	local ok, pos = pcall(Core._readField, part, "Position")
+	if not ok or not pos then
+		return nil
+	end
+	local okV, x, y, z = pcall(Core._vecXYZ, pos)
+	if not okV then
+		return nil
+	end
+	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+		return nil
+	end
+	return pos
+end
 -- v2.0.187：读相机 CFrame 与 LookVector 三轴；CurrentCamera / CFrame / LookVector / X,Y,Z 任一读报错都返回 nil，飞行退回上次朝向或默认朝前
 function Core._camLook()
 	local okC, cam = pcall(Core._readField, workspace, "CurrentCamera")
@@ -42359,15 +42379,20 @@ local function getDescendants(model)
 	return model:GetDescendants()
 end
 
-local function firstBasePart(model)
-	local pp = model.PrimaryPart
-	if pp then
+local function firstBasePart(model, skip)
+	if not model then
+		return nil
+	end
+	-- v2.0.194：PrimaryPart / 子部件 IsA 读报错不能抛给 Core.tick / AUI.refresh；skip 可选，跳过指定的坏主部件
+	local okP, pp = pcall(Core._readField, model, "PrimaryPart")
+	if okP and pp and pp ~= skip then
 		return pp
 	end
 	local ok, desc = pcall(getDescendants, model)
-	if ok and desc then
+	if ok and type(desc) == "table" then
 		for _, d in ipairs(desc) do
-			if d:IsA("BasePart") then
+			local okIs, isP = pcall(Core._isBasePart, d)
+			if okIs and isP and d ~= skip then
 				return d
 			end
 		end
@@ -42676,18 +42701,33 @@ local function getPivotPos(m)
 	return m:GetPivot().Position
 end
 function Core.lootPos(m)
-	-- v1.3.15：PrimaryPart 在时直接读它的位置，省一次 firstBasePart 调用（没有 PrimaryPart 才走原来的兜底）
-	local part = m.PrimaryPart
-	if part then
-		return part.Position
+	if not m then
+		return nil
 	end
-	part = firstBasePart(m)
-	if part then
-		return part.Position
+	-- v1.3.15：PrimaryPart 在时直接读它的位置，省一次 firstBasePart 调用（没有 PrimaryPart 才走原来的兜底）
+	-- v2.0.194：PrimaryPart / Position 读报错 / 坏分量 / 子部件 IsA 读报错都不能抛给 Core.tick / AUI.refresh
+	local okP, part = pcall(Core._readField, m, "PrimaryPart")
+	if not okP then
+		part = nil
+	end
+	local pos = Core._partPos(part)
+	if pos then
+		return pos
+	end
+	-- 主部件没位置（不在 / 位置读报错）：跳过它，从后代里找别的 BasePart（坏子部件跳过）
+	local okF, p2 = pcall(firstBasePart, m, part)
+	if okF then
+		pos = Core._partPos(p2)
+		if pos then
+			return pos
+		end
 	end
 	local ok, p = pcall(getPivotPos, m)
-	if ok then
-		return p
+	if ok and p then
+		local okV, x, y, z = pcall(Core._vecXYZ, p)
+		if okV and type(x) == "number" and type(y) == "number" and type(z) == "number" then
+			return p
+		end
 	end
 	return nil
 end
@@ -65868,8 +65908,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.193（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.150）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.194（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.151）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.194 修赃物位置读取 `Core.lootPos` / `Core.firstBasePart` 直接读不兜底——`m.PrimaryPart` / `part.Position` / 后代部件 `d:IsA("BasePart")` 全直接读，自动拾取 / 强制搬起 / 高价提醒 / 统计榜 / 自动丢进车里 / 装车卖货 / 界面刷新每轮都会调 lootPos，任意一件赃物的 PrimaryPart 或 Position 读报错、坏子部件 IsA 读报错，异常就抛出去打断整轮 Core.tick 或 AUI.refresh；现在 lootPos 用 pcall(Core._readField, m, "PrimaryPart") 读主部件、pcall(Core._readField, part, "Position") + pcall(Core._vecXYZ, pos) 读并校验位置三轴，firstBasePart 改用 pcall 读 PrimaryPart、pcall(Core._isBasePart, d) 跳过坏子部件，还可传 skip 跳过位置读不了的主部件再找别的部件，GetPivot 兜底也校验三轴；读不到返回 nil 这件跳过，恢复后照常；核心 1.3.150 → 1.3.151，aui / dcore 不动，dcore v1.0.24
 --   v2.0.193：acore v1.3.150 修自动装车卖货 pinLootAt 里直接读不兜底——`pcall(CFrame.new, ...)` 的 `CFrame.new` 字段读取在 pcall 外、`item.PivotTo` / `item.PrimaryPart` / `spot.X,Y,Z` / 读回 `part.Position` 的 X,Y,Z 直接读、子部件 `d:IsA` 直接调；自动装车卖货每轮在 Core.tick 里调 pinLootAt，这些一读报错就抛出去打断整轮 tick；现在 CFrame.new / PivotTo / PrimaryPart / part.Position 都用 pcall(Core._readField, ...)，spot / pos 三轴用 pcall(Core._vecXYZ, ...) 读（spot 读不到直接返回 false），子部件用 pcall(Core._isBasePart, ...) 跳过坏项，PivotTo 只对读到的函数 pcall 调用；CFrame / PivotTo 读坏照走 Position 兜底，读回不了返回 false 这次不发货，恢复后照常；核心 1.3.149 → 1.3.150，aui / dcore 不动，dcore v1.0.24
 --   v2.0.192：acore v1.3.149 修飞行 Stepped 路径里 `_ensureFlyBodies` 直接读 `Instance.new` 不兜底——`pcall(Instance.new, "BodyVelocity")` / `pcall(Instance.new, "BodyGyro")` 的 `Instance.new` 字段读取在 pcall 外，读报错就抛出去打断 `RunService.Stepped` 整条飞行回调；现在先用 `pcall(Core._readField, Instance, "new")` 只读一次函数，读报错 / 不是函数返回 false 这帧不建 Body（飞行状态保留、下一帧重试），恢复后照常建 Body 飞行；核心 1.3.148 → 1.3.149，aui / dcore 不动，dcore v1.0.24
 --   v2.0.191：acore v1.3.148 修飞行 / 踏空 Stepped 路径里最后三处直接读 Enum 不兜底——`_moveKeyDown` 把 `Enum.KeyCode[name]` 直接当 pcall 参数（读取在 pcall 外）、`_moveInputs` 直接读 `Enum.KeyCode`、`_airWalkFrame` 把 `Enum.HumanoidStateType.Jumping` 直接当 pcall 参数（读取在 pcall 外）；现在都先用 `pcall(Core._readField, ...)` 读枚举表 / 枚举项，读报错 / 不是表 / 没这一项时当没按或只跳过 ChangeState，不抛到 RunService.Stepped，恢复后照常；核心 1.3.147 → 1.3.148，aui / dcore 不动，dcore v1.0.24
@@ -66041,7 +66082,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.193"
+local MERGED_VERSION = "2.0.194"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
