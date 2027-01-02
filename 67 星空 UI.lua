@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.86
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.87
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.86" -- 2027-01-02 修复：SetValue 滑块收到 ±Inf 或溢出成 Inf 的字符串（如 "1e309"）时保持原值，不再被夹到 max/min 当成有效改值
+Config.VERSION = "1.0.87" -- 2027-01-02 优化：待生效徽标文案按最近一次待生效数缓存复用，连续改值/拖动滑块同数时不再每帧 tostring+拼接新字符串
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -5567,7 +5567,8 @@ function Runtime.new(opts)
 		-- v1.0.9：改值热路径去重计数（writes=真实属性写，skips=状态未变 / 索引为空跳过）
 		dot = { writes = 0, skips = 0 },
 		-- v1.0.17：scans=_refreshPending 全表扫描次数，scanSkips=改值热路径按增量待生效数跳过全表扫描的次数
-		pending = { writes = 0, skips = 0, scans = 0, scanSkips = 0 },
+		-- v1.0.87：labelBuilds=tostring+拼接待生效文案次数，labelSkips=待生效数未变复用缓存文案跳过拼字符串次数
+		pending = { writes = 0, skips = 0, scans = 0, scanSkips = 0, labelBuilds = 0, labelSkips = 0 },
 		-- v1.0.10：配置写盘防抖计数（requests=防抖请求，merged=合并的连续改动，flushed=定时器到期写入，early=被切页/应用/收起/销毁/手动保存提前落盘，dropped=关闭自动保存或重置丢弃）
 		-- v1.0.15：skipped=配置无改动（未标脏、无挂起）时空保存被跳过次数
 		save = { requests = 0, merged = 0, flushed = 0, early = 0, dropped = 0, skipped = 0 },
@@ -8366,7 +8367,21 @@ function Runtime:_refreshPending(skipScan)
 	end
 	-- v1.0.44：自定义 style="feature" 页签也有待应用徽标，逐个页签各自缓存显隐/文案
 	local shown = n > 0
-	local txt = shown and (tostring(n) .. " 项待生效") or nil
+	-- v1.0.87：拖动滑块/连续改值时 pendingCount 通常不变，旧版每次都 tostring(n) .. " 项待生效" 新建字符串再比较缓存；
+	-- 这里按最近一次待生效数缓存文案，同数复用同一字符串，只有待生效数真的变了才重新拼
+	local txt = nil
+	if shown then
+		if self._pendingLabelN ~= n or type(self._pendingLabelText) ~= "string" then
+			self._pendingLabelN = n
+			self._pendingLabelText = tostring(n) .. " 项待生效"
+			if perf then
+				perf.labelBuilds = perf.labelBuilds + 1
+			end
+		elseif perf then
+			perf.labelSkips = perf.labelSkips + 1
+		end
+		txt = self._pendingLabelText
+	end
 	for i = 1, #self.tabs do
 		local t = self.tabs[i]
 		if t.pendingBadge then
@@ -9759,7 +9774,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.86",
+	version = "1.0.87",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
