@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.58
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.59
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.58" -- 2027-01-02 Bug 修复：切页过渡中被降为背景层或在滑出的旧页禁用交互，点击不再穿透触发旧页控件
+Config.VERSION = "1.0.59" -- 2027-01-02 Bug 修复：切页/收回/打开原画弹层时复位页面控件抬起状态，不再因 InputEnded 被遮挡或禁用而卡在抬起态
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -4794,6 +4794,28 @@ local function endAllDrags(app)
 	app.drag = nil
 end
 
+-- v1.0.59：页面切走、收起到灵动岛或打开原画弹层时，旧页控件会被隐藏/Interactable=false/弹层遮罩挡住，
+-- 之后松手收不到 hit.InputEnded，按压抬起 ticker 会停在 pressed=true/vis=1，切回页面控件仍是抬起态。
+-- 这里把该页所有控件的 lift 立即复位（仅处理正在按压/悬停/动画中的，静止控件不写属性）。
+local function resetTabLifts(tab)
+	if not tab or type(tab.widgets) ~= "table" then
+		return 0
+	end
+	local count = 0
+	for i = 1, #tab.widgets do
+		local w = tab.widgets[i]
+		local lift = w and w.lift
+		if lift and type(lift.reset) == "function" then
+			local vis = lift.vis or 0
+			if lift.pressed or lift.hovered or (lift.level or 0) ~= 0 or math.abs(vis) > 1e-6 or lift.animRunning or lift.pressInput ~= nil then
+				lift:reset(true)
+				count = count + 1
+			end
+		end
+	end
+	return count
+end
+
 -- v1.0.41：非有限数值统一回退，避免 NaN/±Inf 从公开 API 渗入功能值、控件与配置
 local function finiteNumber(v, fallback)
 	local n = tonumber(v)
@@ -6616,6 +6638,8 @@ function Runtime:SetTab(id, opts)
 	-- v1.0.38：切页时结束仍在进行的滑块拖拽，避免 app.drag 指向隐藏页滑块继续吃后续 InputChanged
 	-- v1.0.55：结束所有活跃滑块拖拽（多指并拖时也不留残留）
 	endAllDrags(self)
+	-- v1.0.59：页面切走前复位旧页控件的按压/悬停抬起态，避免旧页 Interactable=false 后收不到 InputEnded 卡在抬起态
+	resetTabLifts(oldTab)
 	local instant = opts.instant or (self.settings.anim == false)
 	self.ticker:del("scrollinertia")
 	self.ticker:del("tabfx")
@@ -7866,6 +7890,8 @@ function Runtime:OpenPreview()
 	end
 	local ok = self.popup:open()
 	if ok then
+		-- v1.0.59：原画弹层盖住主界面后旧页按钮收不到 InputEnded，打开时复位当前页控件抬起态
+		resetTabLifts(self.tabById and self.tabById[self.tabId])
 		self.counters.previewOpen = self.counters.previewOpen + 1
 		self:_log("弹出 67 原画（盖住主界面）")
 	end
@@ -8148,6 +8174,8 @@ function Runtime:Collapse()
 	-- v1.0.38：收回时同样结束滑块拖拽，别让隐藏后的滑块继续吃拖拽
 	-- v1.0.55：结束所有活跃滑块拖拽
 	endAllDrags(self)
+	-- v1.0.59：收回前复位当前页控件抬起态，避免面板隐藏后收不到 InputEnded 卡在抬起态
+	resetTabLifts(self.tabById and self.tabById[self.tabId])
 	self.scrollDrag.tracking = false
 	self.scrollDrag.active = false
 	self.scrollDrag.input = nil
@@ -8816,7 +8844,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.58",
+	version = "1.0.59",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
