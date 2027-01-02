@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.62
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.63
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.62" -- 2027-01-02 Bug 修复：桌面鼠标拖拽输入归属（MouseButton1 按下 / MouseMovement 移动是不同 InputObject）统一用 Util.samePointerInput 判定，修复鼠标拖滑块、拖页滚动、按住视差跟手、长按滑离不取消
+Config.VERSION = "1.0.63" -- 2027-01-02 桌面体验优化：鼠标滚轮在可滚动页签上支持上下滚动（单格 132px、单次最多 3 格，顶/底边界回弹光晕；弹层打开、拖拽中或不可滚动页仍忽略）
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -158,6 +158,9 @@ Config.SCROLL = {
 	stopVel = 14,     -- 惯性低于该值停止
 	holdStill = 0.08, -- v1.0.45：松手前静止超过该秒数视为已停住，不拿旧速度触发惯性（秒）
 	barMin = 48,      -- maxScroll 达到该值才显示滚动条
+	-- v1.0.63：桌面鼠标滚轮滚动（每格滚动的页面局部像素、单次事件最多格数，防异常大 Delta 跳太远）
+	wheelStep = 132,
+	wheelMaxNotches = 3,
 }
 
 Config.FLOW_FRAMES = 6
@@ -5196,7 +5199,8 @@ function Runtime.new(opts)
 		-- v1.0.25：同值 set 早退计数（slideFrames=滑钮动画帧数，slideSettles=落位次数，sameSkips=同值 set 直接返回次数）
 		toggle = { slideFrames = 0, slideSettles = 0, sameSkips = 0 },
 		-- v1.0.19：全局 InputChanged 计数（changed=总事件，accepted=指针类输入正常处理，filtered=滚轮/键盘/手柄等非指针输入直接忽略）
-		input = { changed = 0, accepted = 0, filtered = 0, began = 0, beganAccepted = 0, beganFiltered = 0, ended = 0, endedAccepted = 0, endedFiltered = 0, beganOther = 0, changedOther = 0 },
+		-- v1.0.63：wheel=MouseWheel InputChanged 事件数，wheelScrolls=在可滚动页内命中并处理（含顶底边界）次数，wheelSkips=未命中被忽略次数
+		input = { changed = 0, accepted = 0, filtered = 0, began = 0, beganAccepted = 0, beganFiltered = 0, ended = 0, endedAccepted = 0, endedFiltered = 0, beganOther = 0, changedOther = 0, wheel = 0, wheelScrolls = 0, wheelSkips = 0 },
 		-- v1.0.21：滑块改值热路径计数（valueChanges=量化后数值真的变化次数，sameSkips=量化同值直接早退跳过多余视觉写入/ticker 重启次数）
 		slider = { valueChanges = 0, sameSkips = 0 },
 		-- v1.0.22：滚动写入计数（applies=真正执行 applyScroll 写入页面/滚动条次数，sameSkips=拖拽/惯性夹取后 scrollY 未变而跳过的次数）
@@ -5736,6 +5740,91 @@ function Runtime:_startScrollInertia(tab, v)
 	end)
 end
 
+-- v1.0.63：桌面鼠标滚轮滚动。仅在主面板展开、无原画弹层、无按压/拖拽、光标位于当前页内容区且当前页可滚动时消费滚轮：
+-- 读 MouseWheel InputObject.Position.Z（兼容旧执行器/测试桩的 .Delta.Z），正数向上滚（scrollY 减小），负数向下滚（scrollY 增大）。
+-- 单格 132px、单次事件最多 3 格；到达顶/底边界时滚动位置夹住，只点亮滚动条光晕并返回 true（事件被消费，不算过滤）。
+function Runtime:_handleWheel(input)
+	if self.state ~= "expanded" or self.popupOpen then
+		return false
+	end
+	if self._hasPrimaryPress or self.pointer.down or self.scrollDrag.tracking then
+		return false
+	end
+	if self.drag ~= nil then
+		return false
+	end
+	local px, py = self.pointer.screenX, self.pointer.screenY
+	local inside = px ~= nil and py ~= nil and self:_pointInPage(px, py)
+	if not inside and input ~= nil and input.Position ~= nil then
+		local okX, ix = pcall(function()
+			return input.Position.X
+		end)
+		local okY, iy = pcall(function()
+			return input.Position.Y
+		end)
+		if okX and okY and type(ix) == "number" and type(iy) == "number" and (ix ~= 0 or iy ~= 0) then
+			inside = self:_pointInPage(ix, iy)
+		end
+	end
+	if not inside then
+		return false
+	end
+	local tab = self.tabId and self.tabById[self.tabId]
+	if not tab or not tab.page then
+		return false
+	end
+	self:_updateScrollBounds(tab)
+	if tab.maxScroll <= 1 then
+		return false
+	end
+	local d = 0
+	if input ~= nil then
+		local function readZ(v)
+			if v == nil then
+				return 0
+			end
+			local okZ, z = pcall(function()
+				return v.Z
+			end)
+			if okZ and type(z) == "number" and z == z then
+				return z
+			end
+			return 0
+		end
+		d = readZ(input.Position)
+		if d == 0 then
+			d = readZ(input.Delta)
+		end
+	end
+	if d == 0 then
+		return false
+	end
+	local maxN = Config.SCROLL.wheelMaxNotches or 3
+	if d > maxN then
+		d = maxN
+	elseif d < -maxN then
+		d = -maxN
+	end
+	local step = Config.SCROLL.wheelStep or 132
+	local prev = tab.scrollY or 0
+	local ns = prev - d * step
+	if ns < 0 then
+		ns = 0
+	elseif ns > tab.maxScroll then
+		ns = tab.maxScroll
+	end
+	self.ticker:del("scrollinertia")
+	self.scrollGlow = 1
+	if ns ~= prev then
+		tab.scrollY = ns
+		self:applyScroll(tab)
+	else
+		-- 已到顶/底边界：不重写页面位置，只更新滚动条高光
+		self:_updateScrollBar(tab)
+	end
+	return true
+end
+
 function Runtime:_bindInput()
 	local UIS = self.services.UIS
 	local app = self
@@ -5862,6 +5951,20 @@ function Runtime:_bindInput()
 		local perfInp = app.perf and app.perf.input
 		if perfInp then
 			perfInp.changed = perfInp.changed + 1
+		end
+		-- v1.0.63：桌面鼠标滚轮在可滚动页内单独走滚动处理（不改主指针/视差、不进入拖动逻辑）；未命中时仍按非指针输入过滤
+		if input ~= nil and input.UserInputType == Enum.UserInputType.MouseWheel then
+			if perfInp then
+				perfInp.wheel = perfInp.wheel + 1
+			end
+			if app:_handleWheel(input) then
+				if perfInp then
+					perfInp.wheelScrolls = perfInp.wheelScrolls + 1
+				end
+				return
+			elseif perfInp then
+				perfInp.wheelSkips = perfInp.wheelSkips + 1
+			end
 		end
 		-- v1.0.19：只处理指针移动类 InputChanged；滚轮 / 键盘 / 手柄摇杆等输入的位置不是鼠标位置，
 		-- 旧版会把它们当成拖动/滚动/视差坐标（手柄漂移还可能打断正在进行的拖动），这里直接忽略
@@ -8923,7 +9026,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.62",
+	version = "1.0.63",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
