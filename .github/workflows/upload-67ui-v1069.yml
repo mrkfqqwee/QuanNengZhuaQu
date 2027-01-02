@@ -1,0 +1,57 @@
+name: upload-67ui-v1069
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [3.2.81]
+    paths:
+      - '.github/workflows/upload-67ui-v1069.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upload-67ui-v1069
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download verify and update
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -sS -o /tmp/67ui.lua "https://aka.doubaocdn.com/s/7QWzGnn1Mz"
+          echo "19430cde82e777fa04c061ec9d3c04c2  /tmp/67ui.lua" | md5sum -c -
+          test "$(stat -c%s /tmp/67ui.lua)" = "7342694"
+          cp /tmp/67ui.lua "67 星空 UI.lua"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "67 星空 UI.lua"
+          git rm -f ".github/workflows/upload-67ui-v1069.yml" || true
+          if git diff --cached --quiet; then
+            echo "already up to date"
+            exit 0
+          fi
+          git commit -m "Update 67 星空 UI to v1.0.69"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then
+              echo "pushed attempt $i"
+              exit 0
+            fi
+            git fetch origin 3.2.81
+            if ! git rebase origin/3.2.81; then
+              git rebase --abort || true
+              git reset --hard origin/3.2.81
+              cp /tmp/67ui.lua "67 星空 UI.lua"
+              git add "67 星空 UI.lua"
+              git rm -f ".github/workflows/upload-67ui-v1069.yml" || true
+              git diff --cached --quiet || git commit -m "Update 67 星空 UI to v1.0.69"
+            fi
+            sleep 3
+          done
+          exit 1
