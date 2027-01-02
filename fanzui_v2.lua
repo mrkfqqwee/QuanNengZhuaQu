@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.178  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.179  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.135（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.136（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.135 和 1.0.24），
-      外层合并版号 v2.0.178，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.136 和 1.0.24），
+      外层合并版号 v2.0.179，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.178 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.179 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.179（acore v1.3.136 修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里剩下的直接 GetAttribute 读报错打断 AUI.refresh / Core.snapshot：HeldBy / Value 读报错记 e.bad 排除出没人拿 / 总值 / 最贵 / 搜索 / 全图最贵，HeldBy 读不到也不当手持；Kind 读报错显示 ?、Weight 读报错按缺省 1 且都不写缓存，恢复后照常；核心 1.3.135 → 1.3.136，aui / dcore 不动，dcore v1.0.24）
   v2.0.178（acore v1.3.135 修 Core.tick 手部位与自动破解、手持状态段落剩下的直接 GetAttribute 读报错打断整轮：handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮不发远程不涨统计；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，hackStash 读报错不入库；snapshot / statBagText / infoHeldText 坏项显示缺省或读不到，isStashable 读报错不写缓存；核心 1.3.134 → 1.3.135，aui / dcore 不动，dcore v1.0.24）
   v2.0.177（acore v1.3.134 修自动搬石头整条链路直接 GetAttribute 读报错抛异常打断 Core.tick：heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24）
   v2.0.176（acore v1.3.133 修自动搬石头读玻璃属性报错被当成「没破 / 不是斧头专用」：新增 Core.glassState 三态 broken / intact / unknown，findGlassTarget 跳过 unknown、HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔，flying 读不到继续飞，hitwait 读不到不涨砸破也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24）
@@ -41192,6 +41193,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.179（合并版）：修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里直接 GetAttribute 读报错会抛异常打断 AUI.refresh / Core.snapshot / 搜索 / 地图总览 / 全图最贵——HeldBy / Value 读报错记 e.bad 排除出汇总 / 搜索 / 最贵，HeldBy 读不到也不当手持；Kind 读报错返回 nil 显示 ? 且不写缓存；Weight 读报错按缺省 1 且不写缓存；恢复后照常
 -- v2.0.178（合并版）：修 Core.tick 手部位（自动入库 / 自动开包 / 自动喝饮料 / 连招 / 自动丢弃 / 开包前腾手）与自动破解、手持状态段落里剩下直接 GetAttribute 读报错抛异常打断整轮——handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮不发远程不涨统计；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，收尾 hackStash 读报错不入库；snapshot / statBagText / infoHeldText 手持属性读报错不再抛异常（坏项显示缺省 / 读不到，isStashable 读报错不写缓存）；全部保持不抛异常
 -- v2.0.177（合并版）：修自动搬石头整条链路剩的直接 GetAttribute 读报错会把异常抛给 Core.tick 整轮打断——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程、返回 false、0.5 秒后再试；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下，也不扣倒计时不扔；全部保持不抛异常
 -- v2.0.176（合并版）：修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState(part) 三态（broken / intact / unknown：Broken / Cut 任一个读到 true 就 broken；没有 true 但有一次 pcall 失败就 unknown；全读到 false 才 intact），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 只要不是确认 false 就跳过；aim 读不到回 to_glass 换下一块，autoStoneThrow 读不到不扔（不动手焊），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 会凭空涨砸破计数并写玻璃破了；glassBroken 旧接口保留（unknown 返回 false）
@@ -41636,7 +41638,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.135"
+Core.VERSION = "1.3.136"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -42305,9 +42307,13 @@ local function lootScanAll()
 			local m = list[i]
 			local e = recs[i]
 			if e.gen ~= gen then
-				e.held = m:GetAttribute("HeldBy")
-				e.value = m:GetAttribute("Value")
-				e.vnum = tonumber(e.value) or 0
+				-- v2.0.179：一轮快照里逐件读 HeldBy / Value 都要 pcall，单件读报错不能抛给 AUI.refresh / Core.snapshot；
+				--   读报错那件记 e.bad=true 排除出「没人拿 / 总值 / 最贵 / 搜索 / 全图最贵」，HeldBy 读不到也不能当手持
+				local okH, hv = pcall(readAttr, m, "HeldBy")
+				local okV, vv = pcall(readAttr, m, "Value")
+				if okH then e.held = hv else e.held = false end
+				if okV then e.value = vv; e.vnum = tonumber(vv) or 0 else e.value = nil; e.vnum = 0 end
+				e.bad = (not okH) or (not okV)
 				e.pos = nil
 				e.posDone = false
 				e.gen = gen
@@ -42315,7 +42321,7 @@ local function lootScanAll()
 			if not heldFound and e.held == uid then
 				heldFound = m
 			end
-			if e.held == nil then
+			if not e.bad and e.held == nil then
 				avail = avail + 1
 				local v = e.vnum
 				totalV = totalV + v
@@ -42347,14 +42353,17 @@ local function lootScanAll()
 			e = {}
 			es[i] = e
 		end
-		e.held = m:GetAttribute("HeldBy")
-		e.value = m:GetAttribute("Value")
-		e.vnum = tonumber(e.value) or 0
+		-- v2.0.179：非快照路径同样 pcall，读报错那件记 e.bad 排除出汇总 / 搜索 / 最贵
+		local okH, hv = pcall(readAttr, m, "HeldBy")
+		local okV, vv = pcall(readAttr, m, "Value")
+		if okH then e.held = hv else e.held = false end
+		if okV then e.value = vv; e.vnum = tonumber(vv) or 0 else e.value = nil; e.vnum = 0 end
+		e.bad = (not okH) or (not okV)
 		e.pos = nil
 		e.posDone = false
 		e.gen = tgen
 		es[i] = e
-		if e.held == nil then
+		if not e.bad and e.held == nil then
 			avail = avail + 1
 			local v = e.vnum
 			totalV = totalV + v
@@ -42376,14 +42385,23 @@ end
 --   m 传当前模型，换代 / 换列表后 e.gen 变了会自动重读
 local function lootKindOf(e, m)
 	if e.kgen ~= e.gen then
-		e.kind = m:GetAttribute("Kind")
+		-- v2.0.179：Kind 读报错不抛异常也不缓存，返回 nil（调用方显示 ?），下一轮再重试
+		local ok, k = pcall(readAttr, m, "Kind")
+		if not ok then
+			return nil
+		end
+		e.kind = k
 		e.kgen = e.gen
 	end
 	return e.kind
 end
 local function lootWeightNum(e, m)
 	if e.wgen ~= e.gen then
-		local w = m:GetAttribute("Weight")
+		-- v2.0.179：Weight 读报错不抛异常，按缺省 1 算且不缓存，下一轮再重试
+		local ok, w = pcall(readAttr, m, "Weight")
+		if not ok then
+			return 1
+		end
 		e.weight = w
 		e.wnum = tonumber(w) or 1
 		e.wgen = e.gen
@@ -52944,7 +52962,7 @@ end
 -- ---------------------------------------------------------------------------
 local function scanEntry(e, m, pos, radius, minV, kindF)
 	-- v2.0.11：4 个属性 + 位置都走 lootInfo / lootInfoPos（同一轮里每件赃物只读一次）
-	if e.held ~= nil then
+	if e.bad or e.held ~= nil then
 		return nil
 	end
 	local v = e.vnum
@@ -53052,7 +53070,7 @@ function Core.searchLoot(maxN)
 		local lootPosFn = Core.lootPos
 		for i = 1, n do
 			local e = es[i]
-			if e.held == nil then
+			if not e.bad and e.held == nil then
 				local v = e.vnum
 				local m = ms[i]
 				local td2 = nil
@@ -53745,7 +53763,7 @@ function Core.topLootGlobal()
 	local ms, es, n = lootScanAll()
 	for i = 1, n do
 		local e = es[i]
-		if e.held == nil then
+		if not e.bad and e.held == nil then
 			local v = e.vnum
 			if v > 0 then
 				local m = ms[i]
@@ -53773,7 +53791,7 @@ local function topLootList(limit)
 	local ms, es, n = lootScanAll()
 	for i = 1, n do
 		local e = es[i]
-		if e.held == nil then
+		if not e.bad and e.held == nil then
 			local v = e.vnum
 			if v > 0 then
 				local better = false
@@ -65240,8 +65258,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.178（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.135）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.179（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.136）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.179：acore v1.3.136 修赃物一轮扫描（lootScanAll 快照 / 非快照、lootKindOf、lootWeightNum）里剩下的直接 GetAttribute 读报错打断 AUI.refresh / Core.snapshot——HeldBy / Value 读报错记 e.bad 排除出没人拿 / 总值 / 最贵 / 搜索 / 全图最贵，HeldBy 读不到也不当手持；Kind 读报错显示 ?、Weight 读报错按缺省 1，且都不写缓存，恢复后照常；核心 1.3.135 → 1.3.136，aui / dcore 不动，dcore v1.0.24
 --   v2.0.178：acore v1.3.135 修 Core.tick 手部位与自动破解、手持状态段落剩下的直接 GetAttribute 读报错打断整轮——handPriorityFor / canHack / heldKind 改 pcall；autoStash / combo / dropLowValue / clearHands 的 Kind / Value / isStashable 读报错跳过这一轮；tickHack 的 Template / Hacked 读报错不 Begin，破解中 HeldBy 读报错保持 busy 不推进，hackStash 读报错不入库；snapshot / statBagText / infoHeldText 坏项显示缺省或读不到，isStashable 读报错不写缓存；核心 1.3.134 → 1.3.135，aui / dcore 不动，dcore v1.0.24
 --   v2.0.177：acore v1.3.134 修自动搬石头整条链路剩的直接 GetAttribute 读报错抛异常打断 Core.tick——heldLoot 读 HeldBy 报错跳过坏件继续找；findAutoStone 的 Kind / HeldBy 读报错跳过该石头；autoStoneThrow 的 Weight 读报错按缺省 1 扔；clearHandStep 的 Kind / isStashable 读报错不发远程返回 false 冷却 0.5 秒；tickAutoStone idle 手持 Kind 读报错原地等，grab / to_glass / aim 的 HeldBy 读报错不误判到手 / 被放下、不扣倒计时也不扔；核心 1.3.133 → 1.3.134，aui / dcore 不动，dcore v1.0.24
 --   v2.0.176：acore v1.3.133 修自动搬石头砸玻璃读玻璃属性报错被当成「没破 / 不是斧头专用」——新增 Core.glassState 三态（broken / intact / unknown），findGlassTarget 跳过 unknown 且 HouseDoor 的 Glass 必须确认 true、AxeOnly 不是确认 false 就跳过；aim / autoStoneThrow 读不到不扔（回 to_glass / 手焊不动），flying 读不到继续飞，hitwait 读不到等到点不涨 stoneAutoBroken 也不计失败；另修 hitwait 目标引用 nil 凭空涨砸破计数；核心 1.3.132 → 1.3.133，aui / dcore 不动，dcore v1.0.24
@@ -65398,7 +65417,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.178"
+local MERGED_VERSION = "2.0.179"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
