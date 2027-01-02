@@ -1,0 +1,52 @@
+name: xk_v1078_final
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-xingkong:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download verify and replace 67 星空 UI.lua
+        run: |
+          set -euo pipefail
+          URL="https://aka.doubaocdn.com/s/6Nm7xrxEIz"
+          ok=0
+          for i in $(seq 1 8); do
+            if curl -4 --connect-timeout 30 --max-time 240 --retry 3 --retry-delay 5 --retry-all-errors -fsSL "$URL" -o /tmp/xk.lua; then
+              ok=1
+              break
+            fi
+            sleep 5
+          done
+          test "$ok" = "1"
+          test "$(wc -c < /tmp/xk.lua)" -eq 7360484
+          test "$(md5sum /tmp/xk.lua | awk '{print $1}')" = "585e329222d5f1f2534ac6ebe341c8b7"
+          grep -q 'Config.VERSION = "1.0.78"' /tmp/xk.lua
+          cp /tmp/xk.lua "67 星空 UI.lua"
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/xk_v1078_final.yml
+          git add "67 星空 UI.lua"
+          git commit -m "Update 67 星空 UI.lua to v1.0.78"
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:3.2.81; then
+              exit 0
+            fi
+            git fetch origin 3.2.81
+            git rebase origin/3.2.81 || true
+            sleep 4
+          done
+          exit 1
