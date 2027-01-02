@@ -1,7 +1,10 @@
+# retry upload 67 ui v1.0.57
 name: upload-67ui
 on:
   workflow_dispatch:
   push:
+    branches:
+      - '3.2.81'
     paths:
       - '.github/workflows/upload-67ui.yml'
 permissions:
