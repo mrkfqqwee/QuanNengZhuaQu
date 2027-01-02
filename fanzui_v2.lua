@@ -1,15 +1,15 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.171  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.172  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
 
   合并了什么：
-    助手 v1.3.128（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
+    助手 v1.3.129（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
-    = 这一个脚本。两套核心各自保留（核心版本号 1.3.128 和 1.0.24），
-      外层合并版号 v2.0.171，只负责「一个窗口 + 两套循环一起开」。
+    = 这一个脚本。两套核心各自保留（核心版本号 1.3.129 和 1.0.24），
+      外层合并版号 v2.0.172，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.171 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.172 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.172（acore v1.3.129 修自动丢进车里标记赃物写 CSMCarDropped=true 不读回：写报错 / 静默没写进 / 读回报错照样涨 carDropDone 并写「已标记」；现在 carDropMark 写后读回确认成功才涨计数，失败保留本地标记不涨计数、记 pending 写清原因，Core.tick 每轮补写成功后再涨一次；clearCarDropMarks 同步清 pending，状态 / 日志不再写假已标记；核心 1.3.128 → 1.3.129，aui / dcore 不动，dcore v1.0.24）
   v2.0.171（acore v1.3.128 修自动装车卖货回 unload_go 时写的 0.15 / 0.1 秒冷却只在 idle 分支检查、unload_go 直接绕过：跳过超时 / 卖货箱里没了 / 收尾回 unload_go 后下一 tick 直接重扫货区 / 重新拿货；现在 unload_go 开头检查 st.cool，冷却没走完直接 return，走完照常继续，正常 cool=0 不受影响；核心 1.3.127 → 1.3.128，aui / dcore 不动，dcore v1.0.24）
   v2.0.170（acore v1.3.127 修自动丢进车里停止 / 被接管中断时遇防守瞬移让路仍传回危险原位 + 0.5 秒冷却拿着东西时被绕过：Core.carDropCancel 在 skipBack=true 时不再回 origin / 设 retryBack，有 safePos 回安全点（success 涨 carDropReturn），没安全点 / 传送失败留在原地，写「已停止 / 已中断（防守瞬移过，回安全点 / 留在原地）」；interruptCarDrop 不再写「已中断并回原位」；_carDrop 新增 coolBlocksHeld，carDropResetFlow / 没找到车 / 传送失败冷却时挡持有赃物的 idle，LootGrab 0.4 秒等待不挡，冷却走完才重扫车 / 重传；核心 1.3.126 → 1.3.127，aui / dcore 不动，dcore v1.0.24）
   v2.0.169（acore v1.3.126 修自动丢进车里 to_car 阶段遇防守瞬移让路后仍传回危险原位：tickCarDrop 的 to_car 分支在手里东西已经不在 / LootRelease 没发出去时直接 carDropBack 回 origin，忽略让路时记下的 skipBack + safePos，角色被传回可能还在危险里的原位还写「回原位」；现在新增 backToSafe()，这两条出口在 skipBack 时回安全点、没安全点 / 传送失败留在原地，不设 retryBack 不补传危险原位，写「防守瞬移过，回安全点 / 留在原地」日志并照旧清收尾字段；没 skipBack 的正常流程保持回原位 + 失败补传；核心 1.3.125 → 1.3.126，aui / dcore 不动，dcore v1.0.24）
@@ -41185,6 +41186,7 @@ local __CSM = {}
 -- 第一部分：助手核心 + 助手界面（12 个页签）
 -- ============================================================================
 do
+-- v2.0.172（合并版）：修自动丢进车里标记赃物写 CSMCarDropped=true 只 pcall 不看返回也不读回——写报错 / 静默没写进 / 读汇报错也照样涨 carDropDone、日志和状态还写「已标记」；现在 carDropMark 写后读回确认，成功才涨计数；失败保留本地弱键表（当前会话照旧过滤）不涨计数、记进 _carDropAttrPending 写清失败日志，Core.tick 有 pending 就每轮自动补写（读到 true / 写回确认成功才清 pending 并补涨一次 carDropDone）；_carDropSetAttrChecked / retryCarDropAttrMarks 新增，clearCarDropMarks 同步清 pending；dropping / to_car 回原位 / 回安全点的状态和日志属性没写进时不再写「已标记」
 -- v2.0.171（合并版）：修自动装车卖货回 unload_go 时写的 0.15 / 0.1 秒冷却只在 idle 分支检查、unload_go 直接绕过——跳过超时、放不进卖货箱、收尾回 unload_go 后下一 tick 仍立刻重扫货区 / 重新拿货，冷却形同虚设；现在 unload_go 开头检查 st.cool，冷却没走完直接 return，走完照常继续，正常 cool=0 不受影响
 -- v2.0.170（合并版）：修自动丢进车里停止 / 被接管中断时遇防守瞬移让路仍传回危险原位，且没找到车 / 传送失败 / 瞬移重置的 0.5 秒冷却拿着东西时被绕过——Core.carDropCancel 在 skipBack=true 时不再 carDropBack 回 origin / 设 retryBack，有 safePos 就传回安全点（成功涨 carDropReturn），没安全点 / 传送失败留在原地，写「已停止 / 已中断（防守瞬移过，回安全点 / 留在原地）」日志，interruptCarDrop 不再一律写「已中断并回原位」；_carDrop 新增 coolBlocksHeld，只在 carDropResetFlow / 没找到车 / 传送失败冷却时挡住持有赃物的 idle，LootGrab 0.4 秒等待不挡，冷却走完才重扫车 / 重传
 -- v2.0.169（合并版）：修自动丢进车里 to_car 阶段遇防守瞬移让路后，让路期间东西已经不在手里 / LootRelease 没发出去，忽略 skipBack 传回危险原位——Core.tickCarDrop 的 to_car 分支回原位 / 回安全点只看 defenseEscaped 流程，to_car 手里没了和 LootRelease 没发出去两条都直接 Core.carDropBack() 回 origin，即使 defenseHold 让路时已记 skipBack=true + safePos 也会传回可能还在危险里的原位，lastWhy 还写「回原位」，和 dropping 分支「回安全点」不一致；现在新增 tickCarDrop 内 backToSafe()（有 safePos 且 teleportRoot 成功才算，涨 carDropReturn），to_car 这两条出口在 skipBack 时回安全点、没安全点 / 传送失败留在原地，不再设 retryBack 补传危险原位，写清「防守瞬移过，回安全点 / 留在原地」日志，收尾照旧由 back→idle 清 skipBack / safePos / defenseEscaped；没 skipBack 的正常流程保持回原位 + 失败 retryBack 不变
@@ -41622,7 +41624,7 @@ do
 -- ============================================================================
 
 local Core = {}
-Core.VERSION = "1.3.128"
+Core.VERSION = "1.3.129"
 Core.GAME = "犯罪模拟器（Criminal Simulator）"
 
 local Players = game:GetService("Players")
@@ -43904,6 +43906,7 @@ end
 -- ---------------------------------------------------------------------------
 Core.CAR_DROP_ATTR = "CSMCarDropped"
 Core._carDropDone = setmetatable({}, { __mode = "k" })
+Core._carDropAttrPending = setmetatable({}, { __mode = "k" })
 Core._carDrop = {
 	phase = "idle",
 	item = nil,
@@ -44004,19 +44007,81 @@ function Core.isCarDropMarked(m)
 end
 
 -- 标记一件赃物（本地属性 + 弱键表；已经标记过不重复计数）
-function Core.carDropMark(m)
+-- 写 CSMCarDropped=true 并读回确认真的写进了（写报错 / 静默没写 / 读回不是 true 都算失败）
+function Core._carDropSetAttrChecked(m)
 	if not m then
 		return false
 	end
-	local was = Core.isCarDropMarked(m)
-	Core._carDropDone[m] = true
-	if not was then
-		pcall(function()
-			m:SetAttribute(Core.CAR_DROP_ATTR, true)
-		end)
-		Core.stats.carDropDone = (Core.stats.carDropDone or 0) + 1
+	local okSet = pcall(function()
+		m:SetAttribute(Core.CAR_DROP_ATTR, true)
+	end)
+	local okGet, v = pcall(function()
+		return m:GetAttribute(Core.CAR_DROP_ATTR)
+	end)
+	return okSet and okGet and v == true
+end
+
+-- 标记一件赃物（本地弱键表 + 属性读回确认；已经标记过不重复计数）
+-- v2.0.172：以前 SetAttribute(true) 只 pcall 不看返回也不读回，写报错 / 静默写不进照样涨 carDropDone、调用方还写「已标记」；
+-- 本地弱键表当前会话能过滤，但重进 / 重新注入后属性没写进去，这件赃物又会被当成没丢过再捡。
+-- 现在属性写后读回确认才算标记成功；失败保留本地标记（当前会话照旧过滤）不涨计数，记进 _carDropAttrPending，
+-- 由 Core.retryCarDropAttrMarks 稍后补写，补写成功再涨计数；返回 true, attrOk（第一个返回值兼容旧调用）。
+function Core.carDropMark(m)
+	if not m then
+		return false, false
 	end
-	return true
+	local wasLocal = Core._carDropDone[m] == true
+	local pending = Core._carDropAttrPending[m] == true
+	Core._carDropDone[m] = true
+	local okGet0, before = pcall(function()
+		return m:GetAttribute(Core.CAR_DROP_ATTR)
+	end)
+	local hadAttr = okGet0 and before == true
+	local attrOk = hadAttr
+	if not attrOk then
+		attrOk = Core._carDropSetAttrChecked(m)
+	end
+	if attrOk then
+		if pending or (not wasLocal and not hadAttr) then
+			Core.stats.carDropDone = (Core.stats.carDropDone or 0) + 1
+		end
+		Core._carDropAttrPending[m] = nil
+	else
+		Core._carDropAttrPending[m] = true
+		if not pending and not wasLocal then
+			Core.log("自动丢进车里：标记「" .. tostring(m.Name or "-") .. "」的 " .. Core.CAR_DROP_ATTR .. " 属性写不进（先本地记着，稍后重试，重进可能重捡）")
+		end
+	end
+	return true, attrOk
+end
+
+-- 给属性没写进去的已丢标记补写 CSMCarDropped=true（Core.tick 每轮有 pending 才调；成功才涨 carDropDone / 清 pending）
+function Core.retryCarDropAttrMarks()
+	local any = false
+	local retryOk = {}
+	for m in pairs(Core._carDropAttrPending) do
+		any = true
+		if Core._carDropDone[m] ~= true then
+			Core._carDropAttrPending[m] = nil
+		else
+			local okGet, v = pcall(function()
+				return m:GetAttribute(Core.CAR_DROP_ATTR)
+			end)
+			if okGet and v == true then
+				Core._carDropAttrPending[m] = nil
+				Core.stats.carDropDone = (Core.stats.carDropDone or 0) + 1
+				retryOk[#retryOk + 1] = m
+			elseif Core._carDropSetAttrChecked(m) then
+				Core._carDropAttrPending[m] = nil
+				Core.stats.carDropDone = (Core.stats.carDropDone or 0) + 1
+				retryOk[#retryOk + 1] = m
+			end
+		end
+	end
+	for _, m in ipairs(retryOk) do
+		Core.log("自动丢进车里：标记「" .. tostring(m.Name or "-") .. "」的 " .. Core.CAR_DROP_ATTR .. " 属性补写成功（累计 " .. tostring(Core.stats.carDropDone or 0) .. " 件）")
+	end
+	return any
 end
 
 -- 清空全部「已丢车里」标记（本地弱键表 + 赃物上的 CSMCarDropped 属性），返回清掉的件数
@@ -44048,6 +44113,7 @@ function Core.clearCarDropMarks()
 				attrCleared = okSet and okGet and after ~= true
 			end
 			if attrCleared then
+				Core._carDropAttrPending[m] = nil
 				if wasLocal or hadAttr then
 					cleared = cleared + 1
 				end
@@ -44265,6 +44331,18 @@ function Core.tickCarDrop(dt)
 		end
 		return false
 	end
+	-- v2.0.172：标记结果带属性读回（attrOk）；属性没写进时日志 / 状态不写假的「已标记」，改说本地先记着、稍后重试
+	local function markNow()
+		local ok, attrOk = Core.carDropMark(st.item)
+		local stat = tostring(Core.stats.carDropDone or 0)
+		if ok and attrOk then
+			return true, "已标记（累计 " .. stat .. " 件）", nil
+		end
+		if ok then
+			return false, nil, "本地先记着但 " .. Core.CAR_DROP_ATTR .. " 属性没写进（累计 " .. stat .. " 件，稍后重试）"
+		end
+		return false, nil, "物品为空没标记（累计 " .. stat .. " 件）"
+	end
 	if st.retryBack then
 		-- v2.0.155 / v2.0.156：停止 / 正常放完 时传回原位失败的补传：自动丢进车里关了也照常重试，成功后清回 idle；失败保留 origin 等下一轮
 		if st.origin and Core.carDropBack() then
@@ -44417,22 +44495,27 @@ function Core.tickCarDrop(dt)
 	end
 	if st.phase == "to_car" then
 		if held == nil then
-			Core.carDropMark(st.item)
+			local attrOk, markLog, failLog = markNow()
 			local nm = tostring(st.itemName or "-")
 			st.phase = "back"
 			if st.skipBack then
 				-- v2.0.169：to_car 途中遇防守瞬移让路、让路期间东西已经不在手里，也要回安全点，不能传回危险原位
 				local backOk = backToSafe()
-				st.lastWhy = "物品已经不在手里，已标记（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+				if attrOk then
+					st.lastWhy = "物品已经不在手里，已标记（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+					Core.log("自动丢车里：" .. nm .. " 已不在手里，" .. markLog .. "，" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
+				else
+					st.lastWhy = "物品已经不在手里，本地已记但属性没写进（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+					Core.log("自动丢车里：" .. nm .. " 已不在手里，" .. failLog .. "，" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
+				end
 				st.wait = 0.12
 				st.retryBack = false
 				st.retryFromStop = false
 				st.retryText = nil
-				Core.log("自动丢车里：" .. nm .. " 已不在手里，已标记（累计 " .. tostring(Core.stats.carDropDone or 0) .. " 件），" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
 				return
 			end
 			if Core.carDropBack() then
-				st.lastWhy = "物品已经不在手里，已标记并回原位"
+				st.lastWhy = attrOk and "物品已经不在手里，已标记并回原位" or "物品已经不在手里，本地已记但属性没写进；已回原位"
 				st.wait = 0.12
 				st.retryBack = false
 				st.retryFromStop = false
@@ -44441,9 +44524,9 @@ function Core.tickCarDrop(dt)
 				st.wait = 0
 				st.retryBack = true
 				st.retryFromStop = false
-				st.retryText = "物品已经不在手里，已标记并回原位"
-				st.lastWhy = "物品已经不在手里，已标记；回原位失败，稍后重试"
-				Core.log("自动丢车里：物品已经不在手里，已标记；回原位失败（没有角色或传送失败），稍后重试")
+				st.retryText = attrOk and "物品已经不在手里，已标记并回原位" or "物品已经不在手里，本地已记但属性没写进；已回原位"
+				st.lastWhy = attrOk and "物品已经不在手里，已标记；回原位失败，稍后重试" or "物品已经不在手里，本地已记但属性没写进；回原位失败，稍后重试"
+				Core.log("自动丢车里：物品已经不在手里，" .. (attrOk and "已标记" or failLog) .. "；回原位失败（没有角色或传送失败），稍后重试")
 			end
 			return
 		end
@@ -44490,7 +44573,7 @@ function Core.tickCarDrop(dt)
 	end
 	if st.phase == "dropping" then
 		if held == nil then
-			Core.carDropMark(st.item)
+			local attrOk, markLog, failLog = markNow()
 			local nm = tostring(st.itemName or "-")
 			local cn = tostring(st.carName or "-")
 			st.phase = "back"
@@ -44508,8 +44591,13 @@ function Core.tickCarDrop(dt)
 						Core.stats.carDropReturn = (Core.stats.carDropReturn or 0) + 1
 					end
 				end
-				st.lastWhy = "已在 " .. cn .. " 放下并标记 " .. nm .. "（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
-				Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，已标记（累计 " .. tostring(Core.stats.carDropDone or 0) .. " 件），" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
+				if attrOk then
+					st.lastWhy = "已在 " .. cn .. " 放下并标记 " .. nm .. "（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+					Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，" .. markLog .. "，" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
+				else
+					st.lastWhy = "已在 " .. cn .. " 放下，本地已记 " .. nm .. " 但属性没写进（防守瞬移过，" .. (backOk and "回安全点" or "留在原地") .. "）"
+					Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，" .. failLog .. "，" .. (backOk and "防守瞬移过，回安全点" or "防守瞬移过，留在原地"))
+				end
 				return
 			end
 			if Core.carDropBack() then
@@ -44517,16 +44605,27 @@ function Core.tickCarDrop(dt)
 				st.retryBack = false
 				st.retryFromStop = false
 				st.retryText = nil
-				st.lastWhy = "已在 " .. cn .. " 放下并标记 " .. nm .. "，已传回原位"
-				Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，已标记（累计 " .. tostring(Core.stats.carDropDone or 0) .. " 件），传回原位")
+				if attrOk then
+					st.lastWhy = "已在 " .. cn .. " 放下并标记 " .. nm .. "，已传回原位"
+					Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，" .. markLog .. "，传回原位")
+				else
+					st.lastWhy = "已在 " .. cn .. " 放下，本地已记 " .. nm .. " 但属性没写进，已传回原位"
+					Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，" .. failLog .. "，传回原位")
+				end
 			else
 				-- v2.0.156：正常放完传回原位失败也不再直接清 origin；保留 retryBack，下一轮 tickCarDrop 补传
 				st.wait = 0
 				st.retryBack = true
 				st.retryFromStop = false
-				st.retryText = "已在 " .. cn .. " 放下并标记 " .. nm
-				st.lastWhy = "已在 " .. cn .. " 放下并标记 " .. nm .. "，回原位失败，稍后重试"
-				Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，已标记（累计 " .. tostring(Core.stats.carDropDone or 0) .. " 件），回原位失败（没有角色或传送失败），稍后重试")
+				if attrOk then
+					st.retryText = "已在 " .. cn .. " 放下并标记 " .. nm
+					st.lastWhy = "已在 " .. cn .. " 放下并标记 " .. nm .. "，回原位失败，稍后重试"
+					Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，" .. markLog .. "，回原位失败（没有角色或传送失败），稍后重试")
+				else
+					st.retryText = "已在 " .. cn .. " 放下，本地已记 " .. nm .. " 但属性没写进"
+					st.lastWhy = "已在 " .. cn .. " 放下，本地已记 " .. nm .. " 但属性没写进，回原位失败，稍后重试"
+					Core.log("自动丢车里：" .. nm .. " 已在 " .. cn .. " 放下，" .. failLog .. "，回原位失败（没有角色或传送失败），稍后重试")
+				end
 			end
 			return
 		end
@@ -47728,6 +47827,10 @@ function Core.tick(dt)
 			Core.tickMeleeFar(0)
 		end
 		return
+	end
+	-- v2.0.172：自动丢进车里属性没写进去的已丢标记，有 pending 就每轮补写 CSMCarDropped=true（读到 true / 写回确认成功才清 pending 并补涨 carDropDone）
+	if next(Core._carDropAttrPending) ~= nil then
+		Core.retryCarDropAttrMarks()
 	end
 	-- v1.3.33：防抓 / 防房客 / 防报警三项瞬移统一仲裁，同一 tick 最多动一次（优先级写进 relationText）
 	Core.defenseStep(dt)
@@ -64907,8 +65010,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.171（合并版） · 启动胶水
---   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.128）+ 绘制 5 个（核心 v1.0.24）
+-- 犯罪模拟器助手+绘制 v2.0.172（合并版） · 启动胶水
+--   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.129）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.172：acore v1.3.129 修自动丢进车里标记赃物写 CSMCarDropped=true 不读回——写报错 / 静默没写进也照样涨 carDropDone 并写「已标记」；现在 carDropMark 写后读回确认成功才涨计数，失败保留本地标记不涨计数、记 pending 写清原因，Core.tick 每轮补写成功后再涨一次；clearCarDropMarks 同步清 pending，状态 / 日志不再写假已标记；核心 1.3.128 → 1.3.129，aui / dcore 不动，dcore v1.0.24
 --   v2.0.171：acore v1.3.128 修自动装车卖货回 unload_go 时写的 0.15 / 0.1 秒冷却只在 idle 分支检查、unload_go 直接绕过——跳过超时 / 放不进卖货箱 / 收尾回 unload_go 后下一 tick 仍立刻重扫货区 / 重新拿货；现在 unload_go 开头检查 st.cool，冷却没走完直接 return，走完照常继续，正常 cool=0 不受影响；核心 1.3.127 → 1.3.128，aui / dcore 不动，dcore v1.0.24
 --   v2.0.170：acore v1.3.127 修自动丢进车里停止 / 被接管中断时遇防守瞬移让路（skipBack=true）仍传回危险原位，且没找到车 / 传送失败 / 瞬移重置的 0.5 秒冷却拿着东西时被绕过——Core.carDropCancel 在 skipBack 时回安全点 / 留在原地，不设 retryBack，interruptCarDrop 提示不再写「回原位」；_carDrop 新增 coolBlocksHeld，冷却期间拿着赃物也不每 tick 重扫车 / 重传（LootGrab 0.4 秒等待不挡）；核心 1.3.126 → 1.3.127，aui / dcore 不动，dcore v1.0.24
 --   v2.0.169：acore v1.3.126 修自动丢进车里 to_car 阶段遇防守瞬移让路后（skipBack=true），让路期间东西已经不在手里 / LootRelease 没发出去仍传回危险原位——tickCarDrop 的 to_car 两条出口直接 Core.carDropBack() 回 origin，忽略 skipBack + safePos；现在跳过 skipBack 改为回安全点（没安全点 / 传送失败留在原地），不设 retryBack 补传危险原位，写「防守瞬移过，回安全点 / 留在原地」日志并清收尾字段；没 skipBack 的正常流程保持回原位 + 失败补传；aui / dcore 保持不动，dcore v1.0.24
@@ -65058,7 +65162,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.171"
+local MERGED_VERSION = "2.0.172"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
