@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.81
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.82
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.81" -- 2027-01-02 修复：滑块 suffix 非法值导致构建/切页抛错与半构建条目；可选 opts 非 table、按钮确认文案/标签非字符串的健壮性防护
+Config.VERSION = "1.0.82" -- 2027-01-02 修复：AddToggle/AddSlider 自定义 labelX 非有限值导致构建报错/半构建条目或 NaN 坐标；滑块 labelX 支持与统一规范化
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -7619,7 +7619,7 @@ function Runtime:AddToggle(tabId, opts)
 			bind = bindId,
 			label = opts.label,
 			labelKey = opts.labelKey,
-			labelX = opts.labelX,
+			labelX = finiteCoordOverride(opts.labelX),
 			y = finiteCoordOverride(opts.y),
 			dot = opts.dot,
 		}
@@ -7653,7 +7653,7 @@ function Runtime:AddToggle(tabId, opts)
 		}
 		self.features[id] = feat
 		self.featureOrder[#self.featureOrder + 1] = id
-		item = { kind = "toggle", id = id, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y), dot = opts.dot, labelX = opts.labelX }
+		item = { kind = "toggle", id = id, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y), dot = opts.dot, labelX = finiteCoordOverride(opts.labelX) }
 	end
 	tab.items[#tab.items + 1] = item
 	if tab.built then
@@ -7692,7 +7692,7 @@ function Runtime:AddSlider(tabId, opts)
 			self:Notify("AddSlider 失败：绑定目标 " .. tostring(bindId) .. " 不是滑块")
 			return nil
 		end
-		item = { kind = "slider", bind = bindId, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y) }
+		item = { kind = "slider", bind = bindId, label = opts.label, labelKey = opts.labelKey, labelX = finiteCoordOverride(opts.labelX), y = finiteCoordOverride(opts.y) }
 	else
 		-- v1.0.41：功能 id 统一转字符串，修复数字 id 在 SetValue / 配置回读时查不到的问题
 		local id = keyString(opts.id)
@@ -7743,7 +7743,7 @@ function Runtime:AddSlider(tabId, opts)
 		}
 		self.features[id] = feat
 		self.featureOrder[#self.featureOrder + 1] = id
-		item = { kind = "slider", id = id, label = opts.label, labelKey = opts.labelKey, y = finiteCoordOverride(opts.y) }
+		item = { kind = "slider", id = id, label = opts.label, labelKey = opts.labelKey, labelX = finiteCoordOverride(opts.labelX), y = finiteCoordOverride(opts.y) }
 	end
 	tab.items[#tab.items + 1] = item
 	if tab.built then
@@ -8007,7 +8007,7 @@ function Runtime:_buildItem(tab, item, cy)
 		-- 标签（艺术字标签图 或 文本）
 		local labelLeft
 		if kind == "slider" then
-			labelLeft = isFeature and Config.FEATURE_LAYOUT.sliderLabelX or Config.LIST_LAYOUT.labelLeft
+			labelLeft = item.labelX or (isFeature and Config.FEATURE_LAYOUT.sliderLabelX or Config.LIST_LAYOUT.labelLeft)
 		else
 			labelLeft = item.labelX or (isFeature and Config.FEATURE_LAYOUT.toggleLabelX or Config.LIST_LAYOUT.labelLeft)
 		end
@@ -9666,7 +9666,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.81",
+	version = "1.0.82",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
