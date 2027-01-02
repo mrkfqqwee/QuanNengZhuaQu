@@ -1,6 +1,6 @@
 --!nocheck
 -- ============================================================
--- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.74
+-- 星空UI库.lua — 星空油画风 UI 库（Roblox / Delta 执行器单文件注入版）· v1.0.75
 -- 本文件由 build.py 从 src/modules/XingKongLib/Core/** 自动打包生成，请勿手改；改模块后重跑 python3 build.py
 -- 模块：Core.Config / Util / Assets / Ticker / Motion / Widgets / Island / Popup / Panel / Pages / Runtime
 -- 特性：
@@ -22,7 +22,7 @@ __mods["Core.Config"] = (function()
 -- ============================================================
 local Config = {}
 
-Config.VERSION = "1.0.74" -- 2027-01-02 修复：原画弹层打开/关闭途中视口变化后，关闭目标改按当前布局重算原画预览原位，不再用视口比例硬映射导致缩回错位
+Config.VERSION = "1.0.75" -- 2027-01-02 修复：OpenPreview 仅在主界面展开态允许弹出，收回/展开/过渡/开场等待态直接拒绝，避免原画悬空弹出及收回后残留遮罩
 Config.NAME = "星空UI库"
 Config.LIB_ID = "XingKongLib"
 Config.STORAGE_FILE = "XingKongLib_config.json"
@@ -8447,6 +8447,11 @@ function Runtime:_previewOriginTab()
 end
 
 function Runtime:OpenPreview()
+	-- v1.0.75：仅在主界面展开态允许弹出 67 原画。收回/展开/收放过渡/开场等待期间主面板不可见或仍在滑缩，
+	-- 原画原位按展开态布局计算会悬空，收回动画中打开还会在收完后残留全屏遮罩并挡住灵动岛；直接拒绝且无副作用。
+	if self.isDestroyed or self.state ~= "expanded" then
+		return false
+	end
 	if self.popupOpen then
 		return false
 	end
@@ -9472,7 +9477,7 @@ end)()
 -- ============================================================
 local __app = __mods["Core.Runtime"].new()
 __app.modules = {
-	version = "1.0.74",
+	version = "1.0.75",
 	entry = "XingKongLib",
 	build = "bundle",
 	sourceFiles = 11,
