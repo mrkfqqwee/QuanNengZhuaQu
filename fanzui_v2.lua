@@ -1,6 +1,6 @@
 --[[
 ====================================================================
-  犯罪模拟器助手+绘制  v2.0.150  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
+  犯罪模拟器助手+绘制  v2.0.151  （合并版：助手 + 屏幕绘制，一个脚本、一个窗口）
   适配游戏：[工作坊] 犯罪模拟器 / Criminal Simulator（Pigged Out Studios）
             PlaceId 73251213967624
   执行器：Delta（安卓）
@@ -9,7 +9,7 @@
     助手 v1.3.109（249 种功能，12 个页签，发远程 / 自动循环 / 统计）
     + 绘制 v1.0.24（ESP 屏幕绘制，5 个页签 / 25 个开关，只读状态画方框 / 名字 / 血条 / 连线 / 物品描边）
     = 这一个脚本。两套核心各自保留（核心版本号 1.3.109 和 1.0.24），
-      外层合并版号 v2.0.150，只负责「一个窗口 + 两套循环一起开」。
+      外层合并版号 v2.0.151，只负责「一个窗口 + 两套循环一起开」。
 
   页签顺序（17 个）：
     1-12  助手：常用 / 拾取与搬运 / 战斗 / 潜行与机动 / 角色与工具 / 交互 / 商店与升级 / 任务与玩法 / 挂机与循环 / 提醒 / 状态与信息 / 预设与设置
@@ -30,9 +30,10 @@
     - 重复注入：__CrimSimMerged / __CriminalSimHelper / __CrimSimESP 三个全局都认，
       旧窗口销毁、旧绘制层销毁、旧循环停掉，再建新的（拆旧绘制层时把旧 conn / gui 置空，同一次注入里只拆一遍）。
     - 导出全局：_G.__CrimSimMerged = 返回表（三个全局名指向同一个表）。
-      字段：VERSION=2.0.150 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
+      字段：VERSION=2.0.151 / ACore / DCore / Core=ACore / AUI / DUI / UI=AUI / Draw / HELP / WindUI / Window / alive / step / HVERSION / DVERSION。
 
   v2.0.134（修人物参数写属性 / 还原属性都不读回：Humanoid 六项 / 重力 / 视野写不进或被夹成别的值也设 cfg 开、写开日志、返回 true，关掉还原写不进也清快照、写「已还原」并返回 true，界面显示关但属性还改着、没法重试；现在开关和每帧写回都写后读回，开失败自动还原关闭返回 false，还原失败保留对应快照、cfg 保持 true、Stepped 不断、写关失败日志返回 false，可重试；aui 全部停下不再强制清 cfg.charParams、失败 toast 说明人物参数还开着；核心 1.3.94 → 1.3.95，dcore 保持 1.0.24）
+  v2.0.151（aui 全部停下失败 toast 补上自动交互：自动交互按住中的提示松开失败（InputHoldEnd 报错）时 stopAutoPrompt 把 AP 状态清掉、cfg.autoPrompt 置 false，但 Core._promptHold 留着等 tickPromptPulse 重试，提示实际还按着；之前全部停下 leftParts 没看 _promptHold，会误弹「所有自动开关都关了」；现在 _promptHold 还在就把自动交互算进没关掉还开着；acore 仍 1.3.109，dcore 保持 1.0.24）
   v2.0.150（aui 全部停下失败 toast 补上全亮夜视 / 超远镜头 / 秒开交互：这三项关的时候即使 cfg 已变 false，原值还原写不进（Lighting / CameraMaxZoomDistance / 提示 HoldDuration）核心会保留原值快照，实际还停在全亮 / 2000 格 / 提示 0 秒；之前全部停下「没关掉还开着」清单只看 cfg，会误弹「所有自动开关都关了」；现在有快照没还原完的也提对应名字；acore 仍 1.3.109，dcore 保持 1.0.24）
   v2.0.149（aui 全部停下失败 toast 补上自动屏息：Breathing(false) 发不出去时核心把 cfg.autoBreath 恢复成 true 保持开着，之前全部停下「没关掉还开着」清单漏算它，会误弹「所有自动开关都关了」；现在 cfg.autoBreath 还开着就提自动屏息；acore 仍 1.3.109，dcore 保持 1.0.24）
   v2.0.148（修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错：Disable 静默没生效（Enabled 读回仍 true）也记进 idleDisabled 并写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调关掉时反而被 Enable 打开；现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照，有 Enabled 可读的 Disable 后读回 Enabled==false 才记快照，静默 / 抛错禁不掉的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断；核心 1.3.108 → 1.3.109，dcore 保持 1.0.24）
@@ -57068,6 +57069,7 @@ Core.onLog = nil
 -- 依赖：Core；全局 WindUI 由 build 出来的 head 部分 loadstring 得到
 -- v1.1.0：在原来 6 个页签后面新增 5 个页签（信息 / 自动+ / 抢劫 / 快捷 / 提醒），共 100 种新功能
 -- v1.2.0：再追加 5 个页签（统计 / 挂机 / 搜索 / 预设 / 杂项），再 100 种功能，共 16 个页签
+-- v2.0.151（合并版）：全部停下失败 toast 补上自动交互（按住中的提示 InputHoldEnd 报错时核心保留 Core._promptHold 等重试，实际还按着；之前只关了 cfg.autoPrompt 并清 AP 状态，leftParts 没看 _promptHold，会误说「所有自动开关都关了」）
 -- v2.0.150（合并版）：全部停下失败 toast 补上全亮夜视 / 超远镜头 / 秒开交互（关的时候 cfg 虽已变 false，但原值还原写不进会留着快照，实际还停在全亮 / 2000 格 / 提示 0 秒，之前只看 cfg 会误说「所有自动开关都关了」）
 -- v2.0.149（合并版）：全部停下失败 toast 补上自动屏息（关失败时核心会把 cfg.autoBreath 恢复成 true 保持开着，之前漏算会误说「所有自动开关都关了」；现在算进没关掉还开着）
 -- v2.0.6（合并版）：syncNow 整轮 1 个 pcall（出错退回逐条 pcall 老路），改值不再现造闭包
@@ -57682,6 +57684,12 @@ local function buildUI(Core, WindUI)
 			end
 			if cfg.quickPrompt == true or (leftTools.promptHold ~= nil and next(leftTools.promptHold) ~= nil) then
 				leftParts[#leftParts + 1] = "秒开交互"
+			end
+			-- v2.0.151：自动交互按住中的提示松开失败（InputHoldEnd 报错）时，stopAutoPrompt 会把 AP 状态清掉、
+			-- cfg.autoPrompt 也已经是 false，但 Core._promptHold 留着等 tickPromptPulse 重试，提示实际还按着；
+			-- 之前 leftParts 没看它，会误说「所有自动开关都关了」；现在没松开完的也算进没关掉还开着
+			if cfg.autoPrompt == true or Core._promptHold ~= nil then
+				leftParts[#leftParts + 1] = "自动交互"
 			end
 			if cfg.playerNotify == true then
 				leftParts[#leftParts + 1] = "玩家进出提示"
@@ -64214,8 +64222,9 @@ end
 -- 第三部分：合并启动（唯一窗口 + 两套循环）
 -- ============================================================================
 -- ============================================================================
--- 犯罪模拟器助手+绘制 v2.0.150（合并版） · 启动胶水
+-- 犯罪模拟器助手+绘制 v2.0.151（合并版） · 启动胶水
 --   一个 WindUI 窗口装 17 个页签：助手 12 个（核心 v1.3.109）+ 绘制 5 个（核心 v1.0.24）
+--   v2.0.151：aui 全部停下失败 toast 补上自动交互——自动交互按住中的提示松开失败（InputHoldEnd 报错）时 stopAutoPrompt 把 AP 状态清掉、cfg.autoPrompt 置 false，但 Core._promptHold 留着等 tickPromptPulse 重试，提示实际还按着；之前 leftParts 没看 _promptHold，会误弹「所有自动开关都关了」；现在 _promptHold 还在就把自动交互算进没关掉还开着（acore 仍 v1.3.109，dcore 保持 v1.0.24）
 --   v2.0.150：aui 全部停下失败 toast 补上全亮夜视 / 超远镜头 / 秒开交互——这三项关的时候即使 cfg 已变 false，原值还原写不进（Lighting / CameraMaxZoomDistance / 提示 HoldDuration）核心会保留原值快照，实际还停在全亮 / 2000 格 / 提示 0 秒；全部停下的「没关掉还开着」清单之前只看 cfg，会误弹「所有自动开关都关了」；现在有快照没还原完的也提对应名字（acore 仍 v1.3.109，dcore 保持 v1.0.24）
 --   v2.0.149：aui 全部停下失败 toast 补上自动屏息——自动屏息关掉时 Breathing(false) 发不出去核心会把 cfg.autoBreath 恢复成 true 保持开着，界面开关回弹成开，但全部停下的「没关掉还开着」清单之前漏了它，会误弹「所有自动开关都关了」；现在 cfg.autoBreath 还开着就算进 leftParts 提自动屏息（acore 仍 v1.3.109，dcore 保持 v1.0.24）
 --   v2.0.148：acore v1.3.109 修反挂机打开时禁用旧 Idled 回调只看 pcall(c:Disable()) 是否报错——Disable 静默没生效（Enabled 读回仍 true）也记进 idleDisabled 并写「已禁用 N 条」，旧回调其实还在触发；本来就 Enabled=false 的旧回调关掉时反而被 Enable 打开；现在先用 Core._idleConnEnabled 读原状态：已禁着的不动也不记快照，有 Enabled 可读的 Disable 后读回 Enabled==false 才记快照，静默 / 抛错禁不掉的只写「N 条旧 Idled 回调禁不掉」不记快照；无 Enabled 字段仍按 Disable 是否抛错判断；dcore 保持 v1.0.24
@@ -64344,7 +64353,7 @@ end
 
 local RunService = game:GetService("RunService")
 
-local MERGED_VERSION = "2.0.150"
+local MERGED_VERSION = "2.0.151"
 
 local function notify(title, text, icon, dur)
 	pcall(function()
