@@ -1,0 +1,51 @@
+name: upload-67ui
+
+on:
+  push:
+    paths:
+      - '.github/workflows/upload-67ui.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3.2.81
+          fetch-depth: 0
+      - name: Download and verify v1.0.62
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL='https://aka.doubaocdn.com/s/Hs2EseV2rp'
+          ok=0
+          for i in $(seq 1 12); do
+            if curl -fL --retry 3 --connect-timeout 20 --max-time 180 -o /tmp/67ui_new.lua "$URL"; then
+              if [ "$(stat -c%s /tmp/67ui_new.lua)" = "7334285" ]; then ok=1; break; fi
+            fi
+            sleep 5
+          done
+          [ "$ok" = "1" ]
+          echo 'b1e486cb36867d9b1bd8e24faa66c447  /tmp/67ui_new.lua' | md5sum -c -
+          echo '3af45c1d30c46b8c339d232f728c18b684dd14061b5e2737d9d1225df5306484  /tmp/67ui_new.lua' | sha256sum -c -
+          grep -q 'Config.VERSION = "1.0.62"' /tmp/67ui_new.lua
+      - name: Commit fixed file and remove workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5; do
+            git fetch origin 3.2.81
+            git reset --hard origin/3.2.81
+            cp /tmp/67ui_new.lua '67 星空 UI.lua'
+            git rm -q .github/workflows/upload-67ui.yml
+            git add '67 星空 UI.lua'
+            git commit -m 'chore: 更新 67 星空 UI.lua 到 v1.0.62（桌面鼠标拖拽同指针修复）'
+            if git push origin HEAD:3.2.81; then exit 0; fi
+            sleep 8
+          done
+          exit 1
